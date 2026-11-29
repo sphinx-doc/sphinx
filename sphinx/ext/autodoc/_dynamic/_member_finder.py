@@ -9,6 +9,9 @@ from typing import TYPE_CHECKING, NewType, TypeVar
 from sphinx.errors import PycodeError
 from sphinx.ext.autodoc._dynamic._loader import _load_object_by_name
 from sphinx.ext.autodoc._dynamic._mock import ismock, undecorate
+from sphinx.ext.autodoc._dynamic._type_comments import (
+    _ensure_annotations_from_type_comments,
+)
 from sphinx.ext.autodoc._property_types import _ClassDefProperties, _ModuleProperties
 from sphinx.ext.autodoc._sentinels import ALL, INSTANCE_ATTR, SLOTS_ATTR
 from sphinx.ext.autodoc._shared import LOGGER
@@ -120,6 +123,13 @@ def _gather_members(
         current_document.autodoc_class = props.parts[0]
 
     inherited_members = frozenset(options.inherited_members or ())
+
+    if config.autodoc_use_type_comments:
+        # Copy source-only annotations before listing members, so that the
+        # list does not depend on whether another document already loaded a
+        # data or attribute member of this module (GH-14890).
+        _ensure_annotations_from_type_comments(props._obj)
+
     found_members = _get_members_to_document(
         want_all=want_all,
         get_attr=get_attr,

@@ -18,6 +18,9 @@ Bugs fixed
 
 * #14797: Add missing hyphen to CVE and CWE role formats.
   Patch by Hugo van Kemenade
+* #14890: Copy source-only annotations before listing autodoc members, so the
+  member list no longer depends on which document autodoc read first.
+  Patch by Arthur Araújo
 
 Testing
 -------
