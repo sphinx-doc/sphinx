@@ -2327,6 +2327,8 @@ def test_latex_figure_anchor_in_topic(app: SphinxTestApp) -> None:
         'Figure anchors\n'
         '==============\n'
         '\n'
+        'See :ref:`topic-figure`.\n'
+        '\n'
         '.. topic:: Figures\n'
         '\n'
         '   .. figure:: image.png\n'
