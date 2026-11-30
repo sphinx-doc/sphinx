@@ -25,6 +25,8 @@ Bugs fixed
 Testing
 -------
 
+LaTeX CI is now done on Ubuntu 26.04LTS (``Resolute``).
+
 * #14690: Fix test isolation issues caused by shared test directories and
   inherited ``NO_COLOR`` and ``NO_COLOUR`` environment variables.
   Patch by Kilian Paul
