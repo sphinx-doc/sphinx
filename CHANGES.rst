@@ -13,6 +13,9 @@ Deprecated
 Features added
 --------------
 
+* #7934: Add a ``numbered`` CSS class to the generated list of a toctree
+  using the ``:numbered:`` option.
+
 Bugs fixed
 ----------
 
