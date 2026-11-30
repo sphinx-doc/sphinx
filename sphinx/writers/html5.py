@@ -519,8 +519,18 @@ class HTML5Translator(SphinxTranslator, BaseTranslator):
             isinstance(node.parent, addnodes.compact_paragraph)
             and node.parent.get('toctree')
         ):  # fmt: skip
+            # WAI-ARIA 1.2 requires aria-level on role="heading". Level 2 is
+            # the level ARIA 1.1 implied when it was omitted, so assistive
+            # technology announces these captions as it did before.
             self.body.append(
-                self.starttag(node, 'p', '', CLASS='caption', ROLE='heading')
+                self.starttag(
+                    node,
+                    'p',
+                    '',
+                    CLASS='caption',
+                    ROLE='heading',
+                    **{'aria-level': '2'},  # type: ignore[arg-type]
+                )
             )
             self.body.append('<span class="caption-text">')
             self.context.append('</span></p>\n')
