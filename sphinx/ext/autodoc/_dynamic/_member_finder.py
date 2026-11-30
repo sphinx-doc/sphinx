@@ -320,7 +320,16 @@ def _get_members_to_document(
             pass
 
         # other members
-        for name in dir(props._obj):
+        dir_names = dir(props._obj)
+        dir_name_set = set(dir_names)
+        member_names = dict.fromkeys(
+            name
+            for cls in getmro(props._obj)
+            for name in get_attr(cls, '__dict__', {})
+            if name in dir_name_set
+        )
+        member_names.update(dict.fromkeys(dir_names))
+        for name in member_names:
             try:
                 value = get_attr(props._obj, name)
                 if ismock(value):

@@ -10,6 +10,7 @@ import itertools
 import logging
 import pathlib
 import sys
+from importlib import import_module
 from typing import TYPE_CHECKING
 from warnings import catch_warnings
 
@@ -26,6 +27,7 @@ from sphinx.ext.autodoc._legacy_class_based._documenters import Documenter
 from sphinx.ext.autodoc._property_types import _ItemProperties
 from sphinx.ext.autodoc._sentinels import ALL
 from sphinx.ext.autodoc._shared import _AutodocAttrGetter, _AutodocConfig
+from sphinx.ext.autodoc.importer import get_class_members
 from sphinx.util.inspect import safe_getattr
 
 from tests.test_ext_autodoc.autodoc_util import FakeEvents, do_autodoc
@@ -1075,6 +1077,31 @@ def test_autodoc_member_order() -> None:
         '   .. py:method:: Class.skipmeth()',
         '   .. py:attribute:: Class.udocattr',
         '   .. py:method:: Class.undocmeth()',
+    ]
+
+
+def test_autodoc_inherited_member_order_bysource() -> None:
+    options = {
+        'members': None,
+        'inherited-members': None,
+        'member-order': 'bysource',
+    }
+    actual = do_autodoc(
+        'class', 'target.inheritance.SourceOrderDerived', options=options
+    )
+    assert [line for line in actual if '::' in line] == [
+        '.. py:class:: SourceOrderDerived()',
+        '   .. py:method:: SourceOrderDerived.zebra()',
+        '   .. py:method:: SourceOrderDerived.alpha()',
+    ]
+
+
+def test_autodoc_legacy_inherited_member_source_order() -> None:
+    subject = safe_getattr(import_module('target.inheritance'), 'SourceOrderDerived')
+    members = get_class_members(subject, ('SourceOrderDerived',), safe_getattr)
+    assert [name for name in members if not name.startswith('_')] == [
+        'zebra',
+        'alpha',
     ]
 
 
