@@ -20,10 +20,14 @@ Bugs fixed
   Patch by Hugo van Kemenade
 * #14822: LaTeX: duplicate destination warnings for wrapped long
   code lines since fancyvrb 4.8.
+* #14831: LaTeX: fix a lualatex build failure for French documents
+  compiled with babel-french v4.1b 2026-11-01.
   Patch by Jean-François B.
 
 Testing
 -------
+
+LaTeX CI is now done on Ubuntu 26.04LTS (``Resolute``).
 
 * #14690: Fix test isolation issues caused by shared test directories and
   inherited ``NO_COLOR`` and ``NO_COLOUR`` environment variables.
