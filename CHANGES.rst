@@ -16,6 +16,9 @@ Features added
 Bugs fixed
 ----------
 
+* #8758: Emit the ``viewcode-find-source`` event only once per module
+  instead of once per documented object.
+  Patch by StrikeRougeAgent
 * #14797: Add missing hyphen to CVE and CWE role formats.
   Patch by Hugo van Kemenade
 * #14822: LaTeX: duplicate destination warnings for wrapped long
