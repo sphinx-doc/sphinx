@@ -153,6 +153,26 @@ def test_toctree_class(app: SphinxTestApp) -> None:
 
 
 @pytest.mark.sphinx('html', testroot='toctree-glob')
+def test_hidden_toctree_has_no_wrapper(app: SphinxTestApp) -> None:
+    text = '.. toctree::\n   :hidden:\n\n   foo\n'
+
+    app.env.find_files(app.config, app.builder)
+    doctree = restructuredtext.parse(app, text, 'index')
+    assert_node(doctree, [nodes.document, addnodes.toctree])
+    assert_node(doctree[0], addnodes.toctree, hidden=True)
+
+
+@pytest.mark.sphinx('html', testroot='toctree-glob')
+def test_hidden_toctree_with_name_keeps_wrapper(app: SphinxTestApp) -> None:
+    text = '.. toctree::\n   :hidden:\n   :name: hidden-toc\n\n   foo\n'
+
+    app.env.find_files(app.config, app.builder)
+    doctree = restructuredtext.parse(app, text, 'index')
+    assert_node(doctree, [nodes.document, nodes.compound, addnodes.toctree])
+    assert doctree[0]['ids'] == ['hidden-toc']
+
+
+@pytest.mark.sphinx('html', testroot='toctree-glob')
 def test_toctree_twice(app: SphinxTestApp) -> None:
     text = '.. toctree::\n\n   foo\n   foo\n'
 
