@@ -29,6 +29,9 @@ Bugs fixed
   roll-back causes a benign hyperref warning.
   Patch by Jean-François B.
 
+* #14167: Fall back to the original search message when the selected plural
+  translation is empty.
+
 Testing
 -------
 
