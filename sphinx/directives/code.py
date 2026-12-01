@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ast
 import sys
 import textwrap
 from difflib import unified_diff
@@ -274,14 +275,18 @@ class LiteralIncludeReader:
 
             analyzer = ModuleAnalyzer.for_file(self.filename, '')
             tags = analyzer.find_tags()
-            if pyobject not in tags:
-                msg = __('Object named %r not found in include file %r') % (
-                    pyobject,
-                    self.filename,
-                )
-                raise ValueError(msg)
-            start = tags[pyobject][1]
-            end = tags[pyobject][2]
+            if pyobject in tags:
+                start = tags[pyobject][1]
+                end = tags[pyobject][2]
+            else:
+                span = _find_variable(''.join(lines), pyobject)
+                if span is None:
+                    msg = __('Object named %r not found in include file %r') % (
+                        pyobject,
+                        self.filename,
+                    )
+                    raise ValueError(msg)
+                start, end = span
             lines = lines[start - 1 : end]
             if 'lineno-match' in self.options:
                 self.lineno_start = start
@@ -408,6 +413,42 @@ class LiteralIncludeReader:
             return dedent_lines(lines, self.options.get('dedent'), location=location)
         else:
             return lines
+
+
+def _find_variable(source: str, name: str) -> tuple[int, int] | None:
+    """Find the first assignment to the module-level or class-level variable *name*.
+
+    *name* may be a dotted path, such as ``Class.attribute``. Return the first
+    and last line of the assignment statement, or ``None`` if it is not found.
+    """
+    try:
+        body = ast.parse(source).body
+    except (SyntaxError, ValueError):
+        return None
+
+    *scopes, variable = name.split('.')
+    for scope in scopes:
+        for node in body:
+            if isinstance(node, ast.ClassDef) and node.name == scope:
+                body = node.body
+                break
+        else:
+            return None
+
+    for node in body:
+        if isinstance(node, ast.Assign):
+            targets = node.targets
+        elif isinstance(node, ast.AnnAssign):
+            targets = [node.target]
+        elif isinstance(node, ast.TypeAlias):
+            targets = [node.name]
+        else:
+            continue
+        if any(
+            isinstance(target, ast.Name) and target.id == variable for target in targets
+        ):
+            return node.lineno, node.end_lineno or node.lineno
+    return None
 
 
 class LiteralInclude(SphinxDirective):

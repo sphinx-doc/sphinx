@@ -13,6 +13,10 @@ Deprecated
 Features added
 --------------
 
+* #6119: Allow the :rst:dir:`literalinclude` directive's ``:pyobject:`` option
+  to select module-level and class-level variables.
+  Patch by Kalyan.
+
 Bugs fixed
 ----------
 
