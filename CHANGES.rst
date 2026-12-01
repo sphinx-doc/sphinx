@@ -28,6 +28,9 @@ Bugs fixed
   not updated to the June 2026 LaTeX release; and longtable
   roll-back causes a benign hyperref warning.
   Patch by Jean-François B.
+* #14030: HTML: Add ``aria-level="2"`` to toctree captions,
+  which have ``role="heading"`` and so must declare a heading level.
+  Patch by Chanelle Bingham
 
 Testing
 -------

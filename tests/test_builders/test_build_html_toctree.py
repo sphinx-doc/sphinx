@@ -105,3 +105,22 @@ def test_toctree_multiple_parents(
         )
         etree = cached_etree_parse(app.outdir / 'charlie.html')
         check_xpath(etree, 'charlie.html', xpath=xpath_delta_children, check='Charlie')
+
+
+@pytest.mark.sphinx('html', testroot='toctree-caption')
+def test_toctree_caption_has_heading_level(
+    app: SphinxTestApp, cached_etree_parse: Callable[[Path], ElementTree]
+) -> None:
+    # WAI-ARIA 1.2 requires aria-level on every element with role="heading"
+    app.build()
+
+    def check(nodes: Sequence[Element]) -> None:
+        for node in nodes:
+            assert node.get('aria-level') == '2'
+
+    check_xpath(
+        cached_etree_parse(app.outdir / 'index.html'),
+        'index.html',
+        ".//p[@class='caption'][@role='heading']",
+        check,
+    )
