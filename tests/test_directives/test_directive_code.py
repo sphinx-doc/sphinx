@@ -70,6 +70,58 @@ def test_LiteralIncludeReader_pyobject3(literal_inc_path: Path) -> None:
     assert content == '    def baz():\n        pass\n'
 
 
+def test_LiteralIncludeReader_pyobject_variable(literal_inc_path: Path) -> None:
+    options = {'lineno-match': True, 'pyobject': 'foo'}
+    reader = LiteralIncludeReader(literal_inc_path, options, DUMMY_CONFIG)
+    content, _lines = reader.read()
+    assert content == 'foo = "Including Unicode characters: üöä"\n'
+    assert reader.lineno_start == 3
+
+
+def test_LiteralIncludeReader_pyobject_variable_multiline(tmp_path: Path) -> None:
+    source = tmp_path / 'variables.py'
+    source.write_text(
+        'from collections import namedtuple\n'
+        '\n'
+        "Point = namedtuple('Point', [\n"
+        "    'x',\n"
+        "    'y',\n"
+        '])\n'
+        '\n'
+        'class Config:\n'
+        "    name: str = 'default'\n"
+        '    retries = attempts = 3\n'
+        '\n'
+        'type Alias = list[\n'
+        '    int\n'
+        ']\n',
+        encoding='utf8',
+    )
+
+    reader = LiteralIncludeReader(source, {'pyobject': 'Point'}, DUMMY_CONFIG)
+    content, _lines = reader.read()
+    assert content == "Point = namedtuple('Point', [\n    'x',\n    'y',\n])\n"
+
+    options = {'lineno-match': True, 'pyobject': 'Config.name'}
+    reader = LiteralIncludeReader(source, options, DUMMY_CONFIG)
+    content, _lines = reader.read()
+    assert content == "    name: str = 'default'\n"
+    assert reader.lineno_start == 9
+
+    reader = LiteralIncludeReader(source, {'pyobject': 'Config.attempts'}, DUMMY_CONFIG)
+    content, _lines = reader.read()
+    assert content == '    retries = attempts = 3\n'
+
+    reader = LiteralIncludeReader(source, {'pyobject': 'Alias'}, DUMMY_CONFIG)
+    content, _lines = reader.read()
+    assert content == 'type Alias = list[\n    int\n]\n'
+
+    for missing in ('name', 'Config.missing', 'Missing.name', 'namedtuple'):
+        reader = LiteralIncludeReader(source, {'pyobject': missing}, DUMMY_CONFIG)
+        with pytest.raises(ValueError, match='not found in include file'):
+            reader.read()
+
+
 def test_LiteralIncludeReader_pyobject_and_lines(literal_inc_path: Path) -> None:
     options = {'pyobject': 'Bar', 'lines': '2-'}
     reader = LiteralIncludeReader(literal_inc_path, options, DUMMY_CONFIG)
