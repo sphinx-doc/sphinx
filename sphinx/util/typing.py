@@ -256,7 +256,7 @@ def _forward_ref_arg(ref: typing.ForwardRef) -> str:
     import annotationlib  # type: ignore[import-not-found]
 
     try:
-        evaluated = ref.evaluate(format=annotationlib.Format.STRING)
+        evaluated = ref.evaluate(format=annotationlib.Format.STRING)  # pyrefly: ignore[missing-attribute]
     except Exception:
         evaluated = forward_arg
     if isinstance(evaluated, str) and '__annotationlib_name_' not in evaluated:
