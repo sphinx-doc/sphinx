@@ -18,7 +18,7 @@
    :target: https://opensource.org/licenses/BSD-2-Clause
    :alt: BSD 2 Clause
 
-**Sphinx makes it easy to create intelligent and beautiful documentation.**
+**Sphinx makes it easy to create intelligent and beautiful tuxteno documentation.**
 
 Sphinx uses reStructuredText as its markup language, and many of its strengths
 come from the power and straightforwardness of reStructuredText and its parsing
