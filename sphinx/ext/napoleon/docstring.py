@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import collections
 import contextlib
 import inspect
@@ -222,6 +223,9 @@ def _convert_type_spec(
     if translations is None:
         translations = {}
 
+    if converted := _convert_subscripted_type_spec(_type, translations):
+        return converted
+
     tokens = _tokenize_type_spec(_type)
     combined_tokens = _recombine_set_tokens(tokens)
     types = [(token, _token_type(token, debug_location)) for token in combined_tokens]
@@ -240,6 +244,72 @@ def _convert_type_spec(
     )
 
     return converted
+
+
+def _convert_subscripted_type_spec(
+    spec: str, translations: dict[str, str]
+) -> str | None:
+    if '[' not in spec or len(spec.splitlines()) != 1 or spec in translations:
+        return None
+    try:
+        expression = ast.parse(spec, mode='eval').body
+    except (SyntaxError, RecursionError):
+        return None
+    if not isinstance(expression, (ast.Subscript, ast.BinOp)):
+        return None
+    # Keep prose type syntax and explicit reST roles on the usual parsing path.
+    nodes = list(ast.walk(expression))
+    if not any(isinstance(node, ast.Subscript) for node in nodes):
+        return None
+    if any(
+        not isinstance(
+            node,
+            (
+                ast.Subscript,
+                ast.Tuple,
+                ast.List,
+                ast.BinOp,
+                ast.BitOr,
+                ast.UnaryOp,
+                ast.UAdd,
+                ast.USub,
+                ast.Attribute,
+                ast.Name,
+                ast.Constant,
+                ast.Load,
+            ),
+        )
+        for node in nodes
+    ):
+        return None
+
+    references = sorted(
+        (
+            node
+            for node in nodes
+            if isinstance(node, (ast.Attribute, ast.Name, ast.Constant))
+        ),
+        key=lambda node: (node.col_offset, -(node.end_col_offset or 0)),
+    )
+    # The parser reports UTF-8 offsets. Keep the original spelling and separators.
+    source = spec.encode()
+    pieces = []
+    offset = 0
+    for reference in references:
+        start, end = reference.col_offset, reference.end_col_offset
+        if start < offset or end is None:
+            continue  # A qualified name already covers its components.
+        pieces.append(source[offset:start].decode())
+        target = source[start:end].decode()
+        if isinstance(reference, ast.Constant) and target not in _SINGLETONS:
+            markup = f'``{target}``'
+        else:
+            markup = _convert_type_spec_obj(target, translations)
+        # Escaped spaces keep adjacent roles distinct without changing the display.
+        pieces.append(rf'\ {markup}\ ')
+        offset = end
+    pieces.append(source[offset:].decode())
+    return ''.join(pieces)
 
 
 def _convert_type_spec_obj(obj: str, translations: dict[str, str]) -> str:

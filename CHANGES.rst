@@ -16,6 +16,8 @@ Features added
 Bugs fixed
 ----------
 
+* #10982: Link the component types of generic annotations in Napoleon
+  docstrings when type preprocessing is enabled.
 * #14797: Add missing hyphen to CVE and CWE role formats.
   Patch by Hugo van Kemenade
 * #14822: LaTeX: duplicate destination warnings for wrapped long
