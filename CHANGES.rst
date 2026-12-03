@@ -16,6 +16,9 @@ Features added
 Bugs fixed
 ----------
 
+* #10093: Do not emit an empty ``toctree-wrapper`` element for hidden
+  toctrees.
+  Patch by StrikeRougeAgent
 * #14797: Add missing hyphen to CVE and CWE role formats.
   Patch by Hugo van Kemenade
 * #14822: LaTeX: duplicate destination warnings for wrapped long

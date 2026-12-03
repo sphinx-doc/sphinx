@@ -79,6 +79,11 @@ class TocTree(SphinxDirective):
         self.set_source_info(subnode)
         self.parse_content(subnode)
 
+        if subnode['hidden'] and 'name' not in self.options:
+            # A hidden toctree only contributes to the navigation structure,
+            # so return the node itself instead of an (empty) wrapper.
+            return [subnode]
+
         wrappernode = nodes.compound(
             classes=['toctree-wrapper', *self.options.get('class', ())],
         )
