@@ -122,23 +122,24 @@ def doctree_read(app: Sphinx, doctree: Node) -> None:
         if entry is False:
             return False
 
-        code_tags = events.emit_firstresult('viewcode-find-source', modname)
-        if code_tags is None:
-            try:
-                analyzer = ModuleAnalyzer.for_module(modname)
-                analyzer.find_tags()
-            except Exception:
-                env._viewcode_modules[modname] = False  # type: ignore[attr-defined]  # ty: ignore[unresolved-attribute]
-                return False
+        if entry is None:
+            code_tags = events.emit_firstresult('viewcode-find-source', modname)
+            if code_tags is None:
+                try:
+                    analyzer = ModuleAnalyzer.for_module(modname)
+                    analyzer.find_tags()
+                except Exception:
+                    env._viewcode_modules[modname] = False  # type: ignore[attr-defined]  # ty: ignore[unresolved-attribute]
+                    return False
 
-            code = analyzer.code
-            tags = analyzer.tags
-        else:
-            code, tags = code_tags
+                code = analyzer.code
+                tags = analyzer.tags
+            else:
+                code, tags = code_tags
 
-        if entry is None or entry[0] != code:
             entry = code, tags, {}, refname
             env._viewcode_modules[modname] = entry  # type: ignore[attr-defined]  # ty: ignore[unresolved-attribute]
+
         _, tags, used, _ = entry
         if fullname in tags:
             used[fullname] = docname

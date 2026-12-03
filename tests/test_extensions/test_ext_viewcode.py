@@ -126,6 +126,25 @@ def test_linkcode(app: SphinxTestApp) -> None:
     assert 'http://foobar/rst/' in stuff
 
 
+@pytest.mark.sphinx('html', testroot='ext-viewcode', freshenv=True)
+@pytest.mark.usefixtures('rollback_sysmodules')
+def test_viewcode_find_source_emitted_once_per_module(app: SphinxTestApp) -> None:
+    calls: list[str] = []
+
+    def find_source(app: Sphinx, modname: str) -> None:
+        calls.append(modname)
+
+    app.connect('viewcode-find-source', find_source)
+    app.build(force_all=True)
+
+    # One emission while reading the doctree and one while generating the
+    # module page; repeated references to the same module must not re-emit.
+    assert {modname: calls.count(modname) for modname in set(calls)} == {
+        'spam.mod1': 2,
+        'spam.mod2': 2,
+    }
+
+
 @pytest.mark.sphinx('html', testroot='ext-viewcode-find', freshenv=True)
 def test_local_source_files(app: SphinxTestApp) -> None:
     def find_source(
