@@ -20,6 +20,7 @@ from sphinx.ext.napoleon.docstring import (
     GoogleDocstring,
     NumpyDocstring,
     _convert_type_spec,
+    _parse_google_typed_arg,
     _recombine_set_tokens,
     _token_type,
     _tokenize_type_spec,
@@ -128,6 +129,24 @@ class TestInlineAttribute:
         source = f':py:class:`int`: {self.inline_google_docstring}'
         actual = self._docstring(source).splitlines()
         assert actual == [self.inline_google_docstring, '', ':type: :py:class:`int`']
+
+
+@pytest.mark.parametrize(
+    ('arg', 'expected'),
+    [
+        ('arg1(str)', ('arg1', 'str')),
+        ('arg2 ( int )', ('arg2', 'int')),
+        ('arg1 (list(int))', ('arg1', 'list(int)')),
+        ('arg3 (dict(str, int))', ('arg3', 'dict(str, int)')),
+        (' (int)', ('', 'int')),
+    ],
+)
+def test_parse_google_typed_arg(arg: str, expected: tuple[str, str]) -> None:
+    assert _parse_google_typed_arg(arg) == expected
+
+
+def test_parse_google_typed_arg_unbalanced_parentheses() -> None:
+    assert _parse_google_typed_arg(' (' + '(' * 2_000) is None
 
 
 class TestGoogleDocstring:

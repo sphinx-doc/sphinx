@@ -16,6 +16,8 @@ Features added
 Bugs fixed
 ----------
 
+* #13730: napoleon: Prevent catastrophic backtracking when parsing
+  Google-style argument types.
 * #14797: Add missing hyphen to CVE and CWE role formats.
   Patch by Hugo van Kemenade
 * #14822: LaTeX: duplicate destination warnings for wrapped long
