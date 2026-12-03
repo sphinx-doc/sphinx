@@ -127,6 +127,7 @@ def test_automodule_inherited_members() -> None:
         'members': None,
         'undoc-members': None,
         'inherited-members': 'Base, list',
+        'exclude-members': 'SourceOrderBase, SourceOrderDerived',
     }
     actual = do_autodoc('module', 'target.inheritance', options=options)
     assert actual == [

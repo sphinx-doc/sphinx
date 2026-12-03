@@ -29,3 +29,15 @@ class Derived(Base, AnotherBase):
 class MyList(list):  # ruff: ignore[subclass-builtin]
     def meth(self):
         """docstring"""
+
+
+class SourceOrderBase:
+    def zebra(self):
+        """Defined first in the source."""
+
+    def alpha(self):
+        """Defined second in the source."""
+
+
+class SourceOrderDerived(SourceOrderBase):
+    pass

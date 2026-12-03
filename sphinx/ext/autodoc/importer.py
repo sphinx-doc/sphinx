@@ -251,7 +251,16 @@ def get_class_members(
         pass
 
     # other members
-    for name in dir(subject):
+    dir_names = dir(subject)
+    dir_name_set = set(dir_names)
+    member_names = dict.fromkeys(
+        name
+        for cls in getmro(subject)
+        for name in attrgetter(cls, '__dict__', {})
+        if name in dir_name_set
+    )
+    member_names.update(dict.fromkeys(dir_names))
+    for name in member_names:
         try:
             value = attrgetter(subject, name)
             if ismock(value):
