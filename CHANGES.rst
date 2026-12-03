@@ -28,6 +28,9 @@ Bugs fixed
   not updated to the June 2026 LaTeX release; and longtable
   roll-back causes a benign hyperref warning.
   Patch by Jean-François B.
+* #13621: linkcheck: Fix false "Anchor not found" errors for valid URLs with encoded
+  characters in fragment identifiers.
+  Patch by Eric Nordlund.
 
 Testing
 -------
