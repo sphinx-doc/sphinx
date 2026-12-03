@@ -65,7 +65,9 @@ jobs:
     - name: Check Python version
       run: python --version --version
     - name: Install graphviz
-      run: sudo apt-get install --no-install-recommends --yes graphviz
+      run: >-
+        sudo apt-get install --no-install-recommends --yes graphviz
+        libgvplugin-neato-layout
     - name: Install uv
       uses: astral-sh/setup-uv@v7
       with:
@@ -108,7 +110,9 @@ jobs:
     - name: Check Python version
       run: python --version --version
     - name: Install graphviz
-      run: sudo apt-get install --no-install-recommends --yes graphviz
+      run: >-
+        sudo apt-get install --no-install-recommends --yes graphviz
+        libgvplugin-neato-layout
     - name: Install dependencies
       run: |
         python -m pip install --upgrade pip
@@ -142,7 +146,9 @@ jobs:
     - name: Check Python version
       run: python --version --version
     - name: Install graphviz
-      run: sudo apt-get install --no-install-recommends --yes graphviz
+      run: >-
+        sudo apt-get install --no-install-recommends --yes graphviz
+        libgvplugin-neato-layout
     - name: Install dependencies
       run: |
         python -m pip install --upgrade pip
@@ -240,7 +246,9 @@ jobs:
     - name: Check Python version
       run: python --version --version
     - name: Install graphviz
-      run: sudo apt-get install --no-install-recommends --yes graphviz
+      run: >-
+        sudo apt-get install --no-install-recommends --yes graphviz
+        libgvplugin-neato-layout
     - name: Install uv
       uses: astral-sh/setup-uv@v7
       with:
@@ -273,7 +281,9 @@ jobs:
     - name: Check Python version
       run: python --version --version
     - name: Install graphviz
-      run: sudo apt-get install --no-install-recommends --yes graphviz
+      run: >-
+        sudo apt-get install --no-install-recommends --yes graphviz
+        libgvplugin-neato-layout
     - name: Install uv
       uses: astral-sh/setup-uv@v7
       with:
@@ -337,7 +347,9 @@ jobs:
     - name: Check Python version
       run: python --version --version
     - name: Install graphviz
-      run: sudo apt-get install --no-install-recommends --yes graphviz
+      run: >-
+        sudo apt-get install --no-install-recommends --yes graphviz
+        libgvplugin-neato-layout
     - name: Install uv
       uses: astral-sh/setup-uv@v7
       with:
