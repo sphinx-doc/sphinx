@@ -32,6 +32,10 @@ Bugs fixed
   topics and sidebars.
   Patch by akoroderdeniteenfeld-sudo
 
+* #14891: autodoc: Preserve deferred annotations when updating
+  ``__annotations__`` from type comments.
+  Patch by LittleChenLiya
+
 Testing
 -------
 
