@@ -2653,6 +2653,7 @@ definition_after_normal_text : int
     def test_convert_numpy_type_spec(self):
         translations = {
             'DataFrame': 'pandas.DataFrame',
+            'list[str]': 'StringList',
         }
 
         specs = (
@@ -2666,6 +2667,8 @@ definition_after_normal_text : int
             "{'F', 'C', 'N'}, default: 'N'",
             "{'F', 'C', 'N'}, default 'N'",
             'DataFrame, optional',
+            'list[str]',
+            'list[str], optional',
         )
 
         converted = (
@@ -2679,6 +2682,8 @@ definition_after_normal_text : int
             "``{'F', 'C', 'N'}``, *default*: ``'N'``",
             "``{'F', 'C', 'N'}``, *default* ``'N'``",
             ':py:class:`pandas.DataFrame`, *optional*',
+            ':py:class:`StringList`',
+            ':py:class:`StringList`, *optional*',
         )
 
         for spec, expected in zip(specs, converted, strict=True):
@@ -2915,3 +2920,37 @@ int py:class 1 int.html -
         for a, uri in zip(a_, ('list.html', 'int.html'), strict=True):
             assert a.attrib['href'] == f'127.0.0.1:5555/{uri}'
             assert a.attrib['title'] == '(in Intersphinx Test v42)'
+
+
+@pytest.mark.sphinx('html', testroot='ext-napoleon-paramtype', freshenv=True)
+@pytest.mark.parametrize('preprocess_types', [False, True])
+def test_napoleon_yield_subscript_type_links(app, preprocess_types):
+    app.config.napoleon_preprocess_types = preprocess_types
+    app.config.napoleon_type_aliases = {'Iterator': '~typing.Iterator'}
+    index = app.srcdir / 'index.rst'
+    index.write_text(
+        '\n.. py:class:: typing.Iterator\n\n.. py:class:: tuple\n'
+        '\n.. py:class:: int\n\n.. py:class:: str\n\n.. py:data:: None\n'
+        '\n.. automodule:: pkg.bar\n   :members:\n',
+        encoding='utf-8',
+    )
+    app.build()
+    tree = etree_parse(app.outdir / 'index.html')
+
+    for name, target_ids, type_text in [
+        ('google_iterator', ['typing.Iterator', 'int'], 'typing.Iterator[int]'),
+        (
+            'numpy_iterator',
+            ['typing.Iterator', 'tuple', 'int', 'str', 'None'],
+            'Iterator[tuple[int, str]] | None',
+        ),
+    ]:
+        section = tree.find(f'.//dt[@id="pkg.bar.{name}"]/..')
+        fields = section.find('.//dl[@class="field-list simple"]')
+        assert fields.find('dt').text == 'Yields'
+        paragraph = fields.find('dd/p')
+        assert ''.join(paragraph.itertext()).startswith(type_text)
+        links = [link.attrib['href'] for link in paragraph.findall('.//a')]
+        assert links == (
+            [f'#{target_id}' for target_id in target_ids] if preprocess_types else []
+        )

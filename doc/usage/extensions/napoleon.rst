@@ -565,6 +565,8 @@ sure that "sphinx.ext.napoleon" is enabled in ``conf.py``:
    :default: :code-py:`False`
 
    True to convert the type definitions in the docstrings as references.
+   This includes types in ``Yields`` sections and the individual names in
+   bracketed annotations such as ``typing.Iterator[Item]``.
 
    .. versionadded:: 3.2.1
    .. versionchanged:: 3.5
