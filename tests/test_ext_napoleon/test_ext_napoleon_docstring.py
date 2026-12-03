@@ -2945,10 +2945,15 @@ def test_napoleon_yield_subscript_type_links(app, preprocess_types):
             'Iterator[tuple[int, str]] | None',
         ),
     ]:
-        section = tree.find(f'.//dt[@id="pkg.bar.{name}"]/..')
-        fields = section.find('.//dl[@class="field-list simple"]')
-        assert fields.find('dt').text == 'Yields'
+        fields = tree.find(
+            f'.//dt[@id="pkg.bar.{name}"]/../dd/dl[@class="field-list simple"]'
+        )
+        assert fields is not None
+        label = fields.find('dt')
+        assert label is not None
+        assert label.text == 'Yields'
         paragraph = fields.find('dd/p')
+        assert paragraph is not None
         assert ''.join(paragraph.itertext()).startswith(type_text)
         links = [link.attrib['href'] for link in paragraph.findall('.//a')]
         assert links == (
