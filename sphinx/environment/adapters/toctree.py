@@ -202,6 +202,13 @@ def _resolve_toctree(
     newnode.extend(tocentries)
     newnode['toctree'] = True
 
+    # Mark the generated lists of a numbered toctree so that themes can
+    # style them without having to know how numbering is configured.
+    if toctree.get('numbered'):
+        for toc in newnode.children:
+            if isinstance(toc, nodes.bullet_list):
+                toc['classes'].append('numbered')
+
     # prune the tree to maxdepth, also set toc depth and current classes
     _toctree_add_classes(newnode, 1, docname)
     newnode = _toctree_copy(newnode, 1, maxdepth if prune else 0, collapse, tags)
