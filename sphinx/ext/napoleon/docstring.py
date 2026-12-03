@@ -27,7 +27,6 @@ logger = logging.getLogger(__name__)
 
 _directive_regex = re.compile(r'\.\. \S+::')
 _google_section_regex = re.compile(r'^(\s|\w)+:\s*$')
-_google_typed_arg_regex = re.compile(r'(.+?)\(\s*(.*[^\s]+)\s*\)')
 _numpy_section_regex = re.compile(r'^[=\-`:\'"~^_*+#<>]{2,}\s*$')
 _single_colon_regex = re.compile(r'(?<!:):(?!:)')
 _xref_or_code_regex = re.compile(
@@ -55,6 +54,27 @@ _default_regex = re.compile(
     r'^default[^_0-9A-Za-z].*$',
 )
 _SINGLETONS = frozenset({'None', 'True', 'False', 'Ellipsis', '...'})
+
+
+def _parse_google_typed_arg(arg: str) -> tuple[str, str] | None:
+    """Split a Google-style argument into its name and type.
+
+    Type annotations may contain nested parentheses.  Find the outer pair
+    with a linear scan rather than a backtracking regular expression.
+    """
+    # The name must contain at least one character before the parenthesis.
+    open_paren = arg.find('(', 1)
+    close_paren = arg.rfind(')')
+
+    if open_paren == -1 or close_paren < open_paren:
+        return None
+
+    name = arg[:open_paren].strip()
+    type_ = arg[open_paren + 1 : close_paren].strip()
+    if not type_:
+        return None
+
+    return name, type_
 
 
 class Deque(collections.deque[Any]):
@@ -489,10 +509,9 @@ class GoogleDocstring:
         _name, _type, _desc = before, '', after
 
         if parse_type:
-            match = _google_typed_arg_regex.match(before)
-            if match:
-                _name = match.group(1).strip()
-                _type = match.group(2)
+            parsed = _parse_google_typed_arg(before)
+            if parsed is not None:
+                _name, _type = parsed
 
         _name = self._escape_args_and_kwargs(_name)
 
