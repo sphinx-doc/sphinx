@@ -213,6 +213,16 @@ def test_writer(app: SphinxTestApp) -> None:
     result = (app.outdir / 'sphinxtests.tex').read_text(encoding='utf8')
 
     assert (
+        result.count(
+            '\\begin{center}\n'
+            '\\sphinxfigcapstart\n'
+            '\\noindent\\sphinxincludegraphics{{img}.png}\n'
+            '\\captionof{figure}'
+        )
+        == 2
+    )
+
+    assert (
         '\\begin{sphinxfigure-in-table}\n\\centering\n\\capstart\n'
         '\\noindent\\sphinxincludegraphics{{img}.png}\n'
         '\\sphinxfigcaption{figure in table}\\label{\\detokenize{markup:id8}}'

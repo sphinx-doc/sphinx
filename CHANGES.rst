@@ -31,6 +31,9 @@ Bugs fixed
 * #14890: Copy source-only annotations before listing autodoc members, so the
   member list no longer depends on which document autodoc read first.
   Patch by Arthur Araújo
+* #3705: LaTeX: Place figure reference anchors above images in
+  topics and sidebars.
+  Patch by akoroderdeniteenfeld-sudo
 
 Testing
 -------
