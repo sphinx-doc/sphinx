@@ -117,6 +117,17 @@ Install ``python-sphinx`` using :command:`yum`:
 
 If it not already present, this will install Python for you.
 
+SLES/openSUSE
+"""""""""""""
+
+Install ``python3-Sphinx`` using :command:`zypper`:
+
+::
+
+   $ zypper install python3-Sphinx
+
+If it not already present, this will install Python for you.
+
 Other distributions
 """""""""""""""""""
 
