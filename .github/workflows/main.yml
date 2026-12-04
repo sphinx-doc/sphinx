@@ -122,7 +122,9 @@ jobs:
     - name: Test with pytest
       run: python -m pytest -n logical --dist=worksteal -vv --durations 25
       env:
-        PYTHONWARNINGS: "error"  # treat all warnings as errors
+        # treat all warnings as errors
+        # Let pytest startup warn about typing.AnyStr rather than fail
+        PYTHONWARNINGS: "error,default:'typing.AnyStr' is deprecated:DeprecationWarning:_pytest.capture"
 
   deadsnakes-free-threaded:
     runs-on: ubuntu-latest
@@ -156,7 +158,9 @@ jobs:
     - name: Test with pytest
       run: python -m pytest -n logical --dist=worksteal -vv --durations 25
       env:
-        PYTHONWARNINGS: "error"  # treat all warnings as errors
+        # treat all warnings as errors
+        # Let pytest startup warn about typing.AnyStr rather than fail
+        PYTHONWARNINGS: "error,default:'typing.AnyStr' is deprecated:DeprecationWarning:_pytest.capture"
 
   windows:
     runs-on: windows-latest
