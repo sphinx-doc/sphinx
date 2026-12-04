@@ -31,6 +31,11 @@ Bugs fixed
 * #3705: LaTeX: Place figure reference anchors above images in
   topics and sidebars.
   Patch by akoroderdeniteenfeld-sudo
+* #13526: Allow the ``%Y`` year-replacement pattern for :confval:`copyright`
+  (and :confval:`project_copyright`) settings to read directly from the
+  ``SOURCE_DATE_EPOCH`` environment variable.  This permits a wider
+  range of copyright statement formats to build reproducibly.
+  Patch by James Addison.
 
 Testing
 -------
