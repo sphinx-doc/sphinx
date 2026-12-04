@@ -584,14 +584,14 @@ class LaTeXTranslator(SphinxTranslator):
         # latex_domain_indices can be False/True or a list of index names
         if indices_config := self.config.latex_domain_indices:
             if not isinstance(indices_config, bool):
-                check_names = True
                 indices_config = frozenset(indices_config)
-            else:
-                check_names = False
             for domain in self._domains.sorted():
                 for index_cls in domain.indices:
                     index_name = f'{domain.name}-{index_cls.name}'
-                    if check_names and index_name not in indices_config:
+                    if (
+                        not isinstance(indices_config, bool)
+                        and index_name not in indices_config
+                    ):
                         continue
                     content, collapsed = index_cls(domain).generate(
                         self.builder.docnames
@@ -1758,6 +1758,8 @@ class LaTeXTranslator(SphinxTranslator):
             )  # avoid disappearance if no text next issues/11079
         elif self.in_minipage:
             self.body.append(CR + r'\begin{center}')
+            if any(isinstance(child, nodes.caption) for child in node):
+                self.body.append(CR + r'\sphinxfigcapstart')
             self.context.append(r'\end{center}' + CR)
         else:
             self.body.append(CR + r'\begin{figure}[%s]' % align + CR)
