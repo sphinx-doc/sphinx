@@ -237,3 +237,17 @@ def test_subclass_of_mocked_object() -> None:
     assert actual[10:11] == [
         '.. py:class:: Inherited(*args: ~typing.Any, **kwargs: ~typing.Any)',
     ]
+
+
+def test_annotations_copied_before_listing_members() -> None:
+    """Source-only annotations are visible before the member list is built.
+
+    Regression test for #14890: the member list used to depend on whether
+    another document had already loaded a data or attribute member of the
+    module, because that load copied the annotations only then.
+    """
+    options = {'members': None, 'undoc-members': None}
+    actual = do_autodoc('module', 'target.annotations_order', options=options)
+    rendered = '\n'.join(actual)
+    assert '.. py:data:: Fruits' in rendered
+    assert '.. py:attribute:: Basket.fruits' in rendered

@@ -28,6 +28,9 @@ Bugs fixed
   not updated to the June 2026 LaTeX release; and longtable
   roll-back causes a benign hyperref warning.
   Patch by Jean-François B.
+* #14890: Copy source-only annotations before listing autodoc members, so the
+  member list no longer depends on which document autodoc read first.
+  Patch by Arthur Araújo
 * #3705: LaTeX: Place figure reference anchors above images in
   topics and sidebars.
   Patch by akoroderdeniteenfeld-sudo
