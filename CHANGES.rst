@@ -31,6 +31,9 @@ Bugs fixed
 * #3705: LaTeX: Place figure reference anchors above images in
   topics and sidebars.
   Patch by akoroderdeniteenfeld-sudo
+* #13303: viewcode: Apply :confval:`highlight_options` when highlighting
+  module source code.
+  Patch by Sudeep Gowda
 
 Testing
 -------
