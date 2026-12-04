@@ -28,6 +28,9 @@ Bugs fixed
   not updated to the June 2026 LaTeX release; and longtable
   roll-back causes a benign hyperref warning.
   Patch by Jean-François B.
+* #3705: LaTeX: Place figure reference anchors above images in
+  topics and sidebars.
+  Patch by akoroderdeniteenfeld-sudo
 * #14653: autodoc: Render enum members in ``Annotated`` metadata the same way
   as ``Literal`` arguments, instead of dumping ``repr()``.
   Patch by Gyanu
