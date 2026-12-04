@@ -31,6 +31,8 @@ Bugs fixed
 * #3705: LaTeX: Place figure reference anchors above images in
   topics and sidebars.
   Patch by akoroderdeniteenfeld-sudo
+* #14307: linkcheck: ignore hyperlinks to IETF reserved domains and TLDs.
+  Patch by James Addison
 
 Testing
 -------
