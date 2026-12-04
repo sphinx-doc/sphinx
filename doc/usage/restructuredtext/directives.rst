@@ -1083,14 +1083,21 @@ __ https://pygments.org/docs/lexers
    .. rst:directive:option:: pyobject: object
       :type: text
 
-      For Python files, only include the specified class, function or method:
+      For Python files, only include the specified class, function, method,
+      or module-level or class-level variable:
 
       .. code-block:: rst
 
          .. literalinclude:: example.py
             :pyobject: Timer.start
 
+      For a variable, the whole assignment statement is included,
+      even if it spans several lines.
+
       .. versionadded:: 0.6
+
+      .. versionchanged:: 9.3
+         Support variables.
 
    .. rst:directive:option:: lines: line numbers
       :type: comma separated numbers
