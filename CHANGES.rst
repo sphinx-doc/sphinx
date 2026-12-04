@@ -31,6 +31,9 @@ Bugs fixed
 * #3705: LaTeX: Place figure reference anchors above images in
   topics and sidebars.
   Patch by akoroderdeniteenfeld-sudo
+* #13339: Report the original error when a result callback of a parallel
+  task fails, rather than a ``KeyError`` from ``ParallelTasks.terminate()``.
+  Patch by Sudeep Gowda
 
 Testing
 -------
