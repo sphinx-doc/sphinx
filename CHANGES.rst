@@ -31,6 +31,9 @@ Bugs fixed
 * #14680: Support fractional and starred table column widths with Docutils 1.0
   in the LaTeX, Texinfo and text writers.
   Patch by Tejas Nagmote
+* #3705: LaTeX: Place figure reference anchors above images in
+  topics and sidebars.
+  Patch by akoroderdeniteenfeld-sudo
 
 Testing
 -------
