@@ -31,6 +31,10 @@ Bugs fixed
 * #3705: LaTeX: Place figure reference anchors above images in
   topics and sidebars.
   Patch by akoroderdeniteenfeld-sudo
+* #14713: autodoc: Fix signatures failing to render when a type annotation
+  refers to an attribute that does not exist at runtime, such as ``np.ndarray``
+  when ``np`` is ``None``.
+  Patch by M Ibtehaj Nasar
 
 Testing
 -------
