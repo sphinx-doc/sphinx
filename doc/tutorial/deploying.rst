@@ -50,6 +50,11 @@ Some of them are:
 
 All these options have zero cost, with the option of paying for extra features.
 
+For a private preview on a VM, `deploy the Sphinx starter on Weeny Cloud`_.
+The starter builds a small reStructuredText project and serves its HTML,
+navigation and search index over HTTPS.
+
+.. _deploy the Sphinx starter on Weeny Cloud: https://weeny.cloud/deploy/sphinx
 .. _Read the Docs: https://readthedocs.org/
 .. _GitHub Pages: https://pages.github.com/
 .. _GitHub: https://github.com/
