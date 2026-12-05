@@ -31,6 +31,12 @@ Bugs fixed
 * #3705: LaTeX: Place figure reference anchors above images in
   topics and sidebars.
   Patch by akoroderdeniteenfeld-sudo
+* #14462: Python domain: Stop reporting spurious ``ref.class`` warnings for
+  PEP 695 type parameters referenced in type parameter bounds, argument
+  lists, return annotations, and the bodies of generic classes.
+  Type parameters in scope now render as plain text instead of
+  unresolvable cross-references.
+  Patch by Apoorv Darshan.
 
 Testing
 -------
