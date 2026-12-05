@@ -1,12 +1,36 @@
-Release 9.1.1 (in development)
+Release 9.3.0 (in development)
 ==============================
+
+Dependencies
+------------
+
+Incompatible changes
+--------------------
+
+Deprecated
+----------
+
+Features added
+--------------
 
 Bugs fixed
 ----------
 
-* #14465: LaTeX: PDF build crash since LaTeX June 2026 release if tables are
-  styled with ``'colorrows'`` (which is the default).
+* #14797: Add missing hyphen to CVE and CWE role formats.
+  Patch by Hugo van Kemenade
+* #14822: LaTeX: duplicate destination warnings for wrapped long
+  code lines since fancyvrb 4.8.
   Patch by Jean-François B.
+* #14831: LaTeX: fix a lualatex build failure for French documents
+  compiled with babel-french v4.1b 2026-11-01.
+  Patch by Jean-François B.
+* #14873: LaTeX: array roll-back is fatal on early TeXLive2026
+  not updated to the June 2026 LaTeX release; and longtable
+  roll-back causes a benign hyperref warning.
+  Patch by Jean-François B.
+* #3705: LaTeX: Place figure reference anchors above images in
+  topics and sidebars.
+  Patch by akoroderdeniteenfeld-sudo
 * #14462: Python domain: Stop reporting spurious ``ref.class`` warnings for
   PEP 695 type parameters referenced in type parameter bounds, argument
   lists, return annotations, and the bodies of generic classes.
@@ -14,10 +38,42 @@ Bugs fixed
   unresolvable cross-references.
   Patch by Apoorv Darshan.
 
+Testing
+-------
+
+LaTeX CI is now done on Ubuntu 26.04LTS (``Resolute``).
+
+* #14690: Fix test isolation issues caused by shared test directories and
+  inherited ``NO_COLOR`` and ``NO_COLOUR`` environment variables.
+  Patch by Kilian Paul
+
+Release 9.2.0 (released Oct 20, 2026)
+=====================================
+
+Dependencies
+------------
+
+* #14762: Drop Python 3.12 support.
+  Patch by Adam Turner.
+* #14767: Support `Docutils 0.23`_. Patch by Adam Turner.
+
+  .. _Docutils 0.23: https://docutils.sourceforge.io/RELEASE-NOTES.html#release-0-23-2026-05-27
+
+Release 9.1.1 (released Oct 19, 2026)
+=====================================
+
+Bugs fixed
+----------
+
+* #14465: LaTeX: PDF build crash since LaTeX June 2026 release if tables are
+  styled with ``'colorrows'`` (which is the default).
+  Patch by Jean-François B.
 * #14229: Fix JavaScript search for languages whose stemmer class name
   does not match the language name, such as Chinese (which reuses the
   English stemmer) and Dutch (which uses the Dutch Porter stemmer).
   Patch by Hugo van Kemenade
+* Fixed support for Python 3.16 alpha 0 (changes in the ``enum`` module).
+  Patch by Adam Turner
 
 
 Release 9.1.0 (released Dec 31, 2025)
