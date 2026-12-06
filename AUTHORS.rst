@@ -95,6 +95,7 @@ Contributors
 * Martin Mahner -- nature theme
 * Martin Matouš -- initial support for PEP 695
 * Matthew Fernandez -- todo extension fix
+* Matthew Song -- intersphinx inventory diagnostics
 * Matthew Woodcraft -- text output improvements
 * Matthias Geier -- style improvements
 * Michael Droettboom -- inheritance_diagram extension
