@@ -229,9 +229,9 @@ The most common builders are:
    available options.
 
    PDF builds need a sufficiently complete LaTeX installation.
-   The testing is currently (since 5.3.0) done on Ubuntu 22.04LTS,
-   whose LaTeX distribution matches upstream TeXLive 2021 as of 2022/02/04,
-   but PDF builds can be successfully done on much older LaTeX installations.
+   The testing is currently (at 9.3.0) done on Ubuntu 26.04LTS,
+   whose LaTeX distribution matches upstream TeXLive 2025 as of 2026/01/24,
+   but PDF builds can be successfully done on quite older LaTeX installations.
 
    At any rate, on Ubuntu for example, following packages must all be present:
 
