@@ -118,6 +118,13 @@ class InventoryFile:
                 flags=re.VERBOSE,
             )
             if not m:
+                logger.info(
+                    __('inventory <%s>: entry does not match the expected pattern: %r'),
+                    uri,
+                    line,
+                    type='intersphinx',
+                    subtype='external',
+                )
                 continue
             name, type, prio, location, dispname = m.groups()
             if ':' not in type:
@@ -125,6 +132,14 @@ class InventoryFile:
                 #
                 # Note: To avoid the regex DoS, this is implemented in Python
                 # See: https://github.com/sphinx-doc/sphinx/issues/8175
+                logger.info(
+                    __('inventory <%s>: type %r missing ":" in entry: %r'),
+                    uri,
+                    type,
+                    line,
+                    type='intersphinx',
+                    subtype='external',
+                )
                 continue
             if type == 'py:module' and (type, name) in inv:
                 # due to a bug in 1.1 and below,

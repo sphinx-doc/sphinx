@@ -13,6 +13,9 @@ Deprecated
 Features added
 --------------
 
+* #8825: intersphinx: Log malformed inventory entries at INFO level
+  Patch by Matthew Song
+
 Bugs fixed
 ----------
 

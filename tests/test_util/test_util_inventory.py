@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import zlib
 from typing import TYPE_CHECKING
 
 import pytest
@@ -88,6 +89,54 @@ def test_ambiguous_definition_warning(app: SphinxTestApp) -> None:
     assert mult_defs_a not in app.status.getvalue().lower()
     assert mult_defs_b not in app.warning.getvalue().lower()
     assert mult_defs_b in app.status.getvalue().lower()
+
+
+@pytest.mark.sphinx('html', testroot='root')
+@pytest.mark.parametrize(
+    ('entry', 'reason'),
+    [
+        ('broken entry', 'entry does not match the expected pattern'),
+        ('broken invalid 1 broken.html -', 'missing ":" in entry'),
+    ],
+    ids=['regex-mismatch', 'invalid-type'],
+)
+def test_invalid_inventory_entry_logs_info(
+    app: SphinxTestApp, entry: str, reason: str
+) -> None:
+    content = (
+        b'# Sphinx inventory version 2\n'
+        b'# Project: foo\n'
+        b'# Version: 2.0\n'
+        b'# The remainder of this file is compressed with zlib.\n'
+    ) + zlib.compress(
+        (
+            f'first py:module 0 first.html -\n{entry}\nlast py:module 0 last.html -\n'
+        ).encode()
+    )
+
+    inv = InventoryFile.loads(content, uri='/util')
+
+    status = app.status.getvalue()
+    assert 'inventory </util>:' in status
+    assert status.count(reason) == 1
+    assert repr(entry) in status
+    assert app.warning.getvalue() == ''
+
+    assert set(inv.data) == {'py:module'}
+    assert set(inv.data['py:module']) == {'first', 'last'}
+    assert inv['py:module', 'first'].uri == '/util/first.html'
+    assert inv['py:module', 'last'].uri == '/util/last.html'
+
+
+@pytest.mark.sphinx('html', testroot='root')
+def test_valid_inventory_does_not_log_invalid_entries(app: SphinxTestApp) -> None:
+    inv = InventoryFile.loads(INVENTORY_V2, uri='/util')
+
+    status = app.status.getvalue()
+    assert 'entry does not match the expected pattern' not in status
+    assert 'missing ":" in entry' not in status
+    assert app.warning.getvalue() == ''
+    assert ('py:module', 'module1') in inv
 
 
 def _write_appconfig(dir: Path, language: str, prefix: str | None = None) -> Path:
