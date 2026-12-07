@@ -758,6 +758,7 @@ class ReferenceRole(SphinxRole):
 
         # if the first character is a bang, don't cross-reference at all
         self.disabled = text.startswith('!')
+        self._disabled_with_tilde = text.startswith('!~')
 
         matched = self.explicit_title_re.match(text)
         if matched:

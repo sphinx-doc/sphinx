@@ -54,7 +54,11 @@ The behavior can be modified in the following ways:
   (that is e.g. shown as a tool-tip on mouse-hover)
   will always be the full target name.
 
-The ``!`` and ``~`` modifiers currently cannot be combined.
+For roles that support shortening, the modifiers can be combined in the order
+``!~`` to shorten the displayed name without creating a link.
+For example, ``:py:class:`!~typing.TypedDict```
+displays ``TypedDict`` without linking to the class.
+The reverse order, ``~!``, is not supported.
 
 .. _ref-objects:
 

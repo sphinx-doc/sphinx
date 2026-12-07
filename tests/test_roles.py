@@ -2,13 +2,19 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
 from unittest.mock import Mock
 
 import pytest
 from docutils import nodes
 
+from sphinx import addnodes
 from sphinx.roles import EmphasizedLiteral, _format_rfc_target
+from sphinx.testing import restructuredtext
 from sphinx.testing.util import assert_node
+
+if TYPE_CHECKING:
+    from sphinx.testing.util import SphinxTestApp
 
 
 def test_samp() -> None:
@@ -137,3 +143,34 @@ def test_samp() -> None:
 )
 def test_format_rfc_target(target: str, expected_output: str) -> None:
     assert _format_rfc_target(target) == expected_output
+
+
+@pytest.mark.parametrize(
+    ('role', 'text', 'expected'),
+    [
+        ('py:class', '!~typing.TypedDict', 'TypedDict'),
+        ('py:meth', '!~queue.Queue.get', 'get()'),
+        ('py:func', '!~example.module.function()', 'function()'),
+        ('py:class', '!~Type', 'Type'),
+        ('js:class', '!~package.Type', 'Type'),
+        ('py:class', '!typing.TypedDict', 'typing.TypedDict'),
+        ('py:class', r'!\~typing.TypedDict', '~typing.TypedDict'),
+        ('py:class', '!~label <example.Type>', '~label <example.Type>'),
+    ],
+)
+def test_suppressed_shortened_reference(
+    app: SphinxTestApp, role: str, text: str, expected: str
+) -> None:
+    doctree = restructuredtext.parse(app, f':{role}:`{text}`')
+
+    assert doctree.astext() == expected
+    assert not list(doctree.findall(addnodes.pending_xref))
+    assert not list(doctree.findall(nodes.reference))
+
+
+@pytest.mark.sphinx(confoverrides={'add_function_parentheses': False})
+def test_suppressed_shortened_reference_without_parentheses(app: SphinxTestApp) -> None:
+    doctree = restructuredtext.parse(app, ':py:meth:`!~queue.Queue.get()`')
+
+    assert doctree.astext() == 'get'
+    assert not list(doctree.findall(addnodes.pending_xref))
