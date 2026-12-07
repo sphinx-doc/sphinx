@@ -637,8 +637,8 @@ class PythonModuleIndex(Index):
     """Index subclass to provide the Python module index."""
 
     name = 'modindex'
-    localname = _LazyTranslation('Python Module Index')
-    shortname = _LazyTranslation('modules')
+    localname = _LazyTranslation('Python Module Index')  # pyrefly: ignore[bad-assignment]
+    shortname = _LazyTranslation('modules')  # pyrefly: ignore[bad-assignment]
     domain: PythonDomain
 
     def generate(

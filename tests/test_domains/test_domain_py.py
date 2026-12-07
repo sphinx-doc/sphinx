@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 import sys
@@ -1927,4 +1928,15 @@ def test_module_index_titles_are_not_cached() -> None:
         assert PythonModuleIndex.localname == 'Python Module Index'
         assert PythonModuleIndex.shortname == 'modules'
     """)
-    subprocess.run([sys.executable, '-c', code], check=True)
+    # The warnings-as-errors policy of the test suite must not leak into the
+    # fresh interpreter: deprecation warnings from third-party imports there
+    # are not what this test is about.
+    env = {key: value for key, value in os.environ.items() if key != 'PYTHONWARNINGS'}
+    result = subprocess.run(
+        [sys.executable, '-c', code],
+        check=False,
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+    assert result.returncode == 0, result.stderr
