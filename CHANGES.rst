@@ -16,6 +16,8 @@ Features added
 Bugs fixed
 ----------
 
+* autodoc: Accept a signature supplied by an ``autodoc-process-signature``
+  callback when introspection found no signature.
 * #14797: Add missing hyphen to CVE and CWE role formats.
   Patch by Hugo van Kemenade
 * #14822: LaTeX: duplicate destination warnings for wrapped long

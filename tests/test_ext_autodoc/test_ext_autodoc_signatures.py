@@ -289,6 +289,102 @@ def test_format_signatures_event_handler() -> None:
     assert format_sig('method', 'bar', H.foo1, events=events) == ('42', '')
 
 
+@pytest.mark.parametrize('args', [None, '(original)'])
+@pytest.mark.parametrize(
+    ('result', 'expected'),
+    [
+        (('(supplied)', 'Result'), ('(supplied)', 'Result')),
+        (('', ''), ('', '')),
+        (('(supplied)', None), ('(supplied)', '')),
+        (('(supplied)', 42), ('(supplied)', '')),
+        (None, None),
+        ((None, 'Result'), None),
+        (('(supplied)',), None),
+    ],
+)
+def test_format_signatures_callback(
+    args: str | None,
+    result: Any,
+    expected: tuple[str, str] | None,
+) -> None:
+    events = FakeEvents()
+    received = []
+
+    def callback(
+        app: Sphinx,
+        what: str,
+        name: str,
+        obj: Any,
+        options: Any,
+        signature: str | None,
+        return_annotation: str,
+    ) -> Any:
+        received.append((what, name, signature, return_annotation))
+        return result
+
+    events.connect('autodoc-process-signature', callback)
+    actual = format_sig(
+        'data', 'value', object(), events=events, args=args, retann='Original'
+    )
+    assert received == [('data', '.value', args, 'Original' if args else '')]
+    if expected is None:
+        assert actual == ((args, 'Original') if args is not None else ())
+    else:
+        assert actual == expected
+
+
+def test_format_signatures_callback_preserves_tail() -> None:
+    def func() -> None:
+        pass
+
+    events = FakeEvents()
+
+    def callback(*args: Any) -> tuple[str, str]:
+        assert args[-2:] == ('(first)', 'First')
+        return '(supplied)', 'Result'
+
+    events.connect('autodoc-process-signature', callback)
+    props = _FunctionDefProperties(
+        obj_type='function',
+        module_name=__name__,
+        parts=('func',),
+        docstring_lines=(),
+        _obj=func,
+        _obj___module__=__name__,
+        _obj___qualname__=func.__qualname__,
+        _obj___name__='func',
+        properties=frozenset(),
+    )
+    signatures = _format_signatures(
+        autodoc_annotations={},
+        config=_AutodocConfig(),
+        docstrings=[['func(first) -> First', 'func(second) -> Second', '']],
+        events=events,
+        get_attr=safe_getattr,
+        options=_AutoDocumenterOptions(),
+        parent=None,
+        props=props,
+    )
+    assert signatures == [('(supplied)', 'Result'), ('(second)', 'Second')]
+
+
+def test_format_signatures_callback_without_class_signature() -> None:
+    class ExceptionSubclass(Exception):
+        pass
+
+    assert format_sig('class', 'ExceptionSubclass', ExceptionSubclass) == ()
+    events = FakeEvents()
+
+    def callback(*args: Any) -> tuple[str, None]:
+        assert args[-2:] == (None, '')
+        return '(message)', None
+
+    events.connect('autodoc-process-signature', callback)
+    assert format_sig(
+        'class', 'ExceptionSubclass', ExceptionSubclass, events=events
+    ) == ('(message)', '')
+
+
 def test_format_functools_partial_signatures() -> None:
     # test functions created via functools.partial
     from functools import partial

@@ -8,9 +8,38 @@ from __future__ import annotations
 
 import pytest
 
-from tests.test_ext_autodoc.autodoc_util import do_autodoc
+from tests.test_ext_autodoc.autodoc_util import FakeEvents, do_autodoc
+
+TYPE_CHECKING = False
+if TYPE_CHECKING:
+    from typing import Any
 
 pytestmark = pytest.mark.usefixtures('inject_autodoc_root_into_sys_path')
+
+
+def test_autodata_callback_signature() -> None:
+    events = FakeEvents()
+
+    def callback(*args: Any) -> tuple[str, None]:
+        assert args[1:3] == ('data', 'target.callback_signature.value')
+        assert args[-2:] == (None, '')
+        return '(value)', None
+
+    events.connect('autodoc-process-signature', callback)
+    actual = do_autodoc(
+        'data',
+        'target.callback_signature.value',
+        events=events,
+        options={'no-value': None},
+    )
+    assert actual == [
+        '',
+        '.. py:data:: value(value)',
+        '   :module: target.callback_signature',
+        '',
+        '   Data with a callback signature.',
+        '',
+    ]
 
 
 def test_autodata() -> None:

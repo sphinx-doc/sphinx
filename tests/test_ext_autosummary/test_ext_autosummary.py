@@ -26,11 +26,17 @@ from sphinx.ext.autosummary.generate import (
 )
 from sphinx.ext.autosummary.generate import main as autogen_main
 from sphinx.testing.util import assert_node, etree_parse
+from sphinx.util.inventory import InventoryFile
 
 from tests.utils import extract_node
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+    from typing import Any
     from xml.etree.ElementTree import Element
+
+    from sphinx.testing.fixtures import _app_params
+    from sphinx.testing.util import SphinxTestApp
 
 if sys.version_info[:2] >= (3, 15):
     cached_dunder: tuple[str, ...] = ()
@@ -51,6 +57,64 @@ defaults = {
 @pytest.fixture(autouse=True)
 def _unload_target_module():
     sys.modules.pop('target', None)
+
+
+@pytest.mark.sphinx(
+    'html',
+    testroot='ext-autosummary',
+    srcdir='test_autosummary_callback_signature',
+    copy_test_root=True,
+)
+@pytest.mark.usefixtures('rollback_sysmodules')
+def test_autosummary_callback_signature(
+    make_app: Callable[..., SphinxTestApp], app_params: _app_params
+) -> None:
+    args, kwargs = app_params
+    (kwargs['srcdir'] / 'index.rst').write_text(
+        'Callback signatures\n'
+        '===================\n\n'
+        '.. autosummary::\n'
+        '   :toctree: callback-generated\n\n'
+        '   callback_signature.value\n',
+        encoding='utf8',
+    )
+    app = make_app(*args, **kwargs)
+    received = []
+
+    def callback(*args: Any) -> tuple[str, None] | None:
+        if args[2] == 'callback_signature.value':
+            assert args[1] == 'data'
+            received.append(args[-2:])
+            return '(value)', None
+        return None
+
+    app.connect('autodoc-process-signature', callback)
+    app.build()
+
+    assert received
+    assert all(signature == (None, '') for signature in received)
+    assert app.warning.getvalue() == ''
+    summary = app.env.get_doctree('index')
+    table = next(summary.findall(autosummary_table))
+    assert 'callback_signature.value(value)' in table.astext()
+    assert 'Callable data with a callback signature.' in table.astext()
+    docname = 'callback-generated/callback_signature.value'
+    doctree = app.env.get_doctree(docname)
+    signature = next(doctree.findall(addnodes.desc_signature))
+    assert signature['ids'] == ['callback_signature.value']
+    assert 'value(value)' in signature.astext()
+    assert 'Callable data with a callback signature.' in doctree.astext()
+    assert (
+        'callback_signature.value',
+        'callback_signature.value',
+        'data',
+        docname,
+        'callback_signature.value',
+        1,
+    ) in app.env.domains.python_domain.get_objects()
+    inventory = InventoryFile.loads((app.outdir / 'objects.inv').read_bytes(), uri='')
+    entry = inventory['py:data', 'callback_signature.value']
+    assert entry.uri == f'{docname}.html#callback_signature.value'
 
 
 def test_mangle_signature() -> None:
