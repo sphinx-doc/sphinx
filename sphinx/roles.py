@@ -112,6 +112,10 @@ class XRefRole(ReferenceRole):
 
     def create_non_xref_node(self) -> tuple[list[Node], list[system_message]]:
         text = utils.unescape(self.text[1:])
+        if self._disabled_with_tilde and not self.has_explicit_title:
+            text, _target = self.process_link(
+                self.env, self.nodeclass(self.rawtext), False, text, text
+            )
         if self.fix_parens:
             self.has_explicit_title = False  # treat as implicit
             text, _target = self.update_title_and_target(text, '')

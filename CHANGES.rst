@@ -16,6 +16,9 @@ Features added
 Bugs fixed
 ----------
 
+* #13865: Allow combining the ``!~`` cross-reference modifiers to shorten
+  a displayed name without creating a link.
+  Patch by Amrit Kang
 * #14797: Add missing hyphen to CVE and CWE role formats.
   Patch by Hugo van Kemenade
 * #14822: LaTeX: duplicate destination warnings for wrapped long
