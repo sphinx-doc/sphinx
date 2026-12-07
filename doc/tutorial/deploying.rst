@@ -48,13 +48,13 @@ Some of them are:
    You can always use your own web server to host Sphinx HTML documentation.
    It is the option that gives more flexibility, but also more complexity.
 
-All these options have zero cost, with the option of paying for extra features.
+   For a private preview on a VM, the `Weeny Cloud Sphinx starter`_ builds a
+   small reStructuredText project and serves its HTML, navigation and search
+   index over HTTPS.
 
-For a private preview on a VM, `deploy the Sphinx starter on Weeny Cloud`_.
-The starter builds a small reStructuredText project and serves its HTML,
-navigation and search index over HTTPS.
+The services listed above offer free plans with the option of paying for extra
+features. Running your own server may have hosting costs.
 
-.. _deploy the Sphinx starter on Weeny Cloud: https://weeny.cloud/deploy/sphinx
 .. _Read the Docs: https://readthedocs.org/
 .. _GitHub Pages: https://pages.github.com/
 .. _GitHub: https://github.com/
@@ -64,6 +64,7 @@ navigation and search index over HTTPS.
 .. _GitLab CI: https://about.gitlab.com/stages-devops-lifecycle/continuous-integration/
 .. _Netlify: https://www.netlify.com/
 .. _"Jamstack": https://jamstack.org/
+.. _Weeny Cloud Sphinx starter: https://weeny.cloud/deploy/sphinx
 
 Embracing the "Docs as Code" philosophy
 ---------------------------------------
