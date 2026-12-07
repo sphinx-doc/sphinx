@@ -57,7 +57,7 @@ The behavior can be modified in the following ways:
 For roles that support shortening, the modifiers can be combined in the order
 ``!~`` to shorten the displayed name without creating a link.
 For example, ``:py:class:`!~typing.TypedDict```
-displays :py:class:`!~typing.TypedDict` without linking to the class.
+displays ``TypedDict`` without linking to the class.
 The reverse order, ``~!``, is not supported.
 
 .. _ref-objects:
