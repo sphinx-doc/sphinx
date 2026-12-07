@@ -31,6 +31,10 @@ Bugs fixed
 * #3705: LaTeX: Place figure reference anchors above images in
   topics and sidebars.
   Patch by akoroderdeniteenfeld-sudo
+* #14502: autodoc: Do not emit a cross-reference to a type variable in the
+  ``Bases:`` line for ``show-inheritance``; type variables are not
+  documentable objects, so the reference could never resolve.
+  Patch by Naman Kumar Chotia
 
 Testing
 -------

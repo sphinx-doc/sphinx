@@ -317,6 +317,25 @@ def test_show_inheritance_for_decendants_of_generic_type() -> None:
     ]
 
 
+def test_show_inheritance_for_generic_type_with_typevar() -> None:
+    # A TypeVar is not a documentable object, so it must be rendered
+    # as plain text in the Bases line rather than as a cross-reference,
+    # which could never resolve.
+    # See: https://github.com/sphinx-doc/sphinx/issues/14502
+    options = {'show-inheritance': None}
+    actual = do_autodoc('class', 'target.generic_class.A', options=options)
+    assert actual == [
+        '',
+        '.. py:class:: A(a, b=None)',
+        '   :module: target.generic_class',
+        '',
+        '   Bases: :py:class:`~typing.Generic`\\ [T]',
+        '',
+        '   docstring for A',
+        '',
+    ]
+
+
 def _autodoc_process_bases(
     app: Sphinx, name: str, obj: Any, options: Any, bases: list[type]
 ) -> None:
