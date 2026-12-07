@@ -617,12 +617,28 @@ def filter_meta_fields(
                     node.remove(field)
 
 
+class _LazyTranslation:
+    """Descriptor translating its message on every access.
+
+    A plain ``_('message')`` at class level is evaluated once, when the
+    module is imported.  If that happens while a language is active, the
+    translated string is cached for the rest of the process and later
+    builds in another language keep it (see :issue:`13448`).
+    """
+
+    def __init__(self, message: str) -> None:
+        self._message = message
+
+    def __get__(self, instance: object | None, owner: type | None = None) -> str:
+        return _(self._message)
+
+
 class PythonModuleIndex(Index):
     """Index subclass to provide the Python module index."""
 
     name = 'modindex'
-    localname = _('Python Module Index')
-    shortname = _('modules')
+    localname = _LazyTranslation('Python Module Index')  # pyrefly: ignore[bad-assignment]
+    shortname = _LazyTranslation('modules')  # pyrefly: ignore[bad-assignment]
     domain: PythonDomain
 
     def generate(

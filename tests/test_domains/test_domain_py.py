@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import os
 import re
+import subprocess
+import sys
+import textwrap
 from unittest.mock import Mock
 
 import docutils.utils
@@ -1900,3 +1904,39 @@ def test_type_alias_xref_resolution(app: SphinxTestApp) -> None:
         '<a class="reference internal" href="#alias_module.HandlerType"'
         in process_error_signature
     ), 'HandlerType type alias link not found in process_error function signature'
+
+
+def test_module_index_titles_are_not_cached() -> None:
+    # Regression test for #13448: the index titles are translated when
+    # they are accessed, not when the module is imported.  Translating at
+    # import time caches the language that was active during the first
+    # build, and a later build in another language keeps it.  A fresh
+    # interpreter is needed to import the module under a translation.
+    code = textwrap.dedent("""
+        from gettext import NullTranslations
+
+        from sphinx.locale import translators
+
+        class FirstLanguage(NullTranslations):
+            def gettext(self, message):
+                return f'first:{message}'
+
+        translators['general', 'sphinx'] = FirstLanguage()
+        from sphinx.domains.python import PythonModuleIndex
+
+        translators['general', 'sphinx'] = NullTranslations()
+        assert PythonModuleIndex.localname == 'Python Module Index'
+        assert PythonModuleIndex.shortname == 'modules'
+    """)
+    # The warnings-as-errors policy of the test suite must not leak into the
+    # fresh interpreter: deprecation warnings from third-party imports there
+    # are not what this test is about.
+    env = {key: value for key, value in os.environ.items() if key != 'PYTHONWARNINGS'}
+    result = subprocess.run(
+        [sys.executable, '-c', code],
+        check=False,
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+    assert result.returncode == 0, result.stderr

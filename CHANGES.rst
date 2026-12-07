@@ -31,6 +31,10 @@ Bugs fixed
 * #3705: LaTeX: Place figure reference anchors above images in
   topics and sidebars.
   Patch by akoroderdeniteenfeld-sudo
+* #13448: Do not cache the translated titles of the Python module index at
+  import time, so that building several languages in one process keeps the
+  language of each build.
+  Patch by BlackYuriJDU
 
 Testing
 -------
