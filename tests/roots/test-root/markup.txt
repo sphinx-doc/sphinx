@@ -57,10 +57,24 @@ Body directives
 
    Topic body.
 
+   See :ref:`topic-figure` and :ref:`sidebar-figure`.
+
+   .. figure:: img.png
+      :name: topic-figure
+
+      Topic caption.
+
+ .. sidebar:: Sidebar
+
 .. sidebar:: Sidebar
    :subtitle: Sidebar subtitle
 
    Sidebar body.
+
+   .. figure:: img.png
+      :name: sidebar-figure
+
+      Sidebar caption.
 
 .. rubric:: Test rubric
 
