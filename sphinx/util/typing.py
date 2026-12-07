@@ -276,6 +276,14 @@ def restify(cls: Any, mode: _RestifyMode = 'fully-qualified-except-typing') -> s
             return f':py:class:`{module_prefix}{cls.__name__}`'
         elif ismock(cls):
             return f':py:class:`{module_prefix}{cls.__module__}.{cls.__name__}`'
+        elif isinstance(cls, (typing.TypeVar, typing.ParamSpec, typing.TypeVarTuple)):
+            # Type variables are not documentable objects,
+            # so render them as plain text instead of a cross-reference,
+            # which could never resolve.
+            # See: https://github.com/sphinx-doc/sphinx/issues/14502
+            if cls_module_is_typing or mode == 'smart':
+                return cls.__name__
+            return f'{cls.__module__}.{cls.__name__}'
         elif fixed_cls := is_invalid_builtin_class(cls):
             # The above predicate never raises TypeError but should not be
             # evaluated before determining whether *cls* is a mocked object

@@ -71,6 +71,7 @@ from typing import (
     ParamSpec,
     Tuple,
     TypeVar,
+    TypeVarTuple,
     Union,
 )
 from weakref import WeakSet
@@ -366,33 +367,40 @@ def test_restify_type_hints_typevars():
     T_co = TypeVar('T_co', covariant=True)
     T_contra = TypeVar('T_contra', contravariant=True)
 
-    assert restify(T) == ':py:obj:`tests.test_util.test_util_typing.T`'
-    assert restify(T, 'smart') == ':py:obj:`~tests.test_util.test_util_typing.T`'
+    # TypeVars are not documentable objects,
+    # so they are rendered as plain text rather than as cross-references.
+    # See: https://github.com/sphinx-doc/sphinx/issues/14502
+    assert restify(T) == 'tests.test_util.test_util_typing.T'
+    assert restify(T, 'smart') == 'T'
 
-    assert restify(T_co) == ':py:obj:`tests.test_util.test_util_typing.T_co`'
-    assert restify(T_co, 'smart') == ':py:obj:`~tests.test_util.test_util_typing.T_co`'
+    assert restify(T_co) == 'tests.test_util.test_util_typing.T_co'
+    assert restify(T_co, 'smart') == 'T_co'
 
-    assert restify(T_contra) == ':py:obj:`tests.test_util.test_util_typing.T_contra`'
+    assert restify(T_contra) == 'tests.test_util.test_util_typing.T_contra'
     ann_rst = restify(T_contra, 'smart')
-    assert ann_rst == ':py:obj:`~tests.test_util.test_util_typing.T_contra`'
+    assert ann_rst == 'T_contra'
 
     ann_rst = restify(List[T])
     assert ann_rst == (
-        ':py:class:`~typing.List`\\ [:py:obj:`tests.test_util.test_util_typing.T`]'
+        ':py:class:`~typing.List`\\ [tests.test_util.test_util_typing.T]'
     )
     ann_rst = restify(List[T], 'smart')
-    assert ann_rst == (
-        ':py:class:`~typing.List`\\ [:py:obj:`~tests.test_util.test_util_typing.T`]'
-    )
+    assert ann_rst == (':py:class:`~typing.List`\\ [T]')
 
     ann_rst = restify(list[T])
-    assert ann_rst == (
-        ':py:class:`list`\\ [:py:obj:`tests.test_util.test_util_typing.T`]'
-    )
+    assert ann_rst == (':py:class:`list`\\ [tests.test_util.test_util_typing.T]')
     ann_rst = restify(list[T], 'smart')
-    assert ann_rst == (
-        ':py:class:`list`\\ [:py:obj:`~tests.test_util.test_util_typing.T`]'
-    )
+    assert ann_rst == (':py:class:`list`\\ [T]')
+
+    # ParamSpec and TypeVarTuple are type variables too,
+    # so they are rendered as plain text as well.
+    P = ParamSpec('P')
+    assert restify(P) == 'tests.test_util.test_util_typing.P'
+    assert restify(P, 'smart') == 'P'
+
+    Ts = TypeVarTuple('Ts')
+    assert restify(Ts) == 'tests.test_util.test_util_typing.Ts'
+    assert restify(Ts, 'smart') == 'Ts'
 
     assert restify(MyInt) == ':py:class:`tests.test_util.test_util_typing.MyInt`'
     ann_rst = restify(MyInt, 'smart')
@@ -525,8 +533,11 @@ def test_restify_mock() -> None:
 def test_restify_type_hints_paramspec():
     P = ParamSpec('P')
 
-    assert restify(P) == ':py:obj:`tests.test_util.test_util_typing.P`'
-    assert restify(P, 'smart') == ':py:obj:`~tests.test_util.test_util_typing.P`'
+    # A ParamSpec is a type variable, not a documentable object,
+    # so it is rendered as plain text rather than as a cross-reference.
+    # See: https://github.com/sphinx-doc/sphinx/issues/14502
+    assert restify(P) == 'tests.test_util.test_util_typing.P'
+    assert restify(P, 'smart') == 'P'
 
     assert restify(P.args) == 'P.args'
     assert restify(P.args, 'smart') == 'P.args'
