@@ -34,7 +34,7 @@ from sphinx.util.http_date import rfc1123_to_epoch
 from sphinx.util.nodes import NodeMatcher, get_node_line
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator, Sequence
+    from collections.abc import Callable, Iterator, Mapping, Sequence
     from typing import Any, Literal
 
     from requests import Response
@@ -753,7 +753,7 @@ class AnchorCheckParser(HTMLParser):
 def _allowed_redirect(
     url: str,
     new_url: str,
-    allowed_redirects: dict[re.Pattern[str], re.Pattern[str] | str],
+    allowed_redirects: Mapping[re.Pattern[str], re.Pattern[str] | str],
 ) -> bool:
     if allowed_redirects is _SENTINEL_LAR:
         return False
@@ -796,7 +796,9 @@ def rewrite_github_anchor(app: Sphinx, uri: str) -> str | None:
     return None
 
 
-def compile_linkcheck_allowed_redirects(app: Sphinx, config: Config) -> None:
+def compile_linkcheck_allowed_redirects(
+    app: Sphinx | None, config: Config
+) -> None:
     """Compile patterns to the regexp objects."""
     if config.linkcheck_allowed_redirects is _SENTINEL_LAR:
         return

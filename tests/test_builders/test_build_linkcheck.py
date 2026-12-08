@@ -13,7 +13,7 @@ from http.server import BaseHTTPRequestHandler
 from io import StringIO
 from queue import Queue
 from types import SimpleNamespace
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 from unittest import mock
 
 import pytest
@@ -47,6 +47,7 @@ if TYPE_CHECKING:
     from sphinx.builders.linkcheck import (
         CheckResult,
     )
+    from sphinx.config import Config
     from sphinx.testing.util import SphinxTestApp
 
 
@@ -1527,7 +1528,7 @@ def test_linkcheck_case_sensitivity(
 
 def test_allowed_redirect_expands_backreferences() -> None:
     """A target may refer to groups captured from the source URL."""
-    allowed_redirects = {
+    allowed_redirects: dict[re.Pattern[str], re.Pattern[str] | str] = {
         re.compile(
             r'https://(.*)\.readthedocs\.io/en/latest/'
         ): r'https://\1.readthedocs.io/en/stable/',
@@ -1547,7 +1548,7 @@ def test_allowed_redirect_expands_backreferences() -> None:
 
 
 def test_allowed_redirect_still_matches_plain_patterns() -> None:
-    allowed_redirects = {
+    allowed_redirects: dict[re.Pattern[str], re.Pattern[str] | str] = {
         re.compile(r'http://example\.com/old'): re.compile(r'http://example\.com/new'),
     }
 
@@ -1560,10 +1561,13 @@ def test_allowed_redirect_still_matches_plain_patterns() -> None:
 
 
 def test_compile_linkcheck_allowed_redirects_keeps_backreferences() -> None:
-    config = SimpleNamespace(
-        linkcheck_allowed_redirects={
-            r'https://(.*)\.readthedocs\.io/en/latest/': r'https://\1.readthedocs.io/en/stable/',
-        },
+    config = cast(
+        'Config',
+        SimpleNamespace(
+            linkcheck_allowed_redirects={
+                r'https://(.*)\.readthedocs\.io/en/latest/': r'https://\1.readthedocs.io/en/stable/',
+            },
+        ),
     )
 
     compile_linkcheck_allowed_redirects(None, config)
