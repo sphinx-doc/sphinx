@@ -255,7 +255,14 @@ class HTMLThemeFactory:
             entry_point_loader = self._entry_point_themes[name]
             entry_point_loader()
         if name not in self._themes:
-            raise ThemeError(__('no theme named %r found (missing theme.toml?)') % name)
+            raise ThemeError(
+                __(
+                    'no theme named %r found. For a packaged theme, check that it is '
+                    'installed in the Python environment running Sphinx. For a local '
+                    'theme, check html_theme_path and the theme configuration file.'
+                )
+                % name
+            )
 
         themes, theme_dirs, tmp_dirs = _load_theme_with_ancestors(
             name,
