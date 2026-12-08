@@ -264,6 +264,30 @@ def test_autoclass_content_both() -> None:
     ]
 
 
+@pytest.mark.parametrize('inherit_docstrings', [True, False])
+def test_autoclass_content_inherited_constructor(inherit_docstrings: bool) -> None:
+    config = _AutodocConfig(
+        autoclass_content='both', autodoc_inherit_docstrings=inherit_docstrings
+    )
+    actual = do_autodoc('class', 'target.inherited_constructor.Derived', config=config)
+    expected = [
+        '',
+        '.. py:class:: Derived(*args, **kwargs)',
+        '   :module: target.inherited_constructor',
+        '',
+        '   A class with an inherited constructor and an empty mixin.',
+        '',
+    ]
+    if inherit_docstrings:
+        expected += [
+            '   Initialize with a value.',
+            '',
+            '   :param value: The initial value.',
+            '',
+        ]
+    assert actual == expected
+
+
 def test_autodoc_inherit_docstrings() -> None:
     config = _AutodocConfig()
     assert config.autodoc_inherit_docstrings is True  # default

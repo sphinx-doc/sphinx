@@ -16,6 +16,9 @@ Features added
 Bugs fixed
 ----------
 
+* #13721: autodoc: Preserve inherited constructor docstrings when a mixin
+  precedes the constructor's base class.
+  Patch by Atlearia
 * #14797: Add missing hyphen to CVE and CWE role formats.
   Patch by Hugo van Kemenade
 * #14822: LaTeX: duplicate destination warnings for wrapped long

@@ -962,6 +962,32 @@ def test_unpartial() -> None:
     assert inspect.unpartial(func3) is func1
 
 
+@pytest.mark.parametrize('override_doc', [None, ''])
+def test_getdoc_inherited_method_mro(override_doc):
+    class Base:
+        def meth(self):
+            """Base method."""
+
+    class Left(Base):
+        pass
+
+    class Right(Base):
+        def meth(self):
+            """Right method.
+
+            Preserve the original indentation.
+            """
+
+    class Derived(Left, Right):
+        def meth(self):
+            pass
+
+    Derived.meth.__doc__ = override_doc
+    assert inspect.getdoc(Derived.meth, getattr, False, Derived, 'meth') == override_doc
+    expected = Right.meth.__doc__ if override_doc is None else override_doc
+    assert inspect.getdoc(Derived.meth, getattr, True, Derived, 'meth') == expected
+
+
 def test_getdoc_inherited_classmethod():
     class Foo:
         @classmethod
