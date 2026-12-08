@@ -780,6 +780,18 @@ def _should_keep_member(
             if cls_doc == doc:
                 doclines = None
 
+        # if the member has no docstring of its own and the docstring was
+        # inherited from ``object`` (e.g. the generic "Return self==value."
+        # of ``object.__eq__``), it is not documentation of the member;
+        # see #14131
+        if isinstance(doc, str) and get_attr(member_obj, '__doc__', None) is None:
+            object_member = get_attr(object, member_name, None)
+            if (
+                object_member is not None
+                and get_attr(object_member, '__doc__', None) == doc
+            ):
+                doclines = None
+
     if doclines is not None:
         doc, metadata = separate_metadata('\n'.join(doclines))
     else:

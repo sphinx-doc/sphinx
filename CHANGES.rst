@@ -31,6 +31,9 @@ Bugs fixed
 * #3705: LaTeX: Place figure reference anchors above images in
   topics and sidebars.
   Patch by akoroderdeniteenfeld-sudo
+* #14131: autodoc: do not treat special members as documented when their
+  only docstring is inherited from ``object`` (e.g. ``object.__eq__``).
+  Patch by Naman Kumar Chotia
 
 Testing
 -------

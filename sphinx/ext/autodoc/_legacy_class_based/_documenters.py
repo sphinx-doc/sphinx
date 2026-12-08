@@ -585,6 +585,21 @@ class Documenter:
                     if cls_doc == doc:
                         doc = None
 
+                # if the member has no docstring of its own and the docstring
+                # was inherited from ``object`` (e.g. the generic
+                # "Return self==value." of ``object.__eq__``), it is not
+                # documentation of the member; see #14131
+                if (
+                    isinstance(doc, str)
+                    and self.get_attr(member, '__doc__', None) is None
+                ):
+                    object_member = self.get_attr(object, membername, None)
+                    if (
+                        object_member is not None
+                        and self.get_attr(object_member, '__doc__', None) == doc
+                    ):
+                        doc = None
+
                 if isinstance(obj, ObjectMember) and obj.docstring:
                     # hack for ClassDocumenter to inject docstring via ObjectMember
                     doc = obj.docstring
