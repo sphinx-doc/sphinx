@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os.path
+import posixpath
 import re
 import subprocess
 import xml.etree.ElementTree as ET
@@ -258,7 +259,9 @@ def fix_svg_relative_paths(
         if docname is None:
             # This shouldn't happen!
             continue
-        doc_dir = self.builder.outdir.joinpath(docname).resolve().parent
+        target_uri = self.builder.get_target_uri(docname)
+        target_dir = posixpath.dirname(urlsplit(target_uri).path)
+        doc_dir = self.builder.outdir.joinpath(target_dir).resolve()
 
         old_path = doc_dir / rel_uri
         img_path = doc_dir / self.builder.imgpath

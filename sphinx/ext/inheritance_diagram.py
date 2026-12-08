@@ -33,7 +33,6 @@ from __future__ import annotations
 import builtins
 import hashlib
 import inspect
-import os.path
 import re
 from importlib import import_module
 from typing import TYPE_CHECKING, cast
@@ -478,9 +477,7 @@ def html_visit_inheritance_diagram(
 
     # Create a mapping from fully-qualified class names to URLs.
     graphviz_output_format = self.config.graphviz_output_format.upper()
-    current_filename = os.path.basename(
-        self.builder.current_docname + self.builder.out_suffix
-    )
+    current_filename = self.builder.get_output_path(self.builder.current_docname).name
     urls = {}
     pending_xrefs = cast('Iterable[addnodes.pending_xref]', node)
     for child in pending_xrefs:

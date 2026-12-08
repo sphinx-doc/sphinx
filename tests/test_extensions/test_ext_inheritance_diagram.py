@@ -7,6 +7,7 @@ import sys
 import zlib
 from pathlib import Path
 from typing import TYPE_CHECKING
+from urllib.parse import urljoin, urlsplit
 
 import pytest
 from docutils import nodes
@@ -212,12 +213,28 @@ def test_inheritance_diagram_png_html(tmp_path, app):
 
 
 @pytest.mark.sphinx(
-    'html',
     testroot='ext-inheritance_diagram',
     confoverrides={'graphviz_output_format': 'svg'},
 )
+@pytest.mark.parametrize(
+    ('page1', 'page2'),
+    [
+        pytest.param(
+            'subdir/page1.html',
+            'subdir/page2.html',
+            marks=pytest.mark.sphinx('html'),
+            id='html',
+        ),
+        pytest.param(
+            'subdir/page1/index.html',
+            'subdir/page2/index.html',
+            marks=pytest.mark.sphinx('dirhtml'),
+            id='dirhtml',
+        ),
+    ],
+)
 @pytest.mark.usefixtures('if_graphviz_found')
-def test_inheritance_diagram_svg_html(tmp_path, app):
+def test_inheritance_diagram_svg_html(tmp_path, app, page1, page2):
     inv_file = tmp_path / 'inventory'
     inv_file.write_bytes(external_inventory)
     app.config.intersphinx_mapping = {
@@ -230,7 +247,6 @@ def test_inheritance_diagram_svg_html(tmp_path, app):
     app.build(force_all=True)
 
     content = (app.outdir / 'index.html').read_text(encoding='utf8')
-    base_svgs = re.findall('<object data="(_images/inheritance-\\w+.svg?)"', content)
 
     pattern = (
         '<figure class="align-default" id="id1">\n'
@@ -245,29 +261,43 @@ def test_inheritance_diagram_svg_html(tmp_path, app):
 
     assert re.search(pattern, content, re.MULTILINE)
 
-    subdir_content = (app.outdir / 'subdir/page1.html').read_text(encoding='utf8')
-    subdir_svgs = re.findall(
-        '<object data="../(_images/inheritance-\\w+.svg?)"', subdir_content
-    )
+    targets = {
+        'test.DocHere': 'index.html',
+        'test.DocMainLevel': 'index.html',
+        'test.Alice': 'index.html',
+        'test.DocSubDir1': page1,
+        'test.DocSubDir2': page2,
+        'test.DocSubDirIndex': 'subdir/index.html',
+    }
+    seen = set()
+    for page in ('index.html', page1, 'subdir/index.html'):
+        content = (app.outdir / page).read_text(encoding='utf8')
+        diagrams = re.findall('<object data="([^"]+\\.svg)"', content)
+        assert diagrams
+        for diagram in diagrams:
+            diagram_url = urljoin('https://docs.example/' + page, diagram)
+            diagram_path = urlsplit(diagram_url).path.lstrip('/')
+            diagram_content = (app.outdir / diagram_path).read_text(encoding='utf8')
+            for href in re.findall('href="(\\S+?)"', diagram_content):
+                if href.startswith('https://example.org/'):
+                    assert href == 'https://example.org/foo.html#external.other.Bob'
+                    seen.add('external.other.Bob')
+                    continue
 
-    # Go through every SVG inheritance diagram
-    for diagram in base_svgs + subdir_svgs:
-        diagram_content = (app.outdir / diagram).read_text(encoding='utf8')
+                # Browsers interpret backslashes in HTTP URLs as path separators.
+                target = urlsplit(urljoin(diagram_url, href.replace('\\', '/')))
+                assert target.netloc == 'docs.example'
+                target_file = app.outdir / target.path.lstrip('/')
+                if target_file.is_dir():
+                    target_file /= 'index.html'
+                assert target_file == app.outdir / targets[target.fragment]
+                assert target_file.is_file()
+                assert f'id="{target.fragment}"' in target_file.read_text(
+                    encoding='utf8'
+                )
+                seen.add(target.fragment)
 
-        # Verify that an intersphinx link was created via the external inventory
-        if 'subdir.' in diagram_content:
-            assert 'https://example.org' in diagram_content
-
-        # Extract every link in the inheritance diagram
-        for href in re.findall('href="(\\S+?)"', diagram_content):
-            if '://' in href:
-                # Verify that absolute URLs are not prefixed with ../
-                assert href.startswith('https://example.org/')
-            else:
-                # Verify that relative URLs point to existing documents
-                reluri = href.rsplit('#', 1)[0]  # strip the anchor at the end
-                abs_uri = (app.outdir / app.builder.imagedir / reluri).resolve()
-                assert abs_uri.exists()
+    assert seen == targets.keys() | {'external.other.Bob'}
 
 
 @pytest.mark.sphinx('latex', testroot='ext-inheritance_diagram')
