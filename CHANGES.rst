@@ -13,6 +13,11 @@ Deprecated
 Features added
 --------------
 
+* #14450: :confval:`linkcheck_allowed_redirects` now expands backreferences in
+  the canonical URI pattern, so one rule can cover many similar redirects
+  (for example ``r'https://\1.readthedocs.io/en/stable/'`` for a source
+  pattern with a single group).
+
 Bugs fixed
 ----------
 
