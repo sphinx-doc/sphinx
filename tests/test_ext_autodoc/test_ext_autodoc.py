@@ -792,6 +792,55 @@ def test_autodoc_special_members() -> None:
     ]
 
 
+def test_autodoc_special_members_inherited_docstring() -> None:
+    # https://github.com/sphinx-doc/sphinx/issues/14131
+    # Special members with no docstring of their own must not be treated as
+    # documented just because ``object`` defines a generic docstring for
+    # them (e.g. ``object.__eq__``'s "Return self==value.").
+    options = {
+        'members': None,
+        'special-members': None,
+    }
+    actual = do_autodoc(
+        'class', 'target.special_members.ClassWithSpecialMembers', options=options
+    )
+    assert [line for line in actual if '::' in line] == [
+        '.. py:class:: ClassWithSpecialMembers()',
+        '   .. py:method:: ClassWithSpecialMembers.__call__()',
+        # __weakref__ has a docstring of its own (on the descriptor),
+        # so it is documented and still shown.
+        '   .. py:attribute:: ClassWithSpecialMembers.__weakref__',
+    ]
+
+    # ... but they are shown with :undoc-members:
+    options = {
+        'members': None,
+        'special-members': None,
+        'undoc-members': None,
+    }
+    actual = do_autodoc(
+        'class', 'target.special_members.ClassWithSpecialMembers', options=options
+    )
+    lines = [line for line in actual if '::' in line]
+    assert '   .. py:method:: ClassWithSpecialMembers.__and__(other)' in lines
+    assert '   .. py:method:: ClassWithSpecialMembers.__eq__(other)' in lines
+    assert '   .. py:method:: ClassWithSpecialMembers.__str__()' in lines
+
+    # ... and a docstring inherited from a real base class still counts
+    # as documentation (autodoc_inherit_docstrings).
+    options = {
+        'members': None,
+        'special-members': None,
+    }
+    actual = do_autodoc(
+        'class', 'target.special_members.ChildWithInheritedSpecialDoc', options=options
+    )
+    assert [line for line in actual if '::' in line] == [
+        '.. py:class:: ChildWithInheritedSpecialDoc()',
+        '   .. py:method:: ChildWithInheritedSpecialDoc.__eq__(other)',
+    ]
+
+
 def test_autodoc_ignore_module_all() -> None:
     # default (no-ignore-module-all)
     options = {'members': None}
