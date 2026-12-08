@@ -14,6 +14,10 @@ class DocSubDir2(DocSubDir1):
     pass
 
 
+class DocSubDirIndex(DocSubDir1):
+    pass
+
+
 class DocMainLevel(Foo):
     pass
 
