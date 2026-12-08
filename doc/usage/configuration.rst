@@ -3680,12 +3680,29 @@ and which failures and redirects it ignores.
           r'https://sphinx-doc\.org/.*': r'https://sphinx-doc\.org/en/master/.*'
       }
 
+   The canonical URI pattern may refer to groups captured by the source URI
+   pattern with the usual ``\1``\ -style backreferences, which makes a single
+   rule usable for many similar redirects:
+
+   .. code-block:: python
+
+      linkcheck_allowed_redirects = {
+          # https://numpy.readthedocs.io/en/latest/ redirecting to
+          # https://numpy.readthedocs.io/en/stable/ is treated as "working".
+          r'https://(.*)\.readthedocs\.io/en/latest/':
+              r'https://\1.readthedocs.io/en/stable/',
+      }
+
    .. versionadded:: 4.1
 
    .. versionchanged:: 9.0
       Setting :confval:`!linkcheck_allowed_redirects` to an empty dictionary
       may now be used to warn on all redirects encountered
       by the *linkcheck* builder.
+
+   .. versionchanged:: 9.3
+      Patterns of the canonical URI may now use backreferences to groups
+      captured from the source URI pattern.
 
 .. confval:: linkcheck_anchors
    :type: :code-py:`bool`

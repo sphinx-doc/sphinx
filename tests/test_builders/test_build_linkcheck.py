@@ -12,6 +12,7 @@ from base64 import b64encode
 from http.server import BaseHTTPRequestHandler
 from io import StringIO
 from queue import Queue
+from types import SimpleNamespace
 from typing import TYPE_CHECKING
 from unittest import mock
 
@@ -25,6 +26,7 @@ from sphinx.builders.linkcheck import (
     Hyperlink,
     HyperlinkAvailabilityCheckWorker,
     RateLimit,
+    _allowed_redirect,
     compile_linkcheck_allowed_redirects,
 )
 from sphinx.errors import ConfigError
@@ -1521,3 +1523,51 @@ def test_linkcheck_case_sensitivity(
     assert rowsby[f'http://{address}/path1']['status'] == expected_path1
     assert rowsby[f'http://{address}/path2']['status'] == expected_path2
     assert rowsby[f'http://{address}/PATH3']['status'] == expected_path3
+
+
+def test_allowed_redirect_expands_backreferences() -> None:
+    """A target may refer to groups captured from the source URL."""
+    allowed_redirects = {
+        re.compile(
+            r'https://(.*)\.readthedocs\.io/en/latest/'
+        ): r'https://\1.readthedocs.io/en/stable/',
+    }
+
+    assert _allowed_redirect(
+        'https://numpy.readthedocs.io/en/latest/',
+        'https://numpy.readthedocs.io/en/stable/',
+        allowed_redirects,
+    )
+    # The expansion is per URL: another project's redirect is still refused.
+    assert not _allowed_redirect(
+        'https://numpy.readthedocs.io/en/latest/',
+        'https://pandas.readthedocs.io/en/stable/',
+        allowed_redirects,
+    )
+
+
+def test_allowed_redirect_still_matches_plain_patterns() -> None:
+    allowed_redirects = {
+        re.compile(r'http://example\.com/old'): re.compile(r'http://example\.com/new'),
+    }
+
+    assert _allowed_redirect(
+        'http://example.com/old', 'http://example.com/new', allowed_redirects
+    )
+    assert not _allowed_redirect(
+        'http://example.com/old', 'http://example.com/other', allowed_redirects
+    )
+
+
+def test_compile_linkcheck_allowed_redirects_keeps_backreferences() -> None:
+    config = SimpleNamespace(
+        linkcheck_allowed_redirects={
+            r'https://(.*)\.readthedocs\.io/en/latest/': r'https://\1.readthedocs.io/en/stable/',
+        },
+    )
+
+    compile_linkcheck_allowed_redirects(None, config)
+
+    [(from_url, to_url)] = config.linkcheck_allowed_redirects.items()
+    assert from_url.pattern == r'https://(.*)\.readthedocs\.io/en/latest/'
+    assert to_url == r'https://\1.readthedocs.io/en/stable/'
