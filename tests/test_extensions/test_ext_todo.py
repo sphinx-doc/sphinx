@@ -126,3 +126,62 @@ def test_todo_valid_link(app: SphinxTestApp) -> None:
 
     # If everything is correct we should have exactly one target.
     assert len(matched) == 1
+
+
+@pytest.mark.sphinx(
+    'html',
+    testroot='ext-todo-role',
+    freshenv=True,
+    confoverrides={'todo_include_todos': True, 'todo_emit_warnings': True},
+)
+def test_todo_role(app: SphinxTestApp) -> None:
+    todos = []
+
+    def on_todo_defined(app: Sphinx, node: todo_node) -> None:
+        todos.append(node)
+
+    app.connect('todo-defined', on_todo_defined)
+    app.build(force_all=True)
+
+    # The surrounding paragraph is split around the inline admonition.
+    content = (app.outdir / 'foo.html').read_text(encoding='utf8')
+    assert '<p>Some text before </p>' in content
+    assert (
+        '<p class="admonition-title">Todo</p>\n<p>inline todo in foo</p>'
+    ) in content
+    assert '<p> and text after.</p>' in content
+
+    # The role todo is collected by the todolist.
+    content = (app.outdir / 'index.html').read_text(encoding='utf8')
+    assert (
+        '<p class="admonition-title">Todo</p>\n<p>inline todo in foo</p>'
+    ) in content
+
+    # check emitted warnings and handled event
+    assert 'WARNING: TODO entry found: inline todo in foo' in app.warning.getvalue()
+    assert len(todos) == 1
+    assert todos[0][1].astext() == 'inline todo in foo'
+
+
+@pytest.mark.sphinx(
+    'html',
+    testroot='ext-todo-role',
+    freshenv=True,
+    confoverrides={'todo_include_todos': False, 'todo_emit_warnings': True},
+)
+def test_todo_role_not_included(app: SphinxTestApp) -> None:
+    todos = []
+
+    def on_todo_defined(app: Sphinx, node: todo_node) -> None:
+        todos.append(node)
+
+    app.connect('todo-defined', on_todo_defined)
+    app.build(force_all=True)
+
+    content = (app.outdir / 'foo.html').read_text(encoding='utf8')
+    assert 'inline todo in foo' not in content
+    assert '<p>Some text before </p>' in content
+    assert '<p> and text after.</p>' in content
+
+    assert 'WARNING: TODO entry found: inline todo in foo' in app.warning.getvalue()
+    assert len(todos) == 1
