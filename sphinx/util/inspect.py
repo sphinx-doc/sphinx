@@ -879,6 +879,41 @@ def stringify_signature(
     return str(args)
 
 
+def _default_repr_needs_parens(default_repr: str) -> bool:
+    """Check whether a default value's repr would break the Python-domain
+    signature parser if used as-is.
+
+    The parser splits parameters on top-level commas and reads ``:`` and
+    ``=`` as annotation/default separators, so a repr containing any of
+    those characters outside of brackets or string literals (for example
+    the repr ``0, y: int = 1`` of an object with a hand-written
+    :meth:`__repr__`) would be misread as extra parameters.  Wrapping such
+    a repr in parentheses keeps it a single default value.
+    """
+    depth = 0
+    quote: str | None = None
+    escaped = False
+    for char in default_repr:
+        if escaped:
+            escaped = False
+        elif char == '\\':
+            escaped = True
+        elif quote is not None:
+            if char == quote:
+                quote = None
+        elif char in '\'"':
+            quote = char
+        elif char in '([{':
+            depth += 1
+        elif char in ')]}':
+            depth -= 1
+            if depth < 0:
+                return True
+        elif depth == 0 and char in ',:=':
+            return True
+    return depth != 0 or quote is not None
+
+
 def _stringify_signature_to_parts(
     sig: Signature,
     show_annotation: bool = True,
@@ -931,7 +966,13 @@ def _stringify_signature_to_parts(
                 arg.write(' = ')
             else:
                 arg.write('=')
-            arg.write(object_description(param.default))
+            default = object_description(param.default)
+            if _default_repr_needs_parens(default):
+                # A repr containing a top-level ',', ':' or '=' would be
+                # misread by the Python-domain signature parser as extra
+                # parameters; keep it a single default value (see #13340).
+                default = f'({default})'
+            arg.write(default)
 
         args.append(arg.getvalue())
         last_kind = param.kind
