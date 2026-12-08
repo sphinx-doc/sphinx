@@ -1063,6 +1063,9 @@ def getdoc(
         if cls and name:
             # Check a docstring of the attribute or method from super classes.
             for basecls in getmro(cls):
+                # Inherited attributes can skip ahead in the MRO.
+                if name not in basecls.__dict__:
+                    continue
                 meth = safe_getattr(basecls, name, None)
                 if meth is not None:
                     doc = _getdoc_internal(meth)
