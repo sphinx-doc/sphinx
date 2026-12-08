@@ -16,6 +16,8 @@ Features added
 Bugs fixed
 ----------
 
+* Explain how to check the installation or search path when an HTML theme is
+  unavailable.
 * #14797: Add missing hyphen to CVE and CWE role formats.
   Patch by Hugo van Kemenade
 * #14822: LaTeX: duplicate destination warnings for wrapped long

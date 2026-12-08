@@ -107,6 +107,21 @@ def test_nonexistent_theme_settings(tmp_path: Path) -> None:
         _load_theme('', tmp_path)
 
 
+def test_missing_theme_reports_how_to_find_it(
+    tmp_path: Path, make_app: Callable[..., SphinxTestApp]
+) -> None:
+    (tmp_path / 'conf.py').touch()
+    (tmp_path / 'index.rst').write_text('Title\n=====\n', encoding='utf-8')
+
+    with pytest.raises(
+        ThemeError, match="no theme named 'example-missing-theme'"
+    ) as error:
+        make_app(srcdir=tmp_path, confoverrides={'html_theme': 'example-missing-theme'})
+
+    assert 'installed in the Python environment running Sphinx' in str(error.value)
+    assert 'check html_theme_path' in str(error.value)
+
+
 @pytest.mark.sphinx('html', testroot='double-inheriting-theme')
 def test_double_inheriting_theme(app: SphinxTestApp) -> None:
     assert isinstance(app.builder, StandaloneHTMLBuilder)  # type-checking
