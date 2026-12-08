@@ -796,9 +796,7 @@ def rewrite_github_anchor(app: Sphinx, uri: str) -> str | None:
     return None
 
 
-def compile_linkcheck_allowed_redirects(
-    app: Sphinx | None, config: Config
-) -> None:
+def compile_linkcheck_allowed_redirects(app: Sphinx | None, config: Config) -> None:
     """Compile patterns to the regexp objects."""
     if config.linkcheck_allowed_redirects is _SENTINEL_LAR:
         return
