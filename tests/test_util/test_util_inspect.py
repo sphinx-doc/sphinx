@@ -187,6 +187,27 @@ def test_signature() -> None:
     sig = inspect.stringify_signature(inspect.signature(forward_reference_in_return))
     assert sig == '() -> Foo'
 
+    # default values whose repr contains a top-level ',', ':' or '=' are
+    # wrapped in parentheses so the Python-domain parser reads them as a
+    # single default value instead of extra parameters (#13340)
+    class WeirdRepr:
+        def __repr__(self) -> str:
+            return '0, y: int = 1'
+
+    def func_weird_default(x: int = WeirdRepr()):  # type: ignore[assignment, no-untyped-def]  # ty: ignore[invalid-parameter-default]
+        pass
+
+    sig = inspect.stringify_signature(inspect.signature(func_weird_default))
+    assert sig == '(x: int = (0, y: int = 1))'
+
+    # reprs that are safe are left alone: commas inside brackets or
+    # string literals do not trigger the wrapping
+    def func_safe_defaults(a=(1, 2), b='x, y', c=((1, 2), (3, 4))):
+        pass
+
+    sig = inspect.stringify_signature(inspect.signature(func_safe_defaults))
+    assert sig == "(a=(1, 2), b='x, y', c=((1, 2), (3, 4)))"
+
 
 def test_signature_partial() -> None:
     def fun(a, b, c=1, d=2):

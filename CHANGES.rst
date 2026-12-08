@@ -16,6 +16,10 @@ Features added
 Bugs fixed
 ----------
 
+* #13340: autodoc: Wrap default values whose repr contains a top-level
+  ``,``, ``:`` or ``=`` in parentheses, so the signature is rendered as a
+  single parameter instead of spurious extra parameters.
+  Patch by Naman Kumar Chotia
 * #14797: Add missing hyphen to CVE and CWE role formats.
   Patch by Hugo van Kemenade
 * #14822: LaTeX: duplicate destination warnings for wrapped long
