@@ -29,6 +29,44 @@ def test_sectioning(app: SphinxTestApp) -> None:
     )
 
 
+@pytest.mark.sphinx('html', testroot='_blank')
+@pytest.mark.parametrize('include_only', [False, True])
+def test_reference_after_only_section(app: SphinxTestApp, include_only: bool) -> None:
+    (app.srcdir / 'index.rst').write_text(
+        """Document
+========
+
+Parent
+------
+
+See :ref:`next-section-ref`.
+
+Earlier
+~~~~~~~
+
+.. only:: internal
+
+   Conditional
+   ~~~~~~~~~~~
+
+.. _next-section-ref:
+
+Next section
+------------
+""",
+        encoding='utf-8',
+    )
+    if include_only:
+        app.tags.add('internal')
+
+    app.build()
+
+    assert not app.warning.getvalue()
+    html = (app.outdir / 'index.html').read_text(encoding='utf-8')
+    assert '<a class="reference internal" href="#next-section-ref">' in html
+    assert ('id="conditional"' in html) == include_only
+
+
 def _get_sections(section: nodes.Node) -> list[str | list[Any]]:
     if not isinstance(section, nodes.section):
         return list(map(_get_sections, section.children))

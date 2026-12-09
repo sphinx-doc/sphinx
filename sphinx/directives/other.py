@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 from os.path import relpath
 from pathlib import Path
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING
 
 from docutils import nodes
 from docutils.parsers.rst import directives
@@ -350,19 +350,10 @@ class Only(SphinxDirective):
                 current_depth += 1
                 parent = parent.parent
             current_depth -= 2
-            title_style = title_styles[0]
-            nested_depth = len(surrounding_title_styles)
-            if title_style in surrounding_title_styles:
-                nested_depth = surrounding_title_styles.index(title_style)
-            # Use these depths to determine where the nested sections should
-            # be placed in the doctree.
-            n_sects_to_raise = current_depth - nested_depth + 1
-            parent = cast('nodes.Element', self.state.parent)
-            for _i in range(n_sects_to_raise):
-                if parent.parent:
-                    parent = parent.parent
-            parent.append(node)
-            return []
+            nested_depth = surrounding_title_styles.index(title_styles[0])
+            # Keep the node in source order until Docutils propagates targets.
+            node['_section_levels_to_raise'] = current_depth - nested_depth + 1
+            return [node]
         finally:
             memo.title_styles = surrounding_title_styles
             memo.section_level = surrounding_section_level
