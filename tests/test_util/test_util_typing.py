@@ -566,6 +566,29 @@ def test_stringify_annotation() -> None:
     assert stringify_annotation(Any, 'smart') == '~typing.Any'
 
 
+def test_stringify_mappingproxy_generic_alias() -> None:
+    # Parametrized aliases of classes in _INVALID_BUILTIN_CLASSES must
+    # keep their generic arguments (#13488).
+    ann_str = stringify_annotation(
+        MappingProxyType[str, int], 'fully-qualified-except-typing'
+    )
+    assert ann_str == 'types.MappingProxyType[str, int]'
+    assert (
+        stringify_annotation(MappingProxyType[str, int], 'smart')
+        == '~types.MappingProxyType[str, int]'
+    )
+
+    # The bare class is unaffected.
+    ann_str = stringify_annotation(MappingProxyType, 'fully-qualified-except-typing')
+    assert ann_str == 'types.MappingProxyType'
+
+    assert (
+        restify(MappingProxyType[str, int]) == r':py:class:`types.MappingProxyType`\ '
+        r'[:py:class:`str`, :py:class:`int`]'
+    )
+    assert restify(MappingProxyType) == ':py:class:`types.MappingProxyType`'
+
+
 def test_stringify_type_hints_containers():
     assert stringify_annotation(List, 'fully-qualified-except-typing') == 'List'
     assert stringify_annotation(List, 'fully-qualified') == 'typing.List'
