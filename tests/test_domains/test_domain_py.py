@@ -215,6 +215,74 @@ def test_domain_py_xrefs_abbreviations(app):
     )
 
 
+@pytest.mark.parametrize(
+    ('text', 'title', 'target'),
+    [
+        ('demo.Widget', 'demo.Widget', 'demo.Widget'),
+        ('~demo.Widget', 'Widget', 'demo.Widget'),
+        ('!demo.Widget', 'demo.Widget', None),
+        ('!~demo.Widget', 'Widget', None),
+        ('!~Widget', 'Widget', None),
+        ('!~demo.Outer.Widget', 'Widget', None),
+        ('~!demo.Widget', 'Widget', '!demo.Widget'),
+        ('Label <demo.Widget>', 'Label', 'demo.Widget'),
+        ('~Label <demo.Widget>', '~Label', 'demo.Widget'),
+        ('!Label <demo.Widget>', 'Label <demo.Widget>', None),
+        ('!~Label <demo.Widget>', '~Label <demo.Widget>', None),
+        (r'!\~demo.Widget', '~demo.Widget', None),
+        (r'\!~demo.Widget', '!~demo.Widget', '!~demo.Widget'),
+        (r'!~demo.Widget\<T\>', 'Widget<T>', None),
+    ],
+)
+def test_domain_py_xref_modifiers(app, text, title, target):
+    doctree = restructuredtext.parse(app, f':py:class:`{text}`')
+    if target is None:
+        assert_node(doctree, [nodes.document, nodes.paragraph, nodes.literal, title])
+    else:
+        assert_node(
+            doctree,
+            [nodes.document, nodes.paragraph, pending_xref, nodes.literal, title],
+        )
+        assert doctree[0][0]['reftarget'] == target
+    assert not app.warning.getvalue()
+
+
+@pytest.mark.parametrize('role', ['func', 'meth'])
+@pytest.mark.parametrize('add_parentheses', [True, False])
+@pytest.mark.parametrize(
+    ('text', 'title'),
+    [
+        ('!demo.function', 'demo.function'),
+        ('!demo.function()', 'demo.function'),
+        ('!~demo.function', 'function'),
+        ('!~demo.function()', 'function'),
+    ],
+)
+def test_domain_py_disabled_xref_parentheses(app, role, add_parentheses, text, title):
+    app.config.add_function_parentheses = add_parentheses
+    doctree = restructuredtext.parse(app, f':py:{role}:`{text}`')
+    if add_parentheses:
+        title += '()'
+    assert_node(doctree, [nodes.document, nodes.paragraph, nodes.literal, title])
+    assert not app.warning.getvalue()
+
+
+def test_domain_py_disabled_xref_html(make_app_with_empty_project, tmp_path):
+    (tmp_path / 'index.rst').write_text(':py:class:`!~demo.Widget`', encoding='utf8')
+    app = make_app_with_empty_project(
+        'html', confoverrides={'nitpicky': True}, warningiserror=True
+    )
+    app.build()
+
+    content = (app.outdir / 'index.html').read_text(encoding='utf8')
+    assert (
+        '<p><code class="xref py py-class docutils literal notranslate">'
+        '<span class="pre">Widget</span></code></p>'
+    ) in content
+    assert not app.warning.getvalue()
+    assert app.statuscode == 0
+
+
 @pytest.mark.sphinx('dummy', testroot='domain-py')
 def test_domain_py_objects(app):
     app.build(force_all=True)
