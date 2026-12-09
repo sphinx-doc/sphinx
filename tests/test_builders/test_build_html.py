@@ -55,6 +55,31 @@ def test_html_sidebars_error(
         )
 
 
+@pytest.mark.parametrize('sidebar', ['searchbox.html', 'searchfield.html'])
+def test_html_searchbox_no_inline_script(
+    make_app: Callable[..., SphinxTestApp], tmp_path: Path, sidebar: str
+) -> None:
+    # The search box templates must not use inline scripts, so that strict
+    # Content-Security-Policy setups keep working (#13902).
+    (tmp_path / 'conf.py').touch()
+    (tmp_path / 'index.rst').write_text('Test\n====\n', encoding='utf8')
+    app = make_app(
+        'html',
+        srcdir=tmp_path,
+        confoverrides={
+            'html_theme': 'basic',
+            'html_sidebars': {'**': [sidebar]},
+        },
+    )
+    app.build()
+
+    content = (app.outdir / 'index.html').read_text(encoding='utf8')
+    assert 'id="searchbox"' in content
+    # Inline scripts have no attributes; external scripts load via src.
+    assert '<script>' not in content
+    assert 'document.getElementById' not in content
+
+
 def test_html4_error(make_app: Callable[..., SphinxTestApp], tmp_path: Path) -> None:
     (tmp_path / 'conf.py').touch()
     with pytest.raises(
