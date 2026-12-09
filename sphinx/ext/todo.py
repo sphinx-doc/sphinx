@@ -107,12 +107,12 @@ class TodoInlineTransform(SphinxTransform):
                 after = paragraph.children[index + 1 :]
                 replacement: list[Node] = []
                 if before:
-                    before_para = nodes.paragraph(paragraph.source)
+                    before_para = nodes.paragraph(paragraph.source or '')
                     before_para.extend(before)
                     replacement.append(before_para)
                 replacement.append(child)
                 if after:
-                    after_para = nodes.paragraph(paragraph.source)
+                    after_para = nodes.paragraph(paragraph.source or '')
                     after_para.extend(after)
                     replacement.append(after_para)
                 paragraph.replace_self(replacement)
