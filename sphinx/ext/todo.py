@@ -19,14 +19,15 @@ from sphinx.directives.admonitions import SphinxAdmonition
 from sphinx.domains import Domain
 from sphinx.errors import NoUri
 from sphinx.locale import _, __
+from sphinx.transforms import SphinxTransform
 from sphinx.util import logging, texescape
-from sphinx.util.docutils import SphinxDirective, new_document
+from sphinx.util.docutils import SphinxDirective, SphinxRole, new_document
 
 if TYPE_CHECKING:
     from collections.abc import Set
     from typing import Any, ClassVar
 
-    from docutils.nodes import Element, Node
+    from docutils.nodes import Element, Node, system_message
 
     from sphinx.application import Sphinx
     from sphinx.environment import BuildEnvironment
@@ -64,6 +65,58 @@ class Todo(SphinxAdmonition):
         self.set_source_info(todo)
         self.state.document.note_explicit_target(todo)
         return [todo]
+
+
+class TodoRole(SphinxRole):
+    """An inline todo entry, rendered like the ``todo`` admonition.
+
+    Allows writing ``:todo:`fix this``` inside a paragraph instead of
+    interrupting the text with a ``.. todo::`` directive.
+    """
+
+    def run(self) -> tuple[list[Node], list[system_message]]:
+        todo = todo_node('', classes=['admonition-todo'])
+        todo += nodes.title('', _('Todo'))
+        paragraph = nodes.paragraph('')
+        paragraph += nodes.Text(self.text)
+        todo += paragraph
+
+        todo['docname'] = self.env.current_document.docname
+        self.set_source_info(todo)
+        todo['ids'] = [f'todo-{self.env.new_serialno("todo")}']
+        self.inliner.document.note_explicit_target(todo)
+        return [todo], []
+
+
+class TodoInlineTransform(SphinxTransform):
+    """Split paragraphs around inline ``todo_node`` admonitions.
+
+    The ``todo`` role produces a block-level admonition node inside
+    whatever paragraph it was used in; move it out so the surrounding
+    text becomes separate paragraphs before and after the admonition.
+    """
+
+    default_priority = 500
+
+    def apply(self) -> None:
+        for paragraph in list(self.document.findall(nodes.paragraph)):
+            for index, child in enumerate(list(paragraph.children)):
+                if not isinstance(child, todo_node):
+                    continue
+                before = paragraph.children[:index]
+                after = paragraph.children[index + 1 :]
+                replacement: list[Node] = []
+                if before:
+                    before_para = nodes.paragraph(paragraph.source or '')
+                    before_para.extend(before)
+                    replacement.append(before_para)
+                replacement.append(child)
+                if after:
+                    after_para = nodes.paragraph(paragraph.source or '')
+                    after_para.extend(after)
+                    replacement.append(after_para)
+                paragraph.replace_self(replacement)
+                break
 
 
 class TodoDomain(Domain):
@@ -241,6 +294,8 @@ def setup(app: Sphinx) -> ExtensionMetadata:
 
     app.add_directive('todo', Todo)
     app.add_directive('todolist', TodoList)
+    app.add_role('todo', TodoRole())
+    app.add_transform(TodoInlineTransform)
     app.add_domain(TodoDomain)
     app.connect('doctree-resolved', TodoListProcessor)
     return {

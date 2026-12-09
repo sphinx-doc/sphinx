@@ -10,7 +10,7 @@
 .. role:: code-py(code)
    :language: Python
 
-There are two additional directives when using this extension:
+There are two additional directives and one role when using this extension:
 
 .. rst:directive:: todo
 
@@ -29,6 +29,18 @@ There are two additional directives when using this extension:
 
    This directive is replaced by a list of all todo directives in the whole
    documentation, if :confval:`todo_include_todos` is ``True``.
+
+
+.. rst:role:: todo
+
+   Mark a todo inline, inside a paragraph, as an alternative to interrupting
+   the text with the :rst:dir:`todo` directive. For example,
+   ``:todo:`fix this later```.
+
+   It will only show up in the output if :confval:`todo_include_todos` is
+   ``True``, and is collected by :rst:dir:`todolist` like directive todos.
+
+   .. versionadded:: 9.4
 
 
 These can be configured as seen below.
