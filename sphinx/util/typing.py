@@ -476,11 +476,11 @@ def stringify_annotation(
         if annotation_args and isinstance(annotation_args, (list, tuple)):
             # Parametrized alias (e.g. MappingProxyType[str, int]):
             # keep the generic arguments instead of dropping them.
-            args = ', '.join(
+            args_str = ', '.join(
                 stringify_annotation(arg, mode=mode, short_literals=short_literals)
                 for arg in annotation_args
             )
-            return f'{module_prefix}{fixed_annotation}[{args}]'
+            return f'{module_prefix}{fixed_annotation}[{args_str}]'
         return module_prefix + fixed_annotation
     elif _is_annotated_form(annotation):
         pass
