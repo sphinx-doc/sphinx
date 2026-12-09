@@ -10,7 +10,7 @@ import docutils
 from docutils import nodes
 from docutils.transforms import Transform, Transformer
 from docutils.transforms.parts import ContentsFilter
-from docutils.transforms.references import Footnotes
+from docutils.transforms.references import Footnotes, PropagateTargets
 from docutils.transforms.universal import SmartQuotes
 from docutils.utils import normalize_language_tag
 from docutils.utils.smartquotes import smartchars
@@ -454,6 +454,28 @@ class GlossarySorter(SphinxTransform):
                 )
 
 
+class MoveOnlySections(SphinxTransform):
+    """Raise conditional sections after Docutils attaches labels in source order."""
+
+    default_priority = PropagateTargets.default_priority + 2
+
+    def apply(self, **kwargs: Any) -> None:
+        # Move later nodes first to preserve the order of siblings.
+        for node in reversed(list(self.document.findall(addnodes.only))):
+            levels = node.attributes.pop('_section_levels_to_raise', 0)
+            if levels <= 0:
+                continue
+
+            preceding: nodes.Element = node
+            for _level in range(levels):
+                preceding = cast('nodes.Element', preceding.parent)
+
+            parent = cast('nodes.Element', node.parent)
+            destination = cast('nodes.Element', preceding.parent)
+            parent.remove(node)
+            destination.insert(destination.index(preceding) + 1, node)
+
+
 class ReorderConsecutiveTargetAndIndexNodes(SphinxTransform):
     """Index nodes interspersed between target nodes prevent other
     Transformations from combining those target nodes,
@@ -542,6 +564,7 @@ def setup(app: Sphinx) -> ExtensionMetadata:
     app.add_transform(DoctreeReadEvent)
     app.add_transform(GlossarySorter)
     app.add_transform(ReorderConsecutiveTargetAndIndexNodes)
+    app.add_transform(MoveOnlySections)
 
     return {
         'version': 'builtin',
