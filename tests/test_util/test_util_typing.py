@@ -588,6 +588,11 @@ def test_stringify_mappingproxy_generic_alias() -> None:
     )
     assert restify(MappingProxyType) == ':py:class:`types.MappingProxyType`'
 
+    # Another parametrized class from the same map.
+    ann_str = stringify_annotation(WeakSet[int], 'fully-qualified-except-typing')
+    assert ann_str == 'weakref.WeakSet[int]'
+    assert restify(WeakSet[int]) == r':py:class:`weakref.WeakSet`\ [:py:class:`int`]'
+
 
 def test_stringify_type_hints_containers():
     assert stringify_annotation(List, 'fully-qualified-except-typing') == 'List'
