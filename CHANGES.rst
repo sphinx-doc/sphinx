@@ -31,6 +31,10 @@ Bugs fixed
 * #3705: LaTeX: Place figure reference anchors above images in
   topics and sidebars.
   Patch by akoroderdeniteenfeld-sudo
+* #14933: autodoc: With :confval:`autodoc_typehints` set to ``'description'``,
+  insert the generated field list directly after the docstring instead of after
+  content written in the directive body (for example a rubric).
+  Patch by Joshua James
 
 Testing
 -------
