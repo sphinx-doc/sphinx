@@ -224,6 +224,11 @@ def test_domain_py_xrefs_abbreviations(app):
         ('!~demo.Widget', 'Widget', None),
         ('!~Widget', 'Widget', None),
         ('!~demo.Outer.Widget', 'Widget', None),
+        ('!~.Widget', 'Widget', None),
+        ('!~demo..Widget', 'Widget', None),
+        ('!~demo.', '~demo.', None),
+        ('!~demo.Widget.', '~demo.Widget.', None),
+        ('!~', '~', None),
         ('~!demo.Widget', 'Widget', '!demo.Widget'),
         ('Label <demo.Widget>', 'Label', 'demo.Widget'),
         ('~Label <demo.Widget>', '~Label', 'demo.Widget'),
@@ -256,6 +261,9 @@ def test_domain_py_xref_modifiers(app, text, title, target):
         ('!demo.function()', 'demo.function'),
         ('!~demo.function', 'function'),
         ('!~demo.function()', 'function'),
+        ('!~demo.', '~demo.'),
+        ('!~demo.Widget.', '~demo.Widget.'),
+        ('!~', '~'),
     ],
 )
 def test_domain_py_disabled_xref_parentheses(app, role, add_parentheses, text, title):
@@ -267,8 +275,19 @@ def test_domain_py_disabled_xref_parentheses(app, role, add_parentheses, text, t
     assert not app.warning.getvalue()
 
 
-def test_domain_py_disabled_xref_html(make_app_with_empty_project, tmp_path):
-    (tmp_path / 'index.rst').write_text(':py:class:`!~demo.Widget`', encoding='utf8')
+@pytest.mark.parametrize(
+    ('text', 'title'),
+    [
+        ('!~demo.Widget', 'Widget'),
+        ('!~demo.', '~demo.'),
+        ('!~demo.Widget.', '~demo.Widget.'),
+        ('!~', '~'),
+    ],
+)
+def test_domain_py_disabled_xref_html(
+    make_app_with_empty_project, tmp_path, text, title
+):
+    (tmp_path / 'index.rst').write_text(f':py:class:`{text}`', encoding='utf8')
     app = make_app_with_empty_project(
         'html', confoverrides={'nitpicky': True}, warningiserror=True
     )
@@ -277,7 +296,7 @@ def test_domain_py_disabled_xref_html(make_app_with_empty_project, tmp_path):
     content = (app.outdir / 'index.html').read_text(encoding='utf8')
     assert (
         '<p><code class="xref py py-class docutils literal notranslate">'
-        '<span class="pre">Widget</span></code></p>'
+        f'<span class="pre">{title}</span></code></p>'
     ) in content
     assert not app.warning.getvalue()
     assert app.statuscode == 0

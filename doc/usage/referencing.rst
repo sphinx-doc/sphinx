@@ -58,6 +58,7 @@ For Python object references, combine the modifiers as ``!~`` to display
 only the final component without creating a link. For example,
 ``:py:class:`!~collections.Counter``` displays ``Counter`` without a hyperlink.
 As with ``!`` alone, the object does not need to be documented.
+The combination applies only to references without an explicit title.
 The reverse order, ``~!``, is not supported.
 Other domains do not support combining these modifiers.
 

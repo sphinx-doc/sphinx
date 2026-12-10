@@ -570,7 +570,9 @@ class PyXRefRole(XRefRole):
     ) -> tuple[list[Node], list[nodes.system_message]]:
         # Check before SphinxRole unescapes the text, so an escaped tilde is literal.
         if text.startswith('!~') and not self.explicit_title_re.match(text):
-            text = '!' + text[2:].rsplit('.', 1)[-1]
+            short_name = text[2:].rsplit('.', 1)[-1]
+            if short_name:
+                text = '!' + short_name
         return super().__call__(name, rawtext, text, lineno, inliner, options, content)
 
     def process_link(
