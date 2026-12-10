@@ -3217,3 +3217,58 @@ def test_no_index_entry() -> None:
     # functions respect config-level no-index-entry
     actual = do_autodoc('function', 'target.functions.func', config=config)
     assert '   :no-index-entry:' in actual
+
+
+def test_autodoc_pep695_type_alias_reexport(
+    tmp_path: Any, monkeypatch: pytest.MonkeyPatch, make_app: Any
+) -> None:
+    """Test that re-exported PEP 695 type aliases resolve cross-references and docstrings."""
+    pkg = tmp_path / 'pep695_reexport'
+    pkg.mkdir()
+    (pkg / '__init__.py').write_text(
+        'from .utils import Sample\n\n__all__ = ["Sample"]\n',
+        encoding='utf8',
+    )
+    (pkg / 'utils.py').write_text(
+        'from typing import Any\n\n'
+        'type Sample = dict[str, Any]\n'
+        '"""A sample dict."""\n\n'
+        'def get_item() -> Sample:\n'
+        '    """Return sample."""\n'
+        '    return {}\n',
+        encoding='utf8',
+    )
+    docs = tmp_path / 'docs'
+    docs.mkdir()
+    (docs / 'conf.py').write_text(
+        "extensions = ['sphinx.ext.autodoc']\nnitpicky = True\n",
+        encoding='utf8',
+    )
+    (docs / 'index.rst').write_text(
+        'Test\n====\n\n'
+        '.. automodule:: pep695_reexport\n'
+        '   :members:\n\n'
+        '.. autofunction:: pep695_reexport.utils.get_item\n',
+        encoding='utf8',
+    )
+    monkeypatch.syspath_prepend(str(tmp_path))
+
+    app = make_app(buildername='html', srcdir=docs)
+    app.build()
+
+    assert app.warning.getvalue() == ''
+    html = (app.outdir / 'index.html').read_text(encoding='utf8')
+    assert 'A sample dict.' in html
+    assert '<a class="reference internal" href="#pep695_reexport.Sample"' in html
+
+    actual = do_autodoc('type', 'pep695_reexport.Sample')
+    assert actual == [
+        '',
+        '.. py:type:: Sample',
+        '   :module: pep695_reexport',
+        '   :canonical: dict[str, ~typing.Any]',
+        '   :canonical-name: pep695_reexport.utils.Sample',
+        '',
+        '   A sample dict.',
+        '',
+    ]

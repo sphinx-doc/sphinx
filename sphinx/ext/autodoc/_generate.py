@@ -104,7 +104,7 @@ def _generate_directives(
     # where the attribute documentation would actually be found in.
     # This is used for situations where you have a module that collects the
     # functions and classes of internal submodules.
-    if parent_modname is None or props.obj_type in {'class', 'exception'}:
+    if parent_modname is None or props.obj_type in {'class', 'exception', 'type'}:
         # If a class gets imported into the module ``parent_modname``
         # the analyzer won't find the source of the class,
         # if it looks in ``parent_modname``.

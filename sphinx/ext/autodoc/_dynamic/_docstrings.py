@@ -298,17 +298,21 @@ def _get_docstring_lines(
         return [prepare_docstring(docstring, tab_width)]
 
     if props.obj_type == 'type':
-        try:
-            analyzer = ModuleAnalyzer.for_module(props.module_name)
-            analyzer.analyze()
-        except PycodeError:
-            return None
-
-        key = ('', props.name)
-        if key in analyzer.attr_docs:
-            if comment := list(analyzer.attr_docs[key]):
+        obj_name = getattr(obj, '__name__', props.name)
+        candidates = [(props.module_name, ('.'.join(props.parent_names), props.name))]
+        if props.canonical_module_name != props.module_name or obj_name != props.name:
+            candidates.append((
+                props.canonical_module_name,
+                ('.'.join(props.parent_names), obj_name),
+            ))
+        for modname, key in candidates:
+            try:
+                analyzer = ModuleAnalyzer.for_module(modname)
+                analyzer.analyze()
+            except PycodeError:
+                continue
+            if comment := list(analyzer.attr_docs.get(key, ())):
                 return [comment]
-
         return None
 
     docstring = getdoc(
