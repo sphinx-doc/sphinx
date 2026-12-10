@@ -281,7 +281,7 @@ def restify(cls: Any, mode: _RestifyMode = 'fully-qualified-except-typing') -> s
             # evaluated before determining whether *cls* is a mocked object
             # or not; instead of two try-except blocks, we keep it here.
             cls_args = getattr(cls, '__args__', ())
-            if cls_args and isinstance(cls_args, (list, tuple)):
+            if cls_args:
                 # Parametrized alias (e.g. MappingProxyType[str, int]):
                 # keep the generic arguments instead of dropping them.
                 args = ', '.join(restify(arg, mode) for arg in cls_args)
@@ -473,7 +473,7 @@ def stringify_annotation(
         return module_prefix + f'{annotation_module}.{annotation_name}'
     elif fixed_annotation := is_invalid_builtin_class(annotation):
         annotation_args = getattr(annotation, '__args__', ())
-        if annotation_args and isinstance(annotation_args, (list, tuple)):
+        if annotation_args:
             # Parametrized alias (e.g. MappingProxyType[str, int]):
             # keep the generic arguments instead of dropping them.
             args_str = ', '.join(

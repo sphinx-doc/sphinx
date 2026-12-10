@@ -593,6 +593,13 @@ def test_stringify_mappingproxy_generic_alias() -> None:
     assert ann_str == 'weakref.WeakSet[int]'
     assert restify(WeakSet[int]) == r':py:class:`weakref.WeakSet`\ [:py:class:`int`]'
 
+    # Nested generic arguments are rendered recursively.
+    assert (
+        restify(MappingProxyType[str, list[int]])
+        == r':py:class:`types.MappingProxyType`\ '
+        r'[:py:class:`str`, :py:class:`list`\ [:py:class:`int`]]'
+    )
+
 
 def test_stringify_type_hints_containers():
     assert stringify_annotation(List, 'fully-qualified-except-typing') == 'List'
