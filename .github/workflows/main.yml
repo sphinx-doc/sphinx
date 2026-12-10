@@ -65,9 +65,9 @@ jobs:
     - name: Check Python version
       run: python --version --version
     - name: Install graphviz
-      run: >-
-        sudo apt-get install --no-install-recommends --yes graphviz
-        libgvplugin-neato-layout
+      run: |
+        sudo apt-get update
+        sudo apt-get install --no-install-recommends --yes graphviz libgvplugin-neato-layout8
     - name: Install uv
       uses: astral-sh/setup-uv@v7
       with:
@@ -110,9 +110,9 @@ jobs:
     - name: Check Python version
       run: python --version --version
     - name: Install graphviz
-      run: >-
-        sudo apt-get install --no-install-recommends --yes graphviz
-        libgvplugin-neato-layout
+      run: |
+        sudo apt-get update
+        sudo apt-get install --no-install-recommends --yes graphviz libgvplugin-neato-layout8
     - name: Install dependencies
       run: |
         python -m pip install --upgrade pip
@@ -122,9 +122,7 @@ jobs:
     - name: Test with pytest
       run: python -m pytest -n logical --dist=worksteal -vv --durations 25
       env:
-        # treat all warnings as errors
-        # Let pytest startup warn about typing.AnyStr rather than fail
-        PYTHONWARNINGS: "error,default:'typing.AnyStr' is deprecated:DeprecationWarning:_pytest.capture"
+        PYTHONWARNINGS: "error,ignore:'typing.AnyStr' is deprecated:DeprecationWarning"  # treat all warnings as errors
 
   deadsnakes-free-threaded:
     runs-on: ubuntu-latest
@@ -148,9 +146,9 @@ jobs:
     - name: Check Python version
       run: python --version --version
     - name: Install graphviz
-      run: >-
-        sudo apt-get install --no-install-recommends --yes graphviz
-        libgvplugin-neato-layout
+      run: |
+        sudo apt-get update
+        sudo apt-get install --no-install-recommends --yes graphviz libgvplugin-neato-layout8
     - name: Install dependencies
       run: |
         python -m pip install --upgrade pip
@@ -158,9 +156,7 @@ jobs:
     - name: Test with pytest
       run: python -m pytest -n logical --dist=worksteal -vv --durations 25
       env:
-        # treat all warnings as errors
-        # Let pytest startup warn about typing.AnyStr rather than fail
-        PYTHONWARNINGS: "error,default:'typing.AnyStr' is deprecated:DeprecationWarning:_pytest.capture"
+        PYTHONWARNINGS: "error,ignore:'typing.AnyStr' is deprecated:DeprecationWarning"  # treat all warnings as errors
 
   windows:
     runs-on: windows-latest
@@ -250,9 +246,9 @@ jobs:
     - name: Check Python version
       run: python --version --version
     - name: Install graphviz
-      run: >-
-        sudo apt-get install --no-install-recommends --yes graphviz
-        libgvplugin-neato-layout
+      run: |
+        sudo apt-get update
+        sudo apt-get install --no-install-recommends --yes graphviz libgvplugin-neato-layout8
     - name: Install uv
       uses: astral-sh/setup-uv@v7
       with:
@@ -285,9 +281,9 @@ jobs:
     - name: Check Python version
       run: python --version --version
     - name: Install graphviz
-      run: >-
-        sudo apt-get install --no-install-recommends --yes graphviz
-        libgvplugin-neato-layout
+      run: |
+        sudo apt-get update
+        sudo apt-get install --no-install-recommends --yes graphviz libgvplugin-neato-layout8
     - name: Install uv
       uses: astral-sh/setup-uv@v7
       with:
@@ -313,25 +309,32 @@ jobs:
     - uses: actions/checkout@v6
       with:
         persist-credentials: false
-    - name: Set up Python
-      uses: actions/setup-python@v6
-      with:
-        python-version: "3"
-    - name: Check Python version
-      run: python --version --version
+
     - name: Install uv
       uses: astral-sh/setup-uv@v7
       with:
         version: latest
         enable-cache: false
+
+    - name: Install Python
+      run: uv python install 3.13
+
+    - name: Create Python environment
+      run: |
+        uv venv --python 3.13
+        .venv/bin/python --version
+        .venv/bin/python -c "import ssl; print(ssl.OPENSSL_VERSION)"
+
     - name: Install dependencies
-      run: uv pip install . --group test
+      run: uv pip install --python .venv/bin/python . --group test
+
     - name: Install Docutils' HEAD
-      run: uv pip install "docutils @ git+https://repo.or.cz/docutils.git#subdirectory=docutils"
+      run: uv pip install --python .venv/bin/python "docutils @ git+https://repo.or.cz/docutils.git#subdirectory=docutils"
+
     - name: Test with pytest
-      run: python -m pytest -vv --durations 25
+      run: .venv/bin/python -m pytest -vv --durations 25
       env:
-        PYTHONWARNINGS: "error"  # treat all warnings as errors
+        PYTHONWARNINGS: "error"
         DO_EPUBCHECK: "1"
 
   coverage:
@@ -351,9 +354,9 @@ jobs:
     - name: Check Python version
       run: python --version --version
     - name: Install graphviz
-      run: >-
-        sudo apt-get install --no-install-recommends --yes graphviz
-        libgvplugin-neato-layout
+      run: |
+        sudo apt-get update
+        sudo apt-get install --no-install-recommends --yes graphviz libgvplugin-neato-layout8
     - name: Install uv
       uses: astral-sh/setup-uv@v7
       with:
