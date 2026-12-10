@@ -16,6 +16,9 @@ Features added
 Bugs fixed
 ----------
 
+* #14313: autodoc: Support docstrings and canonical cross-references for
+  re-exported :pep:`695` type aliases, and add ``:canonical-name:`` to
+  :rst:dir:`py:type`.
 * #14797: Add missing hyphen to CVE and CWE role formats.
   Patch by Hugo van Kemenade
 * #14822: LaTeX: duplicate destination warnings for wrapped long

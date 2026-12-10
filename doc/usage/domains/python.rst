@@ -426,6 +426,15 @@ The following directives are provided for module and class contents:
 
          Represent a regular expression or a compiled pattern.
 
+   .. rst:directive:option:: canonical-name
+      :type: text
+
+      The canonical fully-qualified Python name of the type alias,
+      used when it is imported and documented in another module.
+      Works the same as the ``:canonical:`` option on other Python directives.
+
+      .. versionadded:: 9.3
+
    .. versionadded:: 7.4
 
 .. rst:directive:: .. py:method:: name(parameters)

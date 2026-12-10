@@ -267,8 +267,22 @@ def _get_members_to_document(
                 if ismock(value):
                     value = undecorate(value)
                 if name in wanted_members:
+                    docstring = attr_docs.get(('', name), [])
+                    if not docstring and isinstance(value, AnyTypeAliasType):
+                        obj_mod = safe_getattr(value, '__module__', None)
+                        if obj_mod and obj_mod != props.module_name:
+                            try:
+                                mod_analyzer = ModuleAnalyzer.for_module(obj_mod)
+                                mod_analyzer.analyze()
+                            except PycodeError:
+                                pass
+                            else:
+                                obj_name = getattr(value, '__name__', name)
+                                docstring = mod_analyzer.attr_docs.get(
+                                    ('', obj_name), []
+                                )
                     object_members_map[name] = ObjectMember(
-                        name, value, docstring=attr_docs.get(('', name), [])
+                        name, value, docstring=docstring
                     )
             except AttributeError:
                 continue

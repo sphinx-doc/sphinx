@@ -82,6 +82,24 @@ class _ItemProperties:
     def _groupwise_order_key(self) -> int:
         return 0
 
+    def _canonical_full_name(
+        self,
+        obj_name: str | None,
+        obj_qualname: str | None,
+    ) -> str | None:
+        modname = self._obj___module__
+        if modname is None:
+            modname = self.module_name
+        qualname = obj_qualname
+        if qualname is None:
+            if obj_name is None:
+                return None
+            qualname = '.'.join((*self.parent_names, obj_name))
+        if not modname or not qualname or '<locals>' in qualname:
+            # No valid qualname found if the object is defined as locals
+            return None
+        return f'{modname}.{qualname}'
+
     @property
     def canonical_module_name(self) -> str:
         if self._obj___module__ is not None:
@@ -137,16 +155,7 @@ class _ClassDefProperties(_ItemProperties):
 
     @property
     def canonical_full_name(self) -> str | None:
-        modname = self._obj___module__
-        if modname is None:
-            modname = self.module_name
-        qualname = self._obj___qualname__
-        if qualname is None:
-            qualname = self._obj___name__
-        if not modname or not qualname or '<locals>' in qualname:
-            # No valid qualname found if the object is defined as locals
-            return None
-        return f'{modname}.{qualname}'
+        return self._canonical_full_name(self._obj___name__, self._obj___qualname__)
 
     @property
     def _groupwise_order_key(self) -> int:
@@ -234,6 +243,10 @@ class _TypeStatementProperties(_ItemProperties):
     _obj___name__: str | None
     _obj___qualname__: str | None
     _obj___value__: str  # The aliased annotation
+
+    @property
+    def canonical_full_name(self) -> str | None:
+        return self._canonical_full_name(self._obj___name__, self._obj___qualname__)
 
     @property
     def _groupwise_order_key(self) -> int:

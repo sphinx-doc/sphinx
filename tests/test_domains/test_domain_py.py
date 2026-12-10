@@ -1900,3 +1900,45 @@ def test_type_alias_xref_resolution(app: SphinxTestApp) -> None:
         '<a class="reference internal" href="#alias_module.HandlerType"'
         in process_error_signature
     ), 'HandlerType type alias link not found in process_error function signature'
+
+
+def test_pytype_canonical_name(app: SphinxTestApp) -> None:
+    app.config.nitpicky = True
+    text = """\
+.. py:type:: Sample
+   :module: pkg
+   :canonical: dict[str, int]
+   :canonical-name: pkg.utils.Sample
+
+:py:type:`pkg.Sample`
+:py:type:`pkg.utils.Sample`
+:py:class:`pkg.utils.Sample`
+"""
+    doctree = restructuredtext.parse(app, text)
+    assert not app.warning.getvalue()
+    objects = app.env.domains.python_domain.objects
+    assert 'pkg.Sample' in objects
+    assert not objects['pkg.Sample'].aliased
+    assert 'pkg.utils.Sample' in objects
+    assert objects['pkg.utils.Sample'].aliased
+    xrefs = [
+        xref
+        for xref in doctree.findall(addnodes.pending_xref)
+        if xref['reftarget'] in {'pkg.Sample', 'pkg.utils.Sample'}
+    ]
+    assert len(xrefs) == 3
+    domain = app.env.domains.python_domain
+    for xref in xrefs:
+        contnode = xref[0]
+        assert isinstance(contnode, nodes.Element)
+        resolved = domain.resolve_xref(
+            app.env,
+            'index',
+            app.builder,
+            xref['reftype'],
+            xref['reftarget'],
+            xref,
+            contnode,
+        )
+        assert resolved is not None
+        assert resolved['refid'] == 'pkg.Sample'
