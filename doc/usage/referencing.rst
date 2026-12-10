@@ -54,7 +54,13 @@ The behavior can be modified in the following ways:
   (that is e.g. shown as a tool-tip on mouse-hover)
   will always be the full target name.
 
-The ``!`` and ``~`` modifiers currently cannot be combined.
+For Python object references, combine the modifiers as ``!~`` to display
+only the final component without creating a link. For example,
+``:py:class:`!~collections.Counter``` displays ``Counter`` without a hyperlink.
+As with ``!`` alone, the object does not need to be documented.
+The combination applies only to references without an explicit title.
+The reverse order, ``~!``, is not supported.
+Other domains do not support combining these modifiers.
 
 .. _ref-objects:
 

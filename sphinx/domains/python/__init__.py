@@ -30,6 +30,7 @@ if TYPE_CHECKING:
     from typing import Any, ClassVar
 
     from docutils.nodes import Element, Node
+    from docutils.parsers.rst.states import Inliner
 
     from sphinx.addnodes import desc_signature, pending_xref
     from sphinx.application import Sphinx
@@ -557,6 +558,23 @@ class PyCurrentModule(SphinxDirective):
 
 
 class PyXRefRole(XRefRole):
+    def __call__(
+        self,
+        name: str,
+        rawtext: str,
+        text: str,
+        lineno: int,
+        inliner: Inliner,
+        options: dict[str, Any] | None = None,
+        content: Sequence[str] = (),
+    ) -> tuple[list[Node], list[nodes.system_message]]:
+        # Check before SphinxRole unescapes the text, so an escaped tilde is literal.
+        if text.startswith('!~') and not self.explicit_title_re.match(text):
+            short_name = text[2:].rsplit('.', 1)[-1]
+            if short_name:
+                text = '!' + short_name
+        return super().__call__(name, rawtext, text, lineno, inliner, options, content)
+
     def process_link(
         self,
         env: BuildEnvironment,
