@@ -18,6 +18,8 @@ Bugs fixed
 
 * #14797: Add missing hyphen to CVE and CWE role formats.
   Patch by Hugo van Kemenade
+* #13484: Fix ``only`` directive with nested sections capturing subsequent targets.
+  Patch by chitti-a7r4
 * #14822: LaTeX: duplicate destination warnings for wrapped long
   code lines since fancyvrb 4.8.
   Patch by Jean-François B.

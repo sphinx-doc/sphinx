@@ -9,6 +9,7 @@ import pytest
 from docutils import nodes
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from typing import Any
 
     from sphinx.testing.util import SphinxTestApp
@@ -61,3 +62,48 @@ def _test_sections(
             f'Unnumbered section: {subsection[0]!r}'
         )
         _test_sections(f'{prefix}{i + 1}.', subsection, indent + 4)  # pyrefly: ignore[bad-argument-type]
+
+
+@pytest.mark.parametrize('tags', [[], ['devmode']])
+def test_only_section_following_target(
+    make_app: Callable[..., SphinxTestApp], tmp_path: Any, tags: list[str]
+) -> None:
+    (tmp_path / 'conf.py').write_text("project = 'test'\n", encoding='utf-8')
+    (tmp_path / 'index.rst').write_text(
+        'Docs\n'
+        '====\n\n'
+        'Section 1\n'
+        '---------\n\n'
+        'Some content in section 1.\n\n'
+        '.. only:: devmode\n\n'
+        '  Hidden section\n'
+        '  --------------\n\n'
+        '  Some content in the hidden section.\n\n'
+        '.. _an-anchor:\n\n'
+        'Section 2\n'
+        '---------\n\n'
+        'See :ref:`an-anchor` and :ref:`doc-anchor`.\n\n'
+        '.. only:: devmode\n\n'
+        '  Hidden top section\n'
+        '  ==================\n\n'
+        '  Hidden top content.\n\n'
+        '.. _doc-anchor:\n\n'
+        'Top 2\n'
+        '=====\n\n'
+        'More content.\n',
+        encoding='utf-8',
+    )
+
+    app = make_app(buildername='html', srcdir=tmp_path, tags=tags)
+    app.build()
+    assert app.warning.getvalue() == ''
+
+    html = (app.outdir / 'index.html').read_text(encoding='utf-8')
+    if 'devmode' in tags:
+        assert '<section id="hidden-section">\n<h2>Hidden section' in html
+        assert '<section id="hidden-top-section">\n<h1>Hidden top section' in html
+    else:
+        assert 'hidden-section' not in html
+        assert 'hidden-top-section' not in html
+    assert '<section id="section-2">\n<span id="an-anchor"></span><h2>Section 2' in html
+    assert '<section id="top-2">\n<span id="doc-anchor"></span><h1>Top 2' in html

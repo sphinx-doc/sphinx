@@ -362,6 +362,11 @@ class Only(SphinxDirective):
                 if parent.parent:
                     parent = parent.parent
             parent.append(node)
+            if n_sects_to_raise > 0 and isinstance(self.state.parent, nodes.section):
+                # Raising the node closes the current section, so advance state.parent
+                # to avoid appending subsequent elements (such as targets) before it.
+                self.state.parent = parent
+                surrounding_section_level = nested_depth
             return []
         finally:
             memo.title_styles = surrounding_title_styles
