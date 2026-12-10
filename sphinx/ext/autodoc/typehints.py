@@ -87,13 +87,16 @@ def _merge_typehints(
 
 def insert_field_list(node: Element) -> nodes.field_list:
     field_list = nodes.field_list()
-    desc = [n for n in node if isinstance(n, addnodes.desc)]
-    if desc:
-        # insert just before sub object descriptions (ex. methods, nested classes, etc.)
-        index = node.index(desc[0])
-        node.insert(index - 1, [field_list])
-    else:
-        node += field_list
+    # Insert right after the docstring (or first, if there is none), so that
+    # content written in the directive body (ex. a rubric) and sub object
+    # descriptions (ex. methods, nested classes, etc.) come after it.
+    position = 0
+    for i, child in enumerate(node):
+        if not isinstance(child, (addnodes.desc, addnodes.index)) and (
+            'docstring of ' in (child.source or '')
+        ):
+            position = i + 1
+    node.insert(position, field_list)
 
     return field_list
 

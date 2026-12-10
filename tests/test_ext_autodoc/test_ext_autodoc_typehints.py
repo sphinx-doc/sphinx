@@ -417,6 +417,39 @@ def test_autodoc_typehints_description_no_undoc(app: SphinxTestApp) -> None:
 
 
 @pytest.mark.sphinx('text', testroot='ext-autodoc', copy_test_root=True)
+def test_autodoc_typehints_description_field_list_before_directive_content(
+    app: SphinxTestApp,
+) -> None:
+    app.config.autodoc_typehints = 'description'
+
+    # The generated field list must come right after the docstring, not after
+    # content written in the directive body such as a rubric.
+    with overwrite_file(
+        app.srcdir / 'index.rst',
+        '.. autoclass:: target.typehints_rubric.WithRubric\n'
+        '   :no-members:\n'
+        '\n'
+        '   .. rubric:: Attributes\n'
+        '\n'
+        '   .. autoattribute:: x\n',
+    ):
+        app.build()
+    context = (app.outdir / 'index.txt').read_text(encoding='utf8')
+    expect = '\n'.join((  # ruff: ignore[static-join-to-f-string]
+        'class target.typehints_rubric.WithRubric(x)',
+        '',
+        '   Class docstring.',
+        '',
+        '   Parameters:',
+        '      **x** (*int*)',
+        '',
+        '   -[ Attributes ]-',
+        '',
+    ))
+    assert expect in context
+
+
+@pytest.mark.sphinx('text', testroot='ext-autodoc', copy_test_root=True)
 def test_autodoc_typehints_description_no_undoc_doc_rtype(app: SphinxTestApp) -> None:
     app.config.autodoc_typehints = 'description'
     app.config.autodoc_typehints_description_target = 'documented_params'
