@@ -478,9 +478,6 @@ def html_visit_inheritance_diagram(
 
     # Create a mapping from fully-qualified class names to URLs.
     graphviz_output_format = self.config.graphviz_output_format.upper()
-    current_filename = os.path.basename(
-        self.builder.current_docname + self.builder.out_suffix
-    )
     urls = {}
     pending_xrefs = cast('Iterable[addnodes.pending_xref]', node)
     for child in pending_xrefs:
@@ -494,6 +491,12 @@ def html_visit_inheritance_diagram(
             urls[refname] = child.get('refuri')
         elif child.get('refid') is not None:
             if graphviz_output_format == 'SVG':
+                # Use the file the builder actually writes for this document:
+                # for dirhtml that is <docname>/index.html, not <docname>.html
+                # (#13460).
+                current_filename = os.path.basename(
+                    self.builder.get_outfilename(self.builder.current_docname)
+                )
                 urls[child['reftitle']] = current_filename + '#' + child.get('refid')
             else:
                 urls[child['reftitle']] = '#' + child.get('refid')

@@ -270,6 +270,32 @@ def test_inheritance_diagram_svg_html(tmp_path, app):
                 assert abs_uri.exists()
 
 
+@pytest.mark.sphinx(
+    'dirhtml',
+    testroot='ext-inheritance_diagram',
+    confoverrides={'graphviz_output_format': 'svg'},
+)
+@pytest.mark.usefixtures('if_graphviz_found')
+def test_inheritance_diagram_svg_dirhtml(app: SphinxTestApp) -> None:
+    app.build(force_all=True)
+
+    diagrams = sorted((app.outdir / app.builder.imagedir).glob('inheritance-*.svg'))
+    assert diagrams
+
+    checked = 0
+    for diagram in diagrams:
+        content = diagram.read_text(encoding='utf8')
+        for href in re.findall('href="(\\S+?)"', content):
+            if '://' in href:
+                continue
+            reluri = href.rsplit('#', 1)[0]  # strip the anchor at the end
+            target = (app.outdir / app.builder.imagedir / reluri).resolve()
+            assert target.exists(), f'{diagram.name}: {href}'
+            checked += 1
+
+    assert checked, 'no relative links found in the diagrams'
+
+
 @pytest.mark.sphinx('latex', testroot='ext-inheritance_diagram')
 @pytest.mark.usefixtures('if_graphviz_found')
 def test_inheritance_diagram_latex(app: SphinxTestApp) -> None:

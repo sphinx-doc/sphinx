@@ -8,6 +8,7 @@ import subprocess
 import xml.etree.ElementTree as ET
 from hashlib import sha1
 from itertools import chain
+from pathlib import Path
 from subprocess import CalledProcessError
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit, urlunsplit
@@ -258,11 +259,16 @@ def fix_svg_relative_paths(
         if docname is None:
             # This shouldn't happen!
             continue
-        doc_dir = self.builder.outdir.joinpath(docname).resolve().parent
+        outfile = Path(self.builder.get_outfilename(docname))
+        # The directory the document is written to. dirhtml writes the
+        # document to <docname>/index.html, so for it this is the document's
+        # own directory rather than its parent (#13460).
+        doc_dir = outfile.parent
+        img_dir = Path(os.path.normpath(doc_dir / self.builder.imgpath))
 
         old_path = doc_dir / rel_uri
-        img_path = doc_dir / self.builder.imgpath
-        new_path = os.path.relpath(old_path, start=img_path)
+        new_path = os.path.relpath(old_path, start=img_dir)
+
         modified_url = urlunsplit((scheme, hostname, new_path, query, fragment))
 
         element.set(href_name, modified_url)

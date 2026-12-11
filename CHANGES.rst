@@ -16,6 +16,10 @@ Features added
 Bugs fixed
 ----------
 
+* #13460: dirhtml: links in SVG inheritance diagrams pointed at a
+  ``<docname>.html`` page that the builder does not write, instead of the
+  document's own ``index.html``.
+  Patch by suryakant-source
 * #14797: Add missing hyphen to CVE and CWE role formats.
   Patch by Hugo van Kemenade
 * #14822: LaTeX: duplicate destination warnings for wrapped long
