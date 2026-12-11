@@ -46,6 +46,7 @@ from types import (
     FrameType,
     FunctionType,
     GeneratorType,
+    GenericAlias,
     GetSetDescriptorType,
     LambdaType,
     MappingProxyType,
@@ -564,6 +565,54 @@ def test_stringify_annotation() -> None:
     assert stringify_annotation(Any, 'fully-qualified-except-typing') == 'Any'
     assert stringify_annotation(Any, 'fully-qualified') == 'typing.Any'
     assert stringify_annotation(Any, 'smart') == '~typing.Any'
+
+
+def test_stringify_mappingproxy_generic_alias() -> None:
+    # Parametrized aliases of classes in _INVALID_BUILTIN_CLASSES must
+    # keep their generic arguments (#13488).
+    ann_str = stringify_annotation(
+        MappingProxyType[str, int], 'fully-qualified-except-typing'
+    )
+    assert ann_str == 'types.MappingProxyType[str, int]'
+    assert (
+        stringify_annotation(MappingProxyType[str, int], 'smart')
+        == '~types.MappingProxyType[str, int]'
+    )
+
+    # The bare class is unaffected.
+    ann_str = stringify_annotation(MappingProxyType, 'fully-qualified-except-typing')
+    assert ann_str == 'types.MappingProxyType'
+
+    assert (
+        restify(MappingProxyType[str, int]) == r':py:class:`types.MappingProxyType`\ '
+        r'[:py:class:`str`, :py:class:`int`]'
+    )
+    assert restify(MappingProxyType) == ':py:class:`types.MappingProxyType`'
+
+    # Another parametrized class from the same map.
+    ann_str = stringify_annotation(WeakSet[int], 'fully-qualified-except-typing')
+    assert ann_str == 'weakref.WeakSet[int]'
+    assert restify(WeakSet[int]) == r':py:class:`weakref.WeakSet`\ [:py:class:`int`]'
+
+    # Nested generic arguments are rendered recursively.
+    assert (
+        restify(MappingProxyType[str, list[int]])
+        == r':py:class:`types.MappingProxyType`\ '
+        r'[:py:class:`str`, :py:class:`list`\ [:py:class:`int`]]'
+    )
+
+    # A string (forward reference) argument is rendered as plain
+    # text, matching how a bare string annotation renders.  Build
+    # the alias through GenericAlias so type checkers do not read
+    # the string as an undefined forward reference.
+    forward = GenericAlias(MappingProxyType, ('Forward', int))
+    assert (
+        stringify_annotation(forward, 'fully-qualified-except-typing')
+        == 'types.MappingProxyType[Forward, int]'
+    )
+    assert restify(forward) == (
+        r':py:class:`types.MappingProxyType`\ [Forward, :py:class:`int`]'
+    )
 
 
 def test_stringify_type_hints_containers():
