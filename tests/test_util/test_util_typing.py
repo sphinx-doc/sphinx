@@ -600,6 +600,17 @@ def test_stringify_mappingproxy_generic_alias() -> None:
         r'[:py:class:`str`, :py:class:`list`\ [:py:class:`int`]]'
     )
 
+    # A string (forward reference) argument is rendered as plain
+    # text, matching how a bare string annotation renders.
+    forward = MappingProxyType['Forward', int]
+    assert (
+        stringify_annotation(forward, 'fully-qualified-except-typing')
+        == 'types.MappingProxyType[Forward, int]'
+    )
+    assert restify(forward) == (
+        r':py:class:`types.MappingProxyType`\ [Forward, :py:class:`int`]'
+    )
+
 
 def test_stringify_type_hints_containers():
     assert stringify_annotation(List, 'fully-qualified-except-typing') == 'List'
