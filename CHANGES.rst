@@ -16,6 +16,9 @@ Features added
 Bugs fixed
 ----------
 
+* #13254: napoleon: Remove unused code for a "Usage" section that was
+  never reachable from the docstring parser.
+  Patch by suryakant-source
 * #14797: Add missing hyphen to CVE and CWE role formats.
   Patch by Hugo van Kemenade
 * #14822: LaTeX: duplicate destination warnings for wrapped long
