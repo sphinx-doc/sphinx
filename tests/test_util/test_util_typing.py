@@ -45,6 +45,7 @@ from types import (
     EllipsisType,
     FrameType,
     FunctionType,
+    GenericAlias,
     GeneratorType,
     GetSetDescriptorType,
     LambdaType,
@@ -601,8 +602,10 @@ def test_stringify_mappingproxy_generic_alias() -> None:
     )
 
     # A string (forward reference) argument is rendered as plain
-    # text, matching how a bare string annotation renders.
-    forward = MappingProxyType['Forward', int]
+    # text, matching how a bare string annotation renders.  Build
+    # the alias through GenericAlias so type checkers do not read
+    # the string as an undefined forward reference.
+    forward = GenericAlias(MappingProxyType, ('Forward', int))
     assert (
         stringify_annotation(forward, 'fully-qualified-except-typing')
         == 'types.MappingProxyType[Forward, int]'
