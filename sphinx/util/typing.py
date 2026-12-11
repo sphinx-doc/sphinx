@@ -220,7 +220,13 @@ def get_type_hints(
 def is_system_TypeVar(typ: Any) -> bool:
     """Check *typ* is system defined TypeVar."""
     modname = getattr(typ, '__module__', '')
-    return modname == 'typing' and isinstance(typ, typing.TypeVar)
+    # AnyStr is the only public TypeVar in typing, so it must stay visible;
+    # compare by name, as accessing typing.AnyStr warns on Python 3.16+.
+    return (
+        modname == 'typing'
+        and isinstance(typ, typing.TypeVar)
+        and typ.__name__ != 'AnyStr'
+    )
 
 
 def _is_annotated_form(obj: Any) -> TypeIs[Annotated[Any, ...]]:

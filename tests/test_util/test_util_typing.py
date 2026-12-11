@@ -75,6 +75,8 @@ from typing import (
 )
 from weakref import WeakSet
 
+import pytest
+
 from sphinx.ext.autodoc._dynamic._mock import mock
 from sphinx.util.typing import _INVALID_BUILTIN_CLASSES, restify, stringify_annotation
 
@@ -397,6 +399,20 @@ def test_restify_type_hints_typevars():
     assert restify(MyInt) == ':py:class:`tests.test_util.test_util_typing.MyInt`'
     ann_rst = restify(MyInt, 'smart')
     assert ann_rst == ':py:class:`~tests.test_util.test_util_typing.MyInt`'
+
+
+# typing.AnyStr is deprecated and warns on access from Python 3.16
+@pytest.mark.filterwarnings('ignore::DeprecationWarning')
+def test_restify_type_hints_anystr() -> None:
+    # AnyStr is public, so unlike typing's internal TypeVars it is shown (#10564)
+    ann_rst = restify(abc.Iterable[t.AnyStr])
+    assert ann_rst == (
+        ':py:class:`collections.abc.Iterable`\\ [:py:obj:`~typing.AnyStr`]'
+    )
+    ann_rst = restify(t.Dict[str, t.AnyStr])
+    assert ann_rst == (
+        ':py:class:`~typing.Dict`\\ [:py:class:`str`, :py:obj:`~typing.AnyStr`]'
+    )
 
 
 def test_restify_type_hints_custom_class() -> None:
@@ -928,6 +944,16 @@ def test_stringify_type_hints_typevars():
     assert ann_str == 'tests.test_util.test_util_typing.MyInt'
     ann_str = stringify_annotation(MyInt, 'smart')
     assert ann_str == '~tests.test_util.test_util_typing.MyInt'
+
+
+# typing.AnyStr is deprecated and warns on access from Python 3.16
+@pytest.mark.filterwarnings('ignore::DeprecationWarning')
+def test_stringify_type_hints_anystr() -> None:
+    # AnyStr is public, so unlike typing's internal TypeVars it is shown (#10564)
+    ann = abc.Iterable[t.AnyStr]
+    ann_str = stringify_annotation(ann, 'fully-qualified-except-typing')
+    assert ann_str == 'collections.abc.Iterable[AnyStr]'
+    assert stringify_annotation(ann, 'smart') == '~collections.abc.Iterable[AnyStr]'
 
 
 def test_stringify_type_hints_custom_class() -> None:
