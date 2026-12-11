@@ -2066,6 +2066,7 @@ and also make use of these options.
    * ``it`` -- Italian
    * ``ja`` -- Japanese
    * ``no`` -- Norwegian
+   * ``ps`` -- Pashto
    * ``pt`` -- Portuguese
    * ``ro`` -- Romanian
    * ``ru`` -- Russian

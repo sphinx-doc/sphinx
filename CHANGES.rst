@@ -13,6 +13,9 @@ Deprecated
 Features added
 --------------
 
+* Add Pashto (``ps``) language support for HTML search.
+  Patch by Sherullah Mohtat
+
 Bugs fixed
 ----------
 
