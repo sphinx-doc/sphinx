@@ -150,6 +150,7 @@ languages: dict[str, str | type[SearchLanguage]] = {
     'ja': 'sphinx.search.ja.SearchJapanese',
     'nl': 'sphinx.search.nl.SearchDutch',
     'no': 'sphinx.search.no.SearchNorwegian',
+    'ps': 'sphinx.search.ps.SearchPashto',
     'pt': 'sphinx.search.pt.SearchPortuguese',
     'ro': 'sphinx.search.ro.SearchRomanian',
     'ru': 'sphinx.search.ru.SearchRussian',

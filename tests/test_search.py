@@ -11,6 +11,7 @@ from docutils import frontend, utils
 from docutils.parsers import rst
 
 from sphinx.search import IndexBuilder
+from sphinx.search.ps import SearchPashto
 
 from tests.utils import TESTS_ROOT
 
@@ -402,12 +403,215 @@ def test_search_index_gen_zh(app: SphinxTestApp) -> None:
     assert 'ChineseStemmer' not in language_data
 
 
+@pytest.mark.sphinx(
+    'html',
+    testroot='search',
+    confoverrides={'html_search_language': 'ps'},
+    srcdir='search_ps',
+)
+def test_search_index_gen_ps(app: SphinxTestApp) -> None:
+    app.build(force_all=True)
+    language_data = (app.outdir / '_static' / 'language_data.js').read_text(
+        encoding='utf-8'
+    )
+    assert 'var PashtoStemmer' in language_data
+    assert 'window.Stemmer = PashtoStemmer;' in language_data
+
+
+@pytest.mark.parametrize(
+    ('original', 'expected'),
+    [
+        # Approved search-oriented normalization.
+        ('\u064a', '\u06cc'),
+        ('\u0649', '\u06cc'),
+        ('\u0643', '\u06a9'),
+        # Preserve distinct Pashto yeh forms.
+        ('\u06cc', '\u06cc'),
+        ('\u06d0', '\u06d0'),
+        ('\u06cd', '\u06cd'),
+        ('\u0626', '\u0626'),
+        # Preserve heh forms.
+        ('\u06c0', '\u06c0'),
+        ('\u0647', '\u0647'),
+        # Preserve Pashto-specific consonants.
+        ('ټ', 'ټ'),
+        ('ځ', 'ځ'),
+        ('څ', 'څ'),
+        ('ډ', 'ډ'),
+        ('ړ', 'ړ'),
+        ('ږ', 'ږ'),
+        ('ښ', 'ښ'),
+        ('ګ', 'ګ'),
+        ('ڼ', 'ڼ'),
+    ],
+)
+def test_pashto_character_normalization(original: str, expected: str) -> None:
+    lang = SearchPashto({})
+    assert lang.stem(original) == expected
+
+
+def test_pashto_stopword_stemming() -> None:
+    lang = SearchPashto({})
+
+    for word in sorted(lang.stopwords):
+        stem = lang.stem(word)
+        assert not lang.word_filter(stem), (word, stem)
+
+
+def test_pashto_stopword_stem_collision() -> None:
+    lang = SearchPashto({})
+
+    assert not lang.word_filter(lang.stem('پورې'))
+    assert lang.stem('پور') == 'پور'
+    assert lang.word_filter(lang.stem('پور'))
+
+
+@pytest.mark.parametrize(
+    'word',
+    [
+        'کله',
+        'كله',
+        'دی',
+        'دي',
+        'دى',
+        'چې',
+        'چې\u064f',
+        'لپاره',
+        'پورې',
+        '123',
+        '۱۲۳',
+        '١٢٣',
+    ],
+)
+def test_pashto_normalized_word_filter_rejects(word: str) -> None:
+    lang = SearchPashto({})
+
+    assert not lang.word_filter(word)
+    assert not lang.word_filter(lang.stem(word))
+
+
+@pytest.mark.parametrize(
+    'word',
+    [
+        'پور',
+        'کتاب',
+        'كتاب',
+        'پښتو',
+        'افغانستان',
+        'Python',
+        'Django',
+    ],
+)
+def test_pashto_normalized_word_filter_accepts(word: str) -> None:
+    lang = SearchPashto({})
+
+    assert lang.word_filter(word)
+    assert lang.word_filter(lang.stem(word))
+
+
+@pytest.mark.parametrize(
+    ('positive', 'negative'),
+    [
+        ('کار', 'بېکار'),
+        ('کار', 'بېکاره'),
+        ('معلوم', 'نامعلوم'),
+        ('امنه', 'ناامنه'),
+        ('عدالت', 'بېعدالتي'),
+    ],
+)
+def test_pashto_negative_prefix_preservation(positive: str, negative: str) -> None:
+    lang = SearchPashto({})
+
+    assert lang.stem(positive) != lang.stem(negative)
+
+
+@pytest.mark.parametrize(
+    'word',
+    [
+        'څوکۍ',
+        'ترانې',
+        'ټولیز',
+        'ټولیزه',
+        'ټولۍ',
+        'څوکې',
+        'خوګان',
+        'ټولونه',
+        'شتونونه',
+    ],
+)
+def test_pashto_preserves_words_with_stopword_stems(word: str) -> None:
+    lang = SearchPashto({})
+
+    assert lang.word_filter(word)
+    assert lang.stem(word) == word
+    assert lang.word_filter(lang.stem(word))
+
+
+@pytest.mark.parametrize(
+    ('word', 'expected'),
+    [
+        ('کتابونه', 'کتاب'),
+        ('پورونه', 'پور'),
+        ('ګلونه', 'ګل'),
+        ('کورونه', 'کور'),
+        ('غرونه', 'غر'),
+        ('ځمکه', 'ځمک'),
+        ('ځمکې', 'ځمک'),
+    ],
+)
+def test_pashto_stemming_preserves_indexability(word: str, expected: str) -> None:
+    lang = SearchPashto({})
+
+    assert lang.word_filter(word)
+    assert lang.stem(word) == expected
+    assert lang.word_filter(expected)
+
+
+@pytest.mark.parametrize(
+    'word',
+    [
+        'افغان',
+        'انسان',
+        'مسلمان',
+        'ځوان',
+        'باران',
+        'توپان',
+        'مهمان',
+        'ایمان',
+        'امکان',
+        'افغانستان',
+        'پاکستان',
+        'هندوستان',
+    ],
+)
+def test_pashto_ambiguous_suffix_preservation(word: str) -> None:
+    lang = SearchPashto({})
+
+    assert lang.stem(word) == word
+
+
+@pytest.mark.parametrize(
+    ('first', 'second'),
+    [
+        ('بار', 'باران'),
+        ('توپ', 'توپان'),
+        ('مهم', 'مهمان'),
+        ('اسم', 'اسمان'),
+    ],
+)
+def test_pashto_unrelated_words_remain_distinct(first: str, second: str) -> None:
+    lang = SearchPashto({})
+
+    assert lang.stem(first) != lang.stem(second)
+
+
 @pytest.mark.parametrize(
     ('js_stemmer_rawcode', 'stemmer_class'),
     [
         ('english-stemmer.js', 'EnglishStemmer'),
         # dutch_porter-stemmer.js is the only one with an underscore
         ('dutch_porter-stemmer.js', 'DutchPorterStemmer'),
+        ('pashto-stemmer.js', 'PashtoStemmer'),
     ],
 )
 def test_js_stemmer_class_name(js_stemmer_rawcode: str, stemmer_class: str) -> None:
@@ -418,6 +622,97 @@ def test_js_stemmer_class_name(js_stemmer_rawcode: str, stemmer_class: str) -> N
     js = index.get_js_stemmer_code()
     assert f'var {stemmer_class}' in js
     assert f'window.Stemmer = {stemmer_class};' in js
+
+
+def test_pashto_language_lookup() -> None:
+    env = DummyEnvironment('1.0', DummyDomainsContainer())
+    index = IndexBuilder(env, 'ps', {}, '')  # type: ignore[arg-type]
+    assert index.lang.lang == 'ps'
+    assert isinstance(index.lang, SearchPashto)
+
+
+@pytest.mark.parametrize(
+    ('word', 'expected'),
+    [
+        # suffix removal
+        ('ځمکه', 'ځمک'),
+        ('ځمکې', 'ځمک'),
+        ('ګوته', 'ګوت'),
+        ('ګوتې', 'ګوت'),
+        ('ګلونه', 'ګل'),
+        ('ثوابونه', 'ثواب'),
+        ('ړوندوالی', 'ړوند'),
+        ('ملګریان', 'ملګر'),
+        ('ښوونځی', 'ښوونځ'),
+        ('نجلۍ', 'نجل'),
+        ('وکړئ', 'وکړ'),
+        ('څادرونه', 'څادر'),
+        ('بڼونه', 'بڼ'),
+        # suffix removal without stripping prefixes
+        ('بېکاره', 'بېکار'),
+        ('نامه', 'نام'),
+        ('دروازه', 'درواز'),
+        # words of three characters or fewer are exempt from suffix stripping
+        ('ګل', 'ګل'),
+        ('ژبه', 'ژبه'),
+        ('', ''),
+        # diacritics, tatweel and zero-width non-joiner are ignored
+        ('کتاب\u064fونه', 'کتاب'),
+        ('کتاب\u200cونه', 'کتاب'),
+        ('کتا\u0640بونه', 'کتاب'),
+        # Arabic kaf is folded into the Pashto kaf
+        ('\u0643تابونه', 'کتاب'),
+    ],
+)
+def test_pashto_stem(word: str, expected: str) -> None:
+    assert SearchPashto({}).stem(word) == expected
+
+
+@pytest.mark.parametrize(
+    ('first', 'second'),
+    [
+        ('ځمکه', 'ځمکې'),
+        ('ګل', 'ګلونه'),
+        ('ړوند', 'ړوندوالی'),
+        ('ژوند', 'ژوندی'),
+        # Arabic yeh and Farsi yeh are the same word for search
+        ('ملګر\u064a', 'ملګر\u06cc'),
+        ('ښوونځ\u064a', 'ښوونځ\u06cc'),
+    ],
+)
+def test_pashto_forms_share_a_stem(first: str, second: str) -> None:
+    stemmer = SearchPashto({})
+    assert stemmer.stem(first) == stemmer.stem(second)
+
+
+def test_pashto_stopwords() -> None:
+    lang = SearchPashto({})
+    assert not lang.word_filter('او')
+    assert not lang.word_filter('\u062f\u06cc')  # Farsi yeh spelling
+    assert not lang.word_filter('\u062f\u064a')  # Arabic yeh spelling
+    assert not lang.word_filter('123')
+    assert lang.word_filter('کتاب')
+
+
+@pytest.mark.parametrize(
+    ('text', 'expected'),
+    [
+        ('کتابونه', ['کتابونه']),
+        ('کتاب\u200cونه', ['کتابونه']),
+        ('کتاب\u064fونه', ['کتابونه']),
+        ('کتا\u0640بونه', ['کتابونه']),
+        ('پښتو', ['پښتو']),
+        ('افغانستان', ['افغانستان']),
+        ('پښتو ژبه', ['پښتو', 'ژبه']),
+        ('پښتو، افغانستان', ['پښتو', 'افغانستان']),
+        ('Python او Django', ['Python', 'او', 'Django']),
+        ('123', ['123']),
+        ('', []),
+        ('\u200c\u064f', []),
+    ],
+)
+def test_pashto_split(text: str, expected: list[str]) -> None:
+    assert SearchPashto({}).split(text) == expected
 
 
 @pytest.mark.sphinx(
@@ -514,3 +809,18 @@ def test_check_js_search_indexes(make_app, sphinx_test_tempdir, directory):
         f'Search index fixture {existing_searchindex} does not match regenerated copy.'
     )
     assert fresh_searchindex.read_bytes() == existing_searchindex.read_bytes(), msg
+
+    existing_language_data = (
+        TESTS_ROOT / 'js' / 'fixtures' / directory.name / 'language_data.js.txt'
+    )
+
+    if existing_language_data.exists() or directory.name == 'pashto':
+        fresh_language_data = app.outdir / '_static' / 'language_data.js'
+
+        msg = (
+            f'Language data fixture {existing_language_data} '
+            'does not match regenerated copy.'
+        )
+        assert (
+            fresh_language_data.read_bytes() == existing_language_data.read_bytes()
+        ), msg
