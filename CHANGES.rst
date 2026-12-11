@@ -31,6 +31,9 @@ Bugs fixed
 * #3705: LaTeX: Place figure reference anchors above images in
   topics and sidebars.
   Patch by akoroderdeniteenfeld-sudo
+* #10564: autodoc: Show :py:data:`typing.AnyStr` type arguments,
+  such as in ``Iterable[AnyStr]``, instead of dropping them.
+  Patch by Hitasvi007
 
 Testing
 -------
