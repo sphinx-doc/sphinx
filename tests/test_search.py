@@ -821,6 +821,6 @@ def test_check_js_search_indexes(make_app, sphinx_test_tempdir, directory):
             f'Language data fixture {existing_language_data} '
             'does not match regenerated copy.'
         )
-        assert (
-            fresh_language_data.read_bytes() == existing_language_data.read_bytes()
-        ), msg
+        assert fresh_language_data.read_text(
+            encoding='utf-8'
+        ) == existing_language_data.read_text(encoding='utf-8'), msg
