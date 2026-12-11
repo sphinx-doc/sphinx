@@ -136,7 +136,9 @@ documentation, called *doctests*, that are executed when the documentation is
 built.
 
 To demonstrate doctests and other Sphinx features covered in this tutorial,
-Sphinx will need to be able to import the code. To achieve that, write this
+Sphinx will need to be able to import the code. The code lives in a
+``lumache.py`` file at the root of your project, next to the ``docs``
+directory (not inside ``docs/source``). To let Sphinx find it, write this
 at the beginning of ``conf.py``:
 
 .. code-block:: python
