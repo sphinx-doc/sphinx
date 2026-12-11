@@ -405,11 +405,11 @@ def test_restify_type_hints_typevars():
 @pytest.mark.filterwarnings('ignore::DeprecationWarning')
 def test_restify_type_hints_anystr() -> None:
     # AnyStr is public, so unlike typing's internal TypeVars it is shown (#10564)
-    ann_rst = restify(abc.Iterable[t.AnyStr])
+    ann_rst = restify(abc.Iterable[t.AnyStr])  # type: ignore[valid-type]
     assert ann_rst == (
         ':py:class:`collections.abc.Iterable`\\ [:py:obj:`~typing.AnyStr`]'
     )
-    ann_rst = restify(t.Dict[str, t.AnyStr])
+    ann_rst = restify(t.Dict[str, t.AnyStr])  # type: ignore[valid-type]
     assert ann_rst == (
         ':py:class:`~typing.Dict`\\ [:py:class:`str`, :py:obj:`~typing.AnyStr`]'
     )
