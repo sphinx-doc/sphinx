@@ -844,3 +844,21 @@ def test_autodoc_typehints_format_fully_qualified_for_newtype_alias() -> None:
         '   alias of :py:class:`datetime.date`',
         '',
     ]
+
+
+@pytest.mark.parametrize('typehints', ['none', 'description'])
+def test_autodoc_typehints_applies_to_a_dataclass_signature(typehints: str) -> None:
+    """A dataclass without a docstring takes its signature from the docstring
+    that Python generates for the class; ``autodoc_typehints`` applies to it
+    too, as it does for a documented class.
+    """
+    config = _AutodocConfig(autodoc_typehints=typehints)  # type: ignore[arg-type]
+
+    actual = do_autodoc('class', 'target.dataclass_signature.Point', config=config)
+
+    assert actual == [
+        '',
+        '.. py:class:: Point(x, y=0)',
+        '   :module: target.dataclass_signature',
+        '',
+    ]

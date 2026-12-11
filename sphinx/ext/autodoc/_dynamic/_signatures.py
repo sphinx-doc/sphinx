@@ -84,7 +84,10 @@ def _format_signatures(
         # only act if a signature is not explicitly given already,
         # and if the feature is enabled
         signatures[:] = _extract_signatures_from_docstrings(
-            docstrings, props=props, tab_width=options._tab_width
+            docstrings,
+            props=props,
+            tab_width=options._tab_width,
+            strip_annotations=config.autodoc_typehints in {'none', 'description'},
         )
 
     if not signatures:
@@ -331,11 +334,27 @@ def _format_signatures(
     return signatures
 
 
+def _drop_annotations(args: str, retann: str | None) -> tuple[str, str | None]:
+    """Drop the annotations from a signature taken from a docstring.
+
+    A signature written in a docstring is used verbatim, so it would otherwise
+    ignore ``autodoc_typehints``. Parse it and render it again without
+    annotations; leave anything that does not parse untouched.
+    """
+    try:
+        sig = inspect.signature_from_str(args)
+    except Exception:
+        return args, retann
+    args, _ = _stringify_signature_to_parts(sig, show_annotation=False)
+    return args, None
+
+
 def _extract_signatures_from_docstrings(
     docstrings: list[list[str]],
     /,
     props: _ItemProperties,
     tab_width: int,
+    strip_annotations: bool = False,
 ) -> list[_FormattedSignature]:
     signatures: list[_FormattedSignature] = []
 
@@ -368,6 +387,9 @@ def _extract_signatures_from_docstrings(
             # the base name must match ours
             if base not in valid_names:
                 break
+
+            if strip_annotations:
+                args, retann = _drop_annotations(args, retann)
 
             if props.obj_type in {'class', 'exception'} and retann == 'None':
                 # Strip a return value from signatures of constructor in docstring
