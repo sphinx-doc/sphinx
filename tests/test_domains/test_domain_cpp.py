@@ -1098,6 +1098,14 @@ def test_domain_cpp_ast_templates() -> None:
         parse('enum', 'template<> A')
     with pytest.raises(DefinitionError):
         parse('enumerator', 'template<> A')
+    # enums can be declared in a templated scope, but not be templates themselves
+    check('enum', 'template<> {key}A<int>::B', {2: 'IEN1AIiE1BE'})
+    check('enum', 'template<typename T> {key}A<T>::B', {2: 'I0EN1A1BE'})
+    check('enumerator', 'template<> {key}A<int>::B::C', {2: 'IEN1AIiE1B1CE'})
+    with pytest.raises(DefinitionError):
+        parse('enum', 'template<> template<> A<int>::B')
+    with pytest.raises(DefinitionError):
+        parse('enumerator', 'template<> A::B')
     # then all the real tests
     check('class', 'template<typename T1, typename T2> {key}A', {2: 'I00E1A'})
     check('type', 'template<> {key}a', {2: 'IE1a'}, key='using')

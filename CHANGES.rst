@@ -31,6 +31,9 @@ Bugs fixed
 * #3705: LaTeX: Place figure reference anchors above images in
   topics and sidebars.
   Patch by akoroderdeniteenfeld-sudo
+* #13129: C++: allow template parameter lists on enum and enumerator
+  declarations that belong to an enclosing class template.
+  Patch by Ahmad Khan
 
 Testing
 -------

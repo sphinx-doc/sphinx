@@ -2147,7 +2147,16 @@ class DefinitionParser(BaseParser):
         if self.match(_visibility_re):
             visibility = self.matched_text
 
-        if object_type in {'type', 'concept', 'member', 'function', 'class', 'union'}:
+        if object_type in {
+            'type',
+            'concept',
+            'member',
+            'function',
+            'class',
+            'union',
+            'enum',
+            'enumerator',
+        }:
             template_prefix = self._parse_template_declaration_prefix(object_type)
 
         if object_type == 'type':
@@ -2185,6 +2194,14 @@ class DefinitionParser(BaseParser):
             declaration = self._parse_enumerator()
         else:
             raise AssertionError
+        if object_type in {'enum', 'enumerator'} and template_prefix is not None:
+            # An enum can't be a template itself, so every parameter list
+            # must belong to a class template that encloses it.
+            if len(template_prefix.templates) > declaration.name.num_templates():
+                self.fail(
+                    f'{object_type.capitalize()} declarations cannot be templates, '
+                    'only their enclosing scopes can.'
+                )
         template_prefix = self._check_template_consistency(
             declaration.name,
             template_prefix,
