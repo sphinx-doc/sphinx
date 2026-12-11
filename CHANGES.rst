@@ -16,6 +16,9 @@ Features added
 Bugs fixed
 ----------
 
+* #10235: autodoc: apply :confval:`autodoc_typehints` to a class signature
+  taken from the docstring that Python generates for a dataclass.
+  Patch by hussamgalal999
 * #14797: Add missing hyphen to CVE and CWE role formats.
   Patch by Hugo van Kemenade
 * #14822: LaTeX: duplicate destination warnings for wrapped long
