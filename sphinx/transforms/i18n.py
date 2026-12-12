@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import Counter, deque
 from operator import attrgetter
 from re import DOTALL, match
 from textwrap import indent
@@ -290,20 +291,25 @@ class _NodeUpdater:
                 ' original: {0}, translated: {1}'
             ),
         )
+        if not new_refs:
+            return
+
         old_ref_names = [r['refname'] for r in old_refs]
         new_ref_names = [r['refname'] for r in new_refs]
-        orphans = [*({*old_ref_names} - {*new_ref_names})]
-        for newr in new_refs:
-            if not self.document.has_name(newr['refname']):
-                # Maybe refname is translated but target is not translated.
-                # Note: multiple translated refnames break link ordering.
-                if orphans:
-                    newr['refname'] = orphans.pop(0)
-                else:
-                    # orphan refnames is already empty!
-                    # reference number is same in new_refs and old_refs.
-                    pass
+        missing = Counter(old_ref_names) - Counter(new_ref_names)
+        orphans: deque[str] = deque()
+        for index, name in enumerate(old_ref_names):
+            # Preserve source order without consuming a repeated target
+            # at a position where the translator kept its original name.
+            if index < len(new_ref_names) and name == new_ref_names[index]:
+                continue
+            if missing[name]:
+                orphans.append(name)
+                missing[name] -= 1
 
+        for newr in new_refs:
+            if orphans and not self.document.has_name(newr['refname']):
+                newr['refname'] = orphans.popleft()
             self.document.note_refname(newr)
 
     def update_refnamed_footnote_references(self) -> None:

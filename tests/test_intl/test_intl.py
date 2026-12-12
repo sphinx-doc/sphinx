@@ -1844,6 +1844,22 @@ def test_additional_targets_should_be_translated_substitution_definitions(
 
 
 @sphinx_intl
+@pytest.mark.sphinx('html', testroot='intl')
+@pytest.mark.test_params(shared_result='test_intl_basic')
+def test_html_repeated_translated_references(app: SphinxTestApp) -> None:
+    app.build(filenames=[app.srcdir / 'refs.txt'])
+    result = (app.outdir / 'refs.html').read_text(encoding='utf8')
+    docutils = '<a class="reference external" href="https://docutils.sourceforge.io/">'
+    sphinx = '<a class="reference external" href="https://sphinx-doc.org/">'
+    assert (
+        f'B-6. {docutils}DOCUTILS</a>, {sphinx}SPHINX</a> AND {docutils}DOCUTILS</a>.'
+    ) in result
+    assert (
+        f'B-7. {docutils}DOCUTILS</a>, {sphinx}SPHINX</a> AND {docutils}Docutils site</a>.'
+    ) in result
+
+
+@sphinx_intl
 @pytest.mark.sphinx('text', testroot='intl')
 @pytest.mark.test_params(shared_result='test_intl_basic')
 def test_text_references(app: SphinxTestApp) -> None:
