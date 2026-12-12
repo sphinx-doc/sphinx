@@ -33,8 +33,13 @@ from sphinx import __display_version__, package_dir
 from sphinx.builders import Builder
 from sphinx.config import Config
 from sphinx.errors import PycodeError
+from sphinx.ext.autodoc._directive_options import inherited_members_option
 from sphinx.ext.autodoc._dynamic._importer import _import_module
-from sphinx.ext.autodoc._dynamic._member_finder import _filter_enum_dict, unmangle
+from sphinx.ext.autodoc._dynamic._member_finder import (
+    _filter_enum_dict,
+    _is_filtered_inherited_member,
+    unmangle,
+)
 from sphinx.ext.autodoc._dynamic._mock import ismock, undecorate
 from sphinx.ext.autodoc._sentinels import INSTANCE_ATTR, SLOTS_ATTR
 from sphinx.ext.autosummary import (
@@ -413,12 +418,20 @@ def generate_autosummary_content(
 
 
 def _skip_member(
-    obj: Any, name: str, obj_type: _AutodocObjType, *, events: EventManager
-) -> bool:
+    obj: Any,
+    name: str,
+    obj_type: _AutodocObjType,
+    *,
+    events: EventManager,
+    skip: bool = False,
+) -> bool | None:
     try:
-        return events.emit_firstresult(
-            'autodoc-skip-member', obj_type, name, obj, False, {}
+        skipped = events.emit_firstresult(
+            'autodoc-skip-member', obj_type, name, obj, skip, {}
         )
+        if skipped is None and skip:
+            return True
+        return skipped
     except Exception as exc:
         logger.warning(
             __(
@@ -525,6 +538,20 @@ def _get_all_members(
     return {}
 
 
+def _get_inherited_member_exclusions(
+    obj_type: _AutodocObjType, *, config: Config
+) -> set[str]:
+    if obj_type != 'class':
+        return set()
+    defaults = getattr(config, 'autodoc_default_options', {})
+    option = defaults.get('inherited-members', '')
+    if option is True:
+        option = None
+    elif option is False:
+        option = ''
+    return inherited_members_option(option)
+
+
 def _get_members(
     obj_type: _AutodocObjType,
     obj: Any,
@@ -538,13 +565,21 @@ def _get_members(
     items: list[str] = []
     public: list[str] = []
 
+    inherited_members = _get_inherited_member_exclusions(obj_type, config=config)
     all_members = _get_all_members(obj_type, obj, config=config)
     for name, value in all_members.items():
         obj_type = _get_documenter(value, obj)
         if obj_type in types:
             # skip imported members if expected
             if imported or getattr(value, '__module__', None) == obj.__name__:
-                skipped = _skip_member(value, name, obj_type, events=events)
+                skip = bool(inherited_members) and _is_filtered_inherited_member(
+                    name,
+                    member_cls=None,
+                    parent=obj,
+                    inherited_members=inherited_members,
+                    get_attr=safe_getattr,
+                )
+                skipped = _skip_member(value, name, obj_type, events=events, skip=skip)
                 if skipped is True:
                     pass
                 elif skipped is False:
