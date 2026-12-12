@@ -125,11 +125,13 @@ class _UnparseVisitor(ast.NodeVisitor):
         return op.join(self.visit(e) for e in node.values)
 
     def visit_Call(self, node: ast.Call) -> str:
-        args = ', '.join(
-            [self.visit(e) for e in node.args]
-            + [f'{k.arg}={self.visit(k.value)}' for k in node.keywords],
-        )
+        args = ', '.join(self.visit(arg) for arg in (*node.args, *node.keywords))
         return f'{self.visit(node.func)}({args})'
+
+    def visit_keyword(self, node: ast.keyword) -> str:
+        if node.arg is None:
+            return f'**{self.visit(node.value)}'
+        return f'{node.arg}={self.visit(node.value)}'
 
     def visit_Constant(self, node: ast.Constant) -> str:
         if node.value is Ellipsis:

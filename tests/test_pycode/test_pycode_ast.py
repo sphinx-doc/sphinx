@@ -22,6 +22,9 @@ from sphinx.pycode.ast import unparse as ast_unparse
         ('a and b and c', 'a and b and c'),        # BoolOp
         ("b'bytes'", "b'bytes'"),                  # Bytes
         ('object()', 'object()'),                  # Call
+        ('f(**opts)', 'f(**opts)'),
+        ('f(*args, **opts, x=1, **more)',
+         'f(*args, **opts, x=1, **more)'),
         ('1234', '1234'),                          # Constant, Num
         ("{'key1': 'value1', 'key2': 'value2'}",
          "{'key1': 'value1', 'key2': 'value2'}"),  # Dict

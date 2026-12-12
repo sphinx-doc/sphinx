@@ -194,8 +194,11 @@ def _parse_annotation(annotation: str, env: BuildEnvironment) -> list[Node]:
                 args.append(addnodes.desc_sig_punctuation('', ','))
                 args.append(addnodes.desc_sig_space())
             for kwd in node.keywords:
-                args.append(addnodes.desc_sig_name(kwd.arg, kwd.arg))  # type: ignore[arg-type]
-                args.append(addnodes.desc_sig_operator('', '='))
+                if kwd.arg is None:
+                    args.append(addnodes.desc_sig_operator('', '**'))
+                else:
+                    args.append(addnodes.desc_sig_name(kwd.arg, kwd.arg))
+                    args.append(addnodes.desc_sig_operator('', '='))
                 args += unparse(kwd.value)
                 args.append(addnodes.desc_sig_punctuation('', ','))
                 args.append(addnodes.desc_sig_space())
