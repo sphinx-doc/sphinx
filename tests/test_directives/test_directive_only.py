@@ -100,10 +100,17 @@ def test_only_section_following_target(
 
     html = (app.outdir / 'index.html').read_text(encoding='utf-8')
     if 'devmode' in tags:
-        assert '<section id="hidden-section">\n<h2>Hidden section' in html
-        assert '<section id="hidden-top-section">\n<h1>Hidden top section' in html
+        assert re.search(r'<section id="hidden-section">\s*<h2>Hidden section', html)
+        assert re.search(
+            r'<section id="hidden-top-section">\s*<h1>Hidden top section', html
+        )
     else:
         assert 'hidden-section' not in html
         assert 'hidden-top-section' not in html
-    assert '<section id="section-2">\n<span id="an-anchor"></span><h2>Section 2' in html
-    assert '<section id="top-2">\n<span id="doc-anchor"></span><h1>Top 2' in html
+    assert re.search(
+        r'<section id="section-2">\s*<span id="an-anchor"></span>\s*<h2>Section 2',
+        html,
+    )
+    assert re.search(
+        r'<section id="top-2">\s*<span id="doc-anchor"></span>\s*<h1>Top 2', html
+    )

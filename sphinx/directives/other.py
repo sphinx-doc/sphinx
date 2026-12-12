@@ -362,11 +362,16 @@ class Only(SphinxDirective):
                 if parent.parent:
                     parent = parent.parent
             parent.append(node)
-            if n_sects_to_raise > 0 and isinstance(self.state.parent, nodes.section):
-                # Raising the node closes the current section, so advance state.parent
-                # to avoid appending subsequent elements (such as targets) before it.
-                self.state.parent = parent
-                surrounding_section_level = nested_depth
+            if parent is not self.state.parent:
+                # Record where raised only nodes came from so nodes appended to
+                # state.parent afterwards can be moved past them before target
+                # propagation (works across Docutils 0.21 and 0.22+).
+                raised = self.state.document.__dict__.setdefault('_only_raised', [])
+                raised.append((
+                    self.state.parent,
+                    len(self.state.parent.children),
+                    node,
+                ))
             return []
         finally:
             memo.title_styles = surrounding_title_styles

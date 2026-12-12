@@ -454,6 +454,32 @@ class GlossarySorter(SphinxTransform):
                 )
 
 
+class MoveOnlyTrailingNodes(SphinxTransform):
+    """Move nodes parsed after a raised ``only`` directive to follow it."""
+
+    # This transform MUST run before ``ReorderConsecutiveTargetAndIndexNodes``
+    # and ``PropagateTargets``.
+    default_priority = 215
+
+    def apply(self, **kwargs: Any) -> None:
+        raised: list[tuple[nodes.Element, int, addnodes.only]] | None = (
+            self.document.__dict__.pop('_only_raised', None)
+        )
+        if not raised:
+            return
+
+        for source_parent, child_index, only_node in reversed(raised):
+            target_parent = only_node.parent
+            if target_parent is None:
+                continue
+            trailing = list(source_parent.children[child_index:])
+            if not trailing or any(isinstance(c, nodes.section) for c in trailing):
+                continue
+            del source_parent[child_index:]
+            insert_idx = target_parent.index(only_node) + 1
+            target_parent.insert(insert_idx, trailing)
+
+
 class ReorderConsecutiveTargetAndIndexNodes(SphinxTransform):
     """Index nodes interspersed between target nodes prevent other
     Transformations from combining those target nodes,
@@ -541,6 +567,7 @@ def setup(app: Sphinx) -> ExtensionMetadata:
     app.add_transform(SphinxSmartQuotes)
     app.add_transform(DoctreeReadEvent)
     app.add_transform(GlossarySorter)
+    app.add_transform(MoveOnlyTrailingNodes)
     app.add_transform(ReorderConsecutiveTargetAndIndexNodes)
 
     return {
