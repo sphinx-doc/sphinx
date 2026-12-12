@@ -31,6 +31,8 @@ Bugs fixed
 * #3705: LaTeX: Place figure reference anchors above images in
   topics and sidebars.
   Patch by akoroderdeniteenfeld-sudo
+* Python domain and autodoc: Preserve ``**kwargs`` in calls in annotations
+  and default values.
 
 Testing
 -------

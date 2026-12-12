@@ -516,6 +516,29 @@ def test_parse_annotation(app):
         ),
     )
 
+    doctree = _parse_annotation('Annotated[int, Field(gt=0, **opts)]', app.env)
+    assert_node(
+        doctree,
+        (
+            [pending_xref, 'Annotated'],
+            [desc_sig_punctuation, '['],
+            [pending_xref, 'int'],
+            [desc_sig_punctuation, ','],
+            desc_sig_space,
+            [pending_xref, 'Field'],
+            [desc_sig_punctuation, '('],
+            [desc_sig_name, 'gt'],
+            [desc_sig_operator, '='],
+            [desc_sig_literal_number, '0'],
+            [desc_sig_punctuation, ','],
+            desc_sig_space,
+            [desc_sig_operator, '**'],
+            [pending_xref, 'opts'],
+            [desc_sig_punctuation, ')'],
+            [desc_sig_punctuation, ']'],
+        ),
+    )
+
     doctree = _parse_annotation('*tuple[str, int]', app.env)
     assert_node(
         doctree,
