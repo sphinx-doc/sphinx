@@ -362,6 +362,16 @@ class Only(SphinxDirective):
                 if parent.parent:
                     parent = parent.parent
             parent.append(node)
+            if parent is not self.state.parent:
+                # Record where raised only nodes came from so nodes appended to
+                # state.parent afterwards can be moved past them before target
+                # propagation (works across Docutils 0.21 and 0.22+).
+                raised = self.state.document.__dict__.setdefault('_only_raised', [])
+                raised.append((
+                    self.state.parent,
+                    len(self.state.parent.children),
+                    node,
+                ))
             return []
         finally:
             memo.title_styles = surrounding_title_styles
