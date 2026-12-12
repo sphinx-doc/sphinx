@@ -23,6 +23,10 @@ B-3. `Docutils site`_ and `Sphinx site`_.
 
 B-4. `Docutils site`_ and `Sphinx site`_.
 
+B-6. `Docutils site`_, `Sphinx site`_ and `Docutils site`_.
+
+B-7. `Docutils site`_, `Sphinx site`_ and `Docutils site`_.
+
 C-1. Link to `Translation Tips`_ section.
 
 C-2. Link to `Translation Tips`_ section.

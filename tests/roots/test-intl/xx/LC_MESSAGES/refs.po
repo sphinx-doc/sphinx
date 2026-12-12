@@ -44,6 +44,12 @@ msgstr ""
 "B-5. `B5 SPHINX SITE <Sphinx site_>`_ AND `B5 DOCUTILS SITE <Docutils "
 "site_>`_\" AND `B5 SPHINX SITE <Sphinx site_>`_."
 
+msgid "B-6. `Docutils site`_, `Sphinx site`_ and `Docutils site`_."
+msgstr "B-6. `DOCUTILS`_, `SPHINX`_ AND `DOCUTILS`_."
+
+msgid "B-7. `Docutils site`_, `Sphinx site`_ and `Docutils site`_."
+msgstr "B-7. `DOCUTILS`_, `SPHINX`_ AND `Docutils site`_."
+
 msgid "C-1. Link to `Translation Tips`_ section."
 msgstr "C-1. LINK TO `Translation Tips`_ SECTION."
 
