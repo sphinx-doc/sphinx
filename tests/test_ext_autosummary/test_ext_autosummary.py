@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import subprocess
 import sys
 from contextlib import chdir
+from enum import Enum
 from io import StringIO
 from typing import TYPE_CHECKING
 from unittest.mock import Mock, patch
@@ -46,6 +48,162 @@ defaults = {
     'autosummary_generate': True,
     'autosummary_generate_overwrite': False,
 }
+
+
+@pytest.mark.parametrize('legacy', [False, True])
+@pytest.mark.parametrize(
+    ('base', 'excluded'), [('str, Enum', 'str'), ('StrEnum', 'str,StrEnum')]
+)
+def test_autosummary_string_enum_exclusions(tmp_path, base, excluded, legacy):
+    source = tmp_path / 'source'
+    source.mkdir()
+    (source / 'example.py').write_text(
+        'from enum import Enum, StrEnum\n'
+        f'class TmpEnum({base}):\n'
+        '    """A test string enum."""\n'
+        '    FOO = "foo"\n'
+        '    """The foo value."""\n'
+        '    BAR = "bar"\n'
+        '    """The bar value."""\n',
+        encoding='utf-8',
+    )
+    (source / 'conf.py').write_text(
+        'import sys\n'
+        f'sys.path.insert(0, {str(source)!r})\n'
+        "extensions = ['sphinx.ext.autodoc', 'sphinx.ext.autosummary']\n"
+        f'autodoc_use_legacy_class_based = {legacy!r}\n'
+        "autodoc_default_options = {'members': True, "
+        f"'inherited-members': {excluded!r}, 'show-inheritance': True"
+        '}\n',
+        encoding='utf-8',
+    )
+    (source / 'index.rst').write_text(
+        'String enum\n===========\n\n'
+        '.. autosummary::\n'
+        '   :toctree: generated/api\n\n'
+        '   example.TmpEnum\n',
+        encoding='utf-8',
+    )
+    result = subprocess.run(
+        [
+            sys.executable, '-m', 'sphinx', '-b', 'xml', '-E', '-a', '-W',
+            str(source), str(tmp_path / 'output'),
+        ],
+        capture_output=True,
+        text=True,
+        encoding='utf-8',
+        timeout=60,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    document = etree_parse(
+        tmp_path / 'output' / 'generated' / 'api' / 'example.TmpEnum.xml'
+    )
+    ids = {value for node in document.iter() for value in node.get('ids', '').split()}
+    for member, value in [('FOO', 'foo'), ('BAR', 'bar')]:
+        signature = document.find(
+            f".//desc_signature[@ids='example.TmpEnum.{member}']"
+        )
+        assert signature is not None
+        assert repr(value) in ''.join(signature.itertext())
+    inherited = {
+        name for name in dir(str)
+        if not name.startswith('_') and callable(getattr(str, name))
+    }
+    rendered = {
+        ''.join(node.itertext()).strip()
+        for table in document.iter('table')
+        for node in table.iter('literal')
+    }
+    generated = (
+        source / 'generated' / 'api' / 'example.TmpEnum.rst'
+    ).read_text(encoding='utf-8')
+    assert not {f'example.TmpEnum.{name}' for name in inherited} & ids
+    assert not inherited & rendered
+    assert not {f'TmpEnum.{name}' for name in inherited} & rendered
+    assert not [name for name in inherited if f'~TmpEnum.{name}\n' in generated]
+
+
+def _inherited_summary_context(app, cls):
+    template = Mock()
+    generate_autosummary_content(
+        f'{__name__}.{cls.__name__}', cls, None, template, '', False, False, {},
+        modname=__name__, qualname=cls.__name__,
+        config=app.config, events=app.events,
+    )
+    return template.render.call_args.args[1]
+
+
+@pytest.mark.sphinx('dummy', testroot='ext-autosummary')
+def test_autosummary_inherited_ownership(app):
+    class Base:
+        __annotations__ = {}
+        value = 1
+        annotated = 2
+
+        def hidden(self):
+            pass
+
+        def override(self):
+            pass
+
+        @property
+        def prop(self):
+            return 3
+
+    class Middle(Base):
+        __annotations__ = {}
+
+    class Mixin:
+        __annotations__ = {}
+
+        def other(self):
+            pass
+
+    class Child(Middle, Mixin):
+        annotated: int
+
+        def override(self):
+            pass
+
+    removed = {'hidden', 'prop', 'value', '__dict__', '__weakref__'}
+    for name in removed:
+        assert name not in vars(Child)
+        assert next(cls for cls in Child.__mro__ if name in vars(cls)) is Base
+    assert '__dict__' in vars(Mixin) and '__weakref__' in vars(Mixin)
+    declarations = [(tuple(vars(cls)), dir(cls)) for cls in Child.__mro__]
+    app.config.autodoc_default_options = {}
+    before = _inherited_summary_context(app, Child)
+    app.config.autodoc_default_options = {'inherited-members': ' Base , Middle '}
+    after = _inherited_summary_context(app, Child)
+    for key in ('methods', 'all_methods', 'attributes', 'all_attributes'):
+        assert after[key] == [name for name in before[key] if name not in removed]
+    assert after['methods'] == ['__init__', 'other', 'override']
+    assert after['attributes'] == ['annotated']
+    assert before['members'] == after['members'] == dir(Child)
+    assert before['inherited_members'] == after['inherited_members'] == (
+        set(dir(Child)) - set(vars(Child))
+    )
+    assert removed <= after['inherited_members']
+    assert declarations == [(tuple(vars(cls)), dir(cls)) for cls in Child.__mro__]
+
+
+@pytest.mark.sphinx('dummy', testroot='ext-autosummary')
+def test_autosummary_inherited_local_override(app):
+    class TmpEnum(str, Enum):
+        FOO = 'foo'
+        BAR = 'bar'
+
+        def upper(self):
+            return 'local'
+
+    app.config.autodoc_default_options = {'inherited-members': 'str'}
+    context = _inherited_summary_context(app, TmpEnum)
+    assert 'upper' in context['methods']
+    assert 'upper' in context['all_methods']
+    assert 'lower' not in context['methods']
+    assert 'lower' not in context['all_methods']
+    assert {'FOO', 'BAR'} <= set(context['attributes'])
 
 
 @pytest.fixture(autouse=True)
