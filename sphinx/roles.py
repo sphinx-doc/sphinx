@@ -529,7 +529,7 @@ class Keyboard(SphinxRole):
 
 
 class Manpage(ReferenceRole):
-    _manpage_re = re.compile(r'^(?P<path>(?P<page>.+)[(.](?P<section>[1-9]\w*)?\)?)$')
+    _manpage_re = re.compile(r'^(?P<path>(?P<page>.+)[(.](?P<section>[0-9]\w*)?\)?)$')
 
     def run(self) -> tuple[list[Node], list[system_message]]:
         manpage = ws_re.sub(' ', self.target)

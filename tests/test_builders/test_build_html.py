@@ -527,6 +527,8 @@ def test_html_sidebar(app: SphinxTestApp) -> None:
         ('index.html', ".//h1/em/a[@href='https://example.com/cp.1']", '', True),
         ('index.html', ".//em/a[@href='https://example.com/man.1']", '', True),
         ('index.html', ".//em/a[@href='https://example.com/ls.1']", '', True),
+        ('index.html', ".//em/a[@href='https://example.com/termios.h.0p']", '', True),
+        ('index.html', ".//em/a[@href='https://example.com/stdio.h.0p']", '', True),
         ('index.html', ".//em/a[@href='https://example.com/sphinx.']", '', True),
     ],
 )

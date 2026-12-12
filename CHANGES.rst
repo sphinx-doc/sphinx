@@ -31,6 +31,9 @@ Bugs fixed
 * #3705: LaTeX: Place figure reference anchors above images in
   topics and sidebars.
   Patch by akoroderdeniteenfeld-sudo
+* #9927: Fix ``:manpage:`` links to manual sections starting with zero,
+  such as ``termios.h(0p)``.
+  Patch by Jigokuraku01
 
 Testing
 -------
