@@ -908,9 +908,13 @@ class Sphinx:
                         * ``'html'`` if a change in the setting needs a full rebuild of HTML
                           documents.
                         * ``''`` if a change in the setting will not need any special rebuild.
-        :param types: The type of configuration value.  A list of types can be specified.  For
-                      example, ``[str]`` is used to describe a configuration that takes string
-                      value.
+        :param types: The accepted types for the configuration value. For example,
+                      ``[str]`` specifies a string value. If omitted or empty,
+                      Sphinx infers the type from the default value, after
+                      evaluating it if it is callable. If the default value is
+                      ``None`` and no types are specified, Sphinx skips type
+                      checking. Pass :data:`typing.Any` to skip type checking
+                      with any default value.
         :param description: A short description of the configuration value.
 
         .. versionchanged:: 0.4
