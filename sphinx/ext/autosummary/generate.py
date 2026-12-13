@@ -544,11 +544,11 @@ def _get_inherited_member_exclusions(
     if obj_type != 'class':
         return set()
     defaults = getattr(config, 'autodoc_default_options', {})
-    option = defaults.get('inherited-members', '')
-    if option is True:
-        option = None
-    elif option is False:
-        option = ''
+    if 'inherited-members' not in defaults:
+        return set()
+    option = defaults['inherited-members']
+    if option is not None and not isinstance(option, (str, bool)):
+        return set()
     return inherited_members_option(option)
 
 

@@ -374,6 +374,11 @@ The following variables are available in the templates:
    List containing names of "public" methods in the class.  Only available for
    classes.
 
+   .. versionchanged:: 9.3
+
+      Methods owned by base classes named in the ``inherited-members`` entry of
+      :confval:`autodoc_default_options` are excluded.
+
 .. data:: attributes
 
    List containing names of "public" attributes in the class/module.  Only
@@ -382,6 +387,12 @@ The following variables are available in the templates:
    .. versionchanged:: 3.1
 
       Attributes of modules are supported.
+
+   .. versionchanged:: 9.3
+
+      Attributes of classes owned by base classes named in the
+      ``inherited-members`` entry of :confval:`autodoc_default_options`
+      are excluded.
 
 .. data:: modules
 

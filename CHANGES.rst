@@ -31,6 +31,10 @@ Bugs fixed
 * #3705: LaTeX: Place figure reference anchors above images in
   topics and sidebars.
   Patch by akoroderdeniteenfeld-sudo
+* #13966: autosummary: Respect the ``inherited-members`` option of
+  :confval:`autodoc_default_options` when listing class methods and attributes
+  in generated stub pages.
+  Patch by Abhishek-Patare.
 
 Testing
 -------
