@@ -92,7 +92,7 @@ def test_init_environment_language(
 
 
 _BUILD_TWO_LANGUAGES = """
-import json, sys
+import sys
 from pathlib import Path
 from sphinx.application import Sphinx
 from sphinx.testing.util import _clean_up_global_state
@@ -105,11 +105,9 @@ src.mkdir()
 for lang in ('fr', 'en'):
     out = tmp / lang
     with patch_docutils(src), docutils_namespace():
-        Sphinx(src, None, out, out / '.doctrees', 'json',
+        Sphinx(src, None, out, out / '.doctrees', 'html',
                confoverrides={'language': lang}, status=None, warning=None).build()
     _clean_up_global_state()
-data = json.loads((tmp / 'en' / 'py-modindex.fjson').read_text(encoding='utf-8'))
-print(data['indextitle'])
 """
 
 
@@ -124,7 +122,9 @@ def test_domain_index_title_follows_language(tmp_path: Path) -> None:
         check=False,
     )
     assert result.returncode == 0, result.stderr
-    assert result.stdout.strip() == 'Python Module Index'
+    html = (tmp_path / 'en' / 'py-modindex.html').read_text(encoding='utf-8')
+    assert '<h1>Python Module Index</h1>' in html
+    assert 'Index des modules Python' not in html
 
 
 def test_python_module_index_names_are_lazy() -> None:
