@@ -82,8 +82,13 @@ def _last_modified_time(source: str | os.PathLike[str], /) -> int:
     so we round up to the nearest microsecond.
     """
     st = source.stat() if isinstance(source, os.DirEntry) else os.stat(source)
+    # If *source* is a symbolic link, retargeting the link changes the
+    # file's contents even when the new target is older than the old one,
+    # so consider the link's own modification time as well.
+    lst = os.lstat(source.path if isinstance(source, os.DirEntry) else source)
+    mtime_ns = max(st.st_mtime_ns, lst.st_mtime_ns)
     # upside-down floor division to get the ceiling
-    return -(st.st_mtime_ns // -1_000)
+    return -(mtime_ns // -1_000)
 
 
 def _copy_times(source: str | os.PathLike[str], dest: str | os.PathLike[str]) -> None:
