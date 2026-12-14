@@ -115,8 +115,17 @@ def test_domain_index_title_follows_language(tmp_path: Path) -> None:
     """https://github.com/sphinx-doc/sphinx/issues/13448"""
     # A fresh interpreter is needed: the bug depends on the language that is
     # active when the Python domain is first imported.
+    # Python 3.16 deprecates typing.AnyStr, which some dependencies still use;
+    # CI tolerates that warning, so the child process must as well.
     result = subprocess.run(
-        [sys.executable, '-c', _BUILD_TWO_LANGUAGES, str(tmp_path)],
+        [
+            sys.executable,
+            '-W',
+            "default:'typing.AnyStr' is deprecated:DeprecationWarning",
+            '-c',
+            _BUILD_TWO_LANGUAGES,
+            str(tmp_path),
+        ],
         capture_output=True,
         text=True,
         check=False,
