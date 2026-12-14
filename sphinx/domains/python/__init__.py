@@ -15,7 +15,7 @@ from sphinx import addnodes
 from sphinx.domains import Domain, Index, IndexEntry, ObjType
 from sphinx.domains.python._annotations import _parse_annotation
 from sphinx.domains.python._object import PyObject
-from sphinx.locale import _, __
+from sphinx.locale import _, __, _lazy
 from sphinx.roles import XRefRole
 from sphinx.util import logging
 from sphinx.util.docutils import SphinxDirective
@@ -621,8 +621,8 @@ class PythonModuleIndex(Index):
     """Index subclass to provide the Python module index."""
 
     name = 'modindex'
-    localname = _('Python Module Index')
-    shortname = _('modules')
+    localname = _lazy('Python Module Index')
+    shortname = _lazy('modules')
     domain: PythonDomain
 
     def generate(

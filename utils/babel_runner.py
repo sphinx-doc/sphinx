@@ -76,7 +76,7 @@ OPTIONS_MAP = {
         'include_attrs': 'alt title summary',
     },
 }
-KEYWORDS = {**DEFAULT_KEYWORDS, '_': None, '__': None}
+KEYWORDS = {**DEFAULT_KEYWORDS, '_': None, '__': None, '_lazy': None}
 
 
 def run_extract() -> None:

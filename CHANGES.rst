@@ -31,6 +31,10 @@ Bugs fixed
 * #3705: LaTeX: Place figure reference anchors above images in
   topics and sidebars.
   Patch by akoroderdeniteenfeld-sudo
+* #13448: Translate the Python module index title and short name
+  for the current build, rather than freezing the language of the
+  first build in the same process.
+  Patch by Asif Neloy
 
 Testing
 -------
