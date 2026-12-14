@@ -219,9 +219,19 @@ def get_translation(catalog: str, namespace: str = 'general') -> Callable[[str],
 #: Translation function for messages on documentation (menu, labels, themes and so on).
 #: This function follows :confval:`language` setting.
 _ = get_translation('sphinx')
+
 #: Translation function for console messages
 #: This function follows locale setting (`LC_ALL`, `LC_MESSAGES` and so on).
 __ = get_translation('sphinx', 'console')
+
+
+def _lazy(message: str) -> str:
+    """Mark *message* for translation, always deferring the lookup.
+
+    Unlike :func:`_`, the result is translated each time it is used,
+    so it is safe for class attributes that outlive a single build.
+    """
+    return _TranslationProxy('sphinx', 'general', message)  # type: ignore[return-value]  # ty: ignore[invalid-return-type]
 
 
 # labels

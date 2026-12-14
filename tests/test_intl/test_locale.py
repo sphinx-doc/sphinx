@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import subprocess
+import sys
 from typing import TYPE_CHECKING
 
 import pytest
@@ -87,3 +89,47 @@ def test_init_environment_language(
         m.setenv('LANGUAGE', 'et_EE:et')
         _ = _empty_language_translation(rootdir)
         assert _('Hello world') == 'Tere maailm'
+
+
+_BUILD_TWO_LANGUAGES = """
+import json, sys
+from pathlib import Path
+from sphinx.application import Sphinx
+from sphinx.testing.util import _clean_up_global_state
+from sphinx.util.docutils import docutils_namespace, patch_docutils
+
+tmp = Path(sys.argv[1])
+src = tmp / 'src'
+src.mkdir()
+(src / 'index.rst').write_text('.. py:module:: spam\\n', encoding='utf-8')
+for lang in ('fr', 'en'):
+    out = tmp / lang
+    with patch_docutils(src), docutils_namespace():
+        Sphinx(src, None, out, out / '.doctrees', 'json',
+               confoverrides={'language': lang}, status=None, warning=None).build()
+    _clean_up_global_state()
+data = json.loads((tmp / 'en' / 'py-modindex.fjson').read_text(encoding='utf-8'))
+print(data['indextitle'])
+"""
+
+
+def test_domain_index_title_follows_language(tmp_path: Path) -> None:
+    """https://github.com/sphinx-doc/sphinx/issues/13448"""
+    # A fresh interpreter is needed: the bug depends on the language that is
+    # active when the Python domain is first imported.
+    result = subprocess.run(
+        [sys.executable, '-c', _BUILD_TWO_LANGUAGES, str(tmp_path)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == 'Python Module Index'
+
+
+def test_python_module_index_names_are_lazy() -> None:
+    from sphinx.domains.python import PythonModuleIndex
+    from sphinx.locale import _TranslationProxy
+
+    assert isinstance(PythonModuleIndex.localname, _TranslationProxy)
+    assert isinstance(PythonModuleIndex.shortname, _TranslationProxy)

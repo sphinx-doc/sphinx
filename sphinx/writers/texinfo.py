@@ -508,7 +508,7 @@ class TexinfoTranslator(SphinxTranslator):
                     )
                     if content:
                         self.indices.append((
-                            index_cls.localname,
+                            str(index_cls.localname),
                             generate(content, collapsed),
                         ))
         # only add the main Index if it's not empty

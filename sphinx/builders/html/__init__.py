@@ -499,9 +499,9 @@ class StandaloneHTMLBuilder(Builder):
             if index_cls.shortname:
                 rellinks.append((
                     index_name,
-                    index_cls.localname,
+                    str(index_cls.localname),
                     '',
-                    index_cls.shortname,
+                    str(index_cls.shortname),
                 ))
 
         # add assets registered after ``Builder.init()``.
@@ -752,7 +752,7 @@ class StandaloneHTMLBuilder(Builder):
     def write_domain_indices(self) -> None:
         for index_name, index_cls, content, collapse in self.domain_indices:
             index_context = {
-                'indextitle': index_cls.localname,
+                'indextitle': str(index_cls.localname),
                 'content': content,
                 'collapse_index': collapse,
             }

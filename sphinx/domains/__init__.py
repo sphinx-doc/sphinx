@@ -141,7 +141,7 @@ class Domain:
         for index in self.indices:
             if index.name and index.localname:
                 docname = f'{self.name}-{index.name}'
-                std.note_hyperlink_target(docname, docname, '', index.localname)
+                std.note_hyperlink_target(docname, docname, '', str(index.localname))
 
     def add_object_type(self, name: str, objtype: ObjType) -> None:
         """Add an object type."""
