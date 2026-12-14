@@ -217,3 +217,36 @@ def test_include_include_read_event_nested_includes(app: SphinxTestApp) -> None:
     assert len(doctree.children) == 3
     assert isinstance(doctree.children[1], nodes.paragraph)
     assert doctree.children[1].rawsource == 'The amazing foo.'
+
+
+@pytest.mark.sphinx('html', testroot='basic')
+@pytest.mark.parametrize('columns', ['0', '-1'])
+def test_hlist_rejects_non_positive_columns(app: SphinxTestApp, columns: str) -> None:
+    text = f"""\
+.. hlist::
+   :columns: {columns}
+
+   * one
+   * two
+"""
+
+    doctree = restructuredtext.parse(app, text, 'index')
+
+    assert not list(doctree.findall(addnodes.hlist))
+    assert 'must be a positive integer' in app.warning.getvalue()
+
+
+@pytest.mark.sphinx('html', testroot='basic')
+def test_hlist_accepts_positive_columns(app: SphinxTestApp) -> None:
+    text = """\
+.. hlist::
+   :columns: 2
+
+   * one
+   * two
+"""
+
+    doctree = restructuredtext.parse(app, text, 'index')
+
+    hlists = list(doctree.findall(addnodes.hlist))
+    assert [hlist['ncolumns'] for hlist in hlists] == ['2']

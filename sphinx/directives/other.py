@@ -39,6 +39,15 @@ def int_or_nothing(argument: str) -> int:
     return int(argument)
 
 
+def positive_int(argument: str) -> int:
+    """Check for a positive integer argument; raise ``ValueError`` if not."""
+    value = int(argument)
+    if value < 1:
+        msg = 'must be a positive integer'
+        raise ValueError(msg)
+    return value
+
+
 class TocTree(SphinxDirective):
     """Directive to notify Sphinx about the hierarchical structure of the docs,
     and to include a table-of-contents like tree in the current document.
@@ -281,7 +290,7 @@ class HList(SphinxDirective):
     optional_arguments = 0
     final_argument_whitespace = False
     option_spec: ClassVar[OptionSpec] = {
-        'columns': int,
+        'columns': positive_int,
     }
 
     def run(self) -> list[Node]:

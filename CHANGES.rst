@@ -31,6 +31,9 @@ Bugs fixed
 * #3705: LaTeX: Place figure reference anchors above images in
   topics and sidebars.
   Patch by akoroderdeniteenfeld-sudo
+* #14824: hlist: report a ``:columns:`` value below 1 as a directive error
+  instead of crashing the build or dropping the list silently.
+  Patch by Eruditi
 
 Testing
 -------
