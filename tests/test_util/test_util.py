@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+import time
 from typing import TYPE_CHECKING
 
 import pytest
@@ -22,6 +24,7 @@ from sphinx.util.nodes import (
 )
 from sphinx.util.osutil import (
     SEP,
+    _last_modified_time,
     copyfile,
     ensuredir,
     make_filename,
@@ -40,6 +43,30 @@ def test_ensuredir(tmp_path: Path) -> None:
     path = tmp_path / 'a' / 'b' / 'c'
     ensuredir(path)
     assert path.is_dir()
+
+
+def test_last_modified_time_symlink_retarget(tmp_path: Path) -> None:
+    old = tmp_path / 'old.rst'
+    new = tmp_path / 'new.rst'
+    link = tmp_path / 'included.rst'
+    old.write_text('old\n', encoding='utf-8')
+    new.write_text('new\n', encoding='utf-8')
+    past = time.time() - 86_400
+    os.utime(old, (past, past))
+
+    try:
+        link.symlink_to(new)
+    except OSError:
+        pytest.skip('symlinks are not available')
+
+    cached = _last_modified_time(link)
+    link.unlink()
+    link.symlink_to(old)
+
+    # Retargeting the link counts as a modification,
+    # even though the new target is older than the cached time.
+    assert _last_modified_time(link) >= cached
+    assert _last_modified_time(link) > _last_modified_time(old)
 
 
 def test_exported_attributes() -> None:
