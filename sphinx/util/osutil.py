@@ -80,10 +80,20 @@ def _last_modified_time(source: str | os.PathLike[str], /) -> int:
 
     We prefer to err on the side of re-rendering a file,
     so we round up to the nearest microsecond.
+
+    For a symlinked file, the modification time of the link itself
+    also counts. Retargeting a link to an older file is a change,
+    even though the new target has an older modification time.
     """
-    st = source.stat() if isinstance(source, os.DirEntry) else os.stat(source)
+    if isinstance(source, os.DirEntry):
+        st = source.stat()
+        lst = source.stat(follow_symlinks=False)
+    else:
+        st = os.stat(source)
+        lst = os.lstat(source)
+    mtime_ns = max(st.st_mtime_ns, lst.st_mtime_ns)
     # upside-down floor division to get the ceiling
-    return -(st.st_mtime_ns // -1_000)
+    return -(mtime_ns // -1_000)
 
 
 def _copy_times(source: str | os.PathLike[str], dest: str | os.PathLike[str]) -> None:
