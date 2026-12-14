@@ -5,6 +5,7 @@ Reference: https://www.rfc-editor.org/rfc/rfc7231#section-7.1.1.1
 
 from __future__ import annotations
 
+import calendar
 import time
 from email.utils import parsedate_tz
 
@@ -12,7 +13,6 @@ _WEEKDAY_NAME = ('Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun')
 _MONTH_NAME = ('',  # Placeholder for indexing purposes
                'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
                'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec')  # fmt: skip
-_GMT_OFFSET = float(time.localtime().tm_gmtoff)
 
 
 def epoch_to_rfc1123(epoch: float) -> str:
@@ -41,5 +41,4 @@ def rfc1123_to_epoch(rfc1123: str) -> float:
             f'(must be GMT time): {rfc1123!r}'
         )
         raise ValueError(msg)
-    epoch_secs = time.mktime(time.struct_time(t[:9])) + _GMT_OFFSET
-    return epoch_secs
+    return float(calendar.timegm(t[:9]))
