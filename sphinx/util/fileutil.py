@@ -142,16 +142,37 @@ def copy_asset(
         )
         return
 
+    source_root = source.resolve()
+
+    def _warns_outside_source(path: Path) -> bool:
+        if path.is_symlink() and not path.resolve().is_relative_to(source_root):
+            logger.warning(
+                __(
+                    'Refusing to copy %r: symbolic link target is outside '
+                    'the source directory %r'
+                ),
+                os.fsdecode(path),
+                os.fsdecode(source),
+                type='misc',
+                subtype='copy_symlink',
+            )
+            return True
+        return False
+
     for root, dirs, files in os.walk(source, followlinks=True):
         root_p = Path(root)
         reldir = _relative_path(root_p, source).as_posix()
         for dir in dirs.copy():
-            if excluded(posixpath.join(reldir, dir)):
+            if excluded(posixpath.join(reldir, dir)) or _warns_outside_source(
+                root_p / dir
+            ):
                 dirs.remove(dir)
             else:
                 ensuredir(posixpath.join(destination, reldir, dir))
 
         for filename in files:
+            if _warns_outside_source(root_p / filename):
+                continue
             if not excluded(posixpath.join(reldir, filename)):
                 try:
                     copy_asset_file(

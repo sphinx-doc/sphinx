@@ -16,6 +16,11 @@ Features added
 Bugs fixed
 ----------
 
+* #14957: ``copy_asset()`` no longer follows symbolic links whose target
+  is outside the source tree (for example a planted link inside
+  ``_static`` in a cloned repository); such entries are skipped with a
+  ``misc.copy_symlink`` warning.
+  Patch by Milad Saraf
 * #14797: Add missing hyphen to CVE and CWE role formats.
   Patch by Hugo van Kemenade
 * #14822: LaTeX: duplicate destination warnings for wrapped long
