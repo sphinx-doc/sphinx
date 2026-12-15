@@ -341,6 +341,7 @@ Documentation using PyData Sphinx Theme
 * `SciPy <https://docs.scipy.org/doc/scipy/>`__
 * `Seaborn <https://seaborn.pydata.org/>`__
 * `SEPAL <https://docs.sepal.io/en/latest/index.html>`__
+* `The Face Report Python & Data Docs <https://docs.thefacereport.com/>`__
 
 Documentation using Furo theme
 ------------------------------
