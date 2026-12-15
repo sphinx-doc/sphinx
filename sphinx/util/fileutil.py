@@ -163,7 +163,9 @@ def copy_asset(
         root_p = Path(root)
         reldir = _relative_path(root_p, source).as_posix()
         for dir in dirs.copy():
-            if excluded(posixpath.join(reldir, dir)) or _warns_outside_source(root_p / dir):
+            if excluded(posixpath.join(reldir, dir)) or _warns_outside_source(
+                root_p / dir
+            ):
                 dirs.remove(dir)
             else:
                 ensuredir(posixpath.join(destination, reldir, dir))

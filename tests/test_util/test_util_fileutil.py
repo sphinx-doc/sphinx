@@ -141,7 +141,9 @@ def test_copy_asset(tmp_path: Path) -> None:
     assert (tmp_path / 'test4' / 'spam' / 'ham').read_bytes() == b''
 
 
-@pytest.mark.skipif(sys.platform == 'win32', reason='creating symlinks requires privileges on Windows')
+@pytest.mark.skipif(
+    sys.platform == 'win32', reason='creating symlinks requires privileges on Windows'
+)
 def test_copy_asset_skips_symlinks_outside_source(tmp_path: Path) -> None:
     source = tmp_path / 'source'
     source.mkdir()
