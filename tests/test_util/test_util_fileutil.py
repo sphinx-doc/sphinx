@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 from unittest import mock
@@ -138,6 +139,34 @@ def test_copy_asset(tmp_path: Path) -> None:
     assert (tmp_path / 'test4' / 'spam').is_dir()
     assert (tmp_path / 'test4' / 'spam' / 'ham').is_file()
     assert (tmp_path / 'test4' / 'spam' / 'ham').read_bytes() == b''
+
+
+@pytest.mark.skipif(sys.platform == 'win32', reason='creating symlinks requires privileges on Windows')
+def test_copy_asset_skips_symlinks_outside_source(tmp_path: Path) -> None:
+    source = tmp_path / 'source'
+    source.mkdir()
+    (source / 'index.rst').write_text('index', encoding='utf8')
+    (source / 'real').mkdir()
+    (source / 'real' / 'kept.txt').write_text('kept', encoding='utf8')
+
+    outside = tmp_path / 'outside'
+    outside.mkdir()
+    (outside / 'secret.txt').write_text('secret', encoding='utf8')
+
+    # Symlinks whose target stays inside the source tree are still copied.
+    (source / 'inside-link').symlink_to(source / 'real', target_is_directory=True)
+    # Symlinks escaping the source tree must not be followed (GHSA-style
+    # out-of-tree disclosure via a planted link in a cloned repository).
+    (source / 'outside-dir-link').symlink_to(outside, target_is_directory=True)
+    (source / 'outside-file-link').symlink_to(outside / 'secret.txt')
+
+    destdir = tmp_path / 'dest'
+    copy_asset(source, destdir)
+
+    assert (destdir / 'index.rst').exists()
+    assert (destdir / 'inside-link' / 'kept.txt').read_text(encoding='utf8') == 'kept'
+    assert not (destdir / 'outside-dir-link').exists()
+    assert not (destdir / 'outside-file-link').exists()
 
 
 @pytest.mark.sphinx('html', testroot='html_assets')
