@@ -31,6 +31,10 @@ Bugs fixed
 * #3705: LaTeX: Place figure reference anchors above images in
   topics and sidebars.
   Patch by akoroderdeniteenfeld-sudo
+* #14958: HTML: rebuild all pages when a ``sphinx.js`` translation file
+  is added or removed, so that every page links to ``translations.js``
+  only when it is in use.
+  Patch by Albert Torras
 
 Testing
 -------

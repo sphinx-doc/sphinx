@@ -43,6 +43,7 @@ from sphinx.search import js_index
 from sphinx.theming import HTMLThemeFactory
 from sphinx.util import logging
 from sphinx.util._pathlib import _StrPath
+from sphinx.util._serialise import stable_hash
 from sphinx.util._timestamps import _format_rfc3339_microseconds
 from sphinx.util._uri import is_url
 from sphinx.util.display import progress_message, status_iterator
@@ -186,7 +187,15 @@ class StandaloneHTMLBuilder(Builder):
         self.use_index = self.get_builder_config('use_index', 'html')
 
     def create_build_info(self) -> BuildInfo:
-        return BuildInfo(self.config, self.tags, frozenset({'html'}))
+        build_info = BuildInfo(self.config, self.tags, frozenset({'html'}))
+        # Pages link to translations.js only if a sphinx.js translation file
+        # is found, so adding or removing one must rebuild every page.
+        if self._get_translations_js() is not None:
+            build_info.config_hash = stable_hash([
+                build_info.config_hash,
+                'translations.js',
+            ])
+        return build_info
 
     def _get_translations_js(self) -> Path | None:
         for dir_ in self.config.locale_dirs:
