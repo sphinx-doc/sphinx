@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import re
 from os.path import relpath
 from pathlib import Path
@@ -411,6 +412,24 @@ class Include(BaseInclude, SphinxDirective):
             # docutils "standard" includes, do not do path processing
             return super().run()
         _rel_filename, filename = self.env.relfn2path(self.arguments[0])
+        # relfn2path() resolves symbolic links, so the dependency recorded
+        # by docutils names the link target.  Also record a dependency on
+        # the unresolved path, so that retargeting a symbolic link counts
+        # as a change even if the new target is older than the document.
+        # The unresolved path is built from the argument as written,
+        # relative to the including document.
+        argument = Path(self.arguments[0])
+        if argument.parts[:1] in {('/',), ('\\',)}:
+            unresolved = Path(
+                os.path.normpath(self.env.srcdir.joinpath(*argument.parts[1:]))
+            )
+        else:
+            doc_dir = self.env.doc2path(
+                self.env.current_document.docname, base=False
+            ).parent
+            unresolved = Path(os.path.normpath(self.env.srcdir / doc_dir / argument))
+        if unresolved != Path(filename):
+            self.env.note_dependency(unresolved)
         self.arguments[0] = str(filename)
         self.env.note_included(filename)
         return super().run()

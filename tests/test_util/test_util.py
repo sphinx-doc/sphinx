@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from typing import TYPE_CHECKING
 
 import pytest
@@ -22,6 +23,7 @@ from sphinx.util.nodes import (
 )
 from sphinx.util.osutil import (
     SEP,
+    _last_modified_time,
     copyfile,
     ensuredir,
     make_filename,
@@ -31,6 +33,26 @@ from sphinx.util.osutil import (
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+
+def test_last_modified_time_symlink_retarget(tmp_path: Path) -> None:
+    target_a = tmp_path / 'a.txt'
+    target_b = tmp_path / 'b.txt'
+    target_a.write_text('a', encoding='utf-8')
+    target_b.write_text('b', encoding='utf-8')
+    link = tmp_path / 'link.txt'
+    try:
+        link.symlink_to(target_a)
+    except (NotImplementedError, OSError):
+        pytest.skip('symlinks not supported')
+    # Make both targets older than the link itself, as when a link is
+    # retargeted to a pre-existing file during an incremental build.
+    old = 1_000_000_000_000_000_000
+    os.utime(target_a, ns=(old, old))
+    os.utime(target_b, ns=(old, old))
+    link.unlink()
+    link.symlink_to(target_b)
+    assert _last_modified_time(link) > old // 1_000
 
 
 def test_ensuredir(tmp_path: Path) -> None:

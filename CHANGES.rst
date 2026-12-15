@@ -16,6 +16,9 @@ Features added
 Bugs fixed
 ----------
 
+* #14944: Rebuild documents when a symbolic link dependency is retargeted
+  to an older file.
+  Patch by Naman Kumar Chotia
 * #14797: Add missing hyphen to CVE and CWE role formats.
   Patch by Hugo van Kemenade
 * #14822: LaTeX: duplicate destination warnings for wrapped long
