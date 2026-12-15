@@ -856,3 +856,30 @@ def test_html_admonition_collapse(app: SphinxTestApp) -> None:
         r'.//details[@class="admonition hint"]',
         _create_check('This hint is collapsible, but initially closed.', False),
     )
+
+
+def test_html_rebuild_when_translations_js_is_added_or_removed(
+    make_app: Callable[..., SphinxTestApp],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # See: https://github.com/sphinx-doc/sphinx/issues/14958
+    # The default 'locale_dirs' is looked up from the working directory.
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / 'conf.py').touch()
+    (tmp_path / 'index.rst').write_text('Title\n=====\n', encoding='utf-8')
+    js_file = tmp_path / 'locales' / 'en' / 'LC_MESSAGES' / 'sphinx.js'
+
+    def build_and_read_index() -> str:
+        app = make_app('html', srcdir=tmp_path)
+        app.build()
+        return (app.outdir / 'index.html').read_text(encoding='utf-8')
+
+    assert 'translations.js' not in build_and_read_index()
+
+    js_file.parent.mkdir(parents=True)
+    js_file.write_text('Documentation.addTranslations({});\n', encoding='utf-8')
+    assert '_static/translations.js' in build_and_read_index()
+
+    js_file.unlink()
+    assert 'translations.js' not in build_and_read_index()
