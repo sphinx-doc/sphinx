@@ -321,9 +321,13 @@ easy to fetch and push translations.
       sphinx-document-test_1_0.builders - Uploading file
       sphinx-document-test_1_0.builders - Done
 
-#. Forward the translation on Transifex.
+#. Translate the source strings on Transifex.
 
-   .. TODO: write this section
+   In the `Transifex editor`_, select the target language and the resource
+   you want to translate.
+   For example, to translate :file:`builders.rst` into German, select
+   German and the ``builders`` resource.
+   Save your translations in the editor before pulling them into your project.
 
 #. Pull translated po files and make translated HTML.
 
@@ -414,6 +418,7 @@ percentage of nodes that have been translated on a per-document basis.
 .. _`Transifex CLI tool`: https://github.com/transifex/cli/
 .. _`sphinx-intl`: https://pypi.org/project/sphinx-intl/
 .. _Transifex: https://app.transifex.com/
+.. _`Transifex editor`: https://help.transifex.com/en/articles/6318216-translate-with-the-transifex-editor
 .. _Weblate's documentation: https://docs.weblate.org/en/latest/devel/sphinx.html
 .. _`Sphinx translation page`: https://explore.transifex.com/sphinx-doc/sphinx-doc/
 .. _`Transifex Client documentation`: https://developers.transifex.com/docs/using-the-client
