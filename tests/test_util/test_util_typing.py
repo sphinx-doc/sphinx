@@ -108,6 +108,11 @@ class Gt:
     gt: float
 
 
+@dataclasses.dataclass(frozen=True)
+class Tag:
+    tag: str
+
+
 def test_restify() -> None:
     assert restify(int) == ':py:class:`int`'
     assert restify(int, 'smart') == ':py:class:`int`'
@@ -296,6 +301,10 @@ def test_restify_Annotated() -> None:
     ann_rst = restify(Annotated[float, Gt(-10.0)], 'smart')
     assert ann_rst == (
         ':py:class:`~typing.Annotated`\\ [:py:class:`float`, :py:class:`~tests.test_util.test_util_typing.Gt`\\ (gt=\\ -10.0)]'
+    )
+    ann_rst = restify(Annotated[int, Tag('example')])
+    assert ann_rst == (
+        ":py:class:`~typing.Annotated`\\ [:py:class:`int`, :py:class:`tests.test_util.test_util_typing.Tag`\\ (tag=\\ 'example')]"
     )
 
 
@@ -754,6 +763,12 @@ def test_stringify_Annotated() -> None:
     ann_str = stringify_annotation(Annotated[float, Gt(-10.0)], 'smart')
     assert ann_str == (
         '~typing.Annotated[float, ~tests.test_util.test_util_typing.Gt(gt=-10.0)]'
+    )
+    ann_str = stringify_annotation(
+        Annotated[int, Tag('example')], 'fully-qualified-except-typing'
+    )
+    assert ann_str == (
+        "Annotated[int, tests.test_util.test_util_typing.Tag(tag='example')]"
     )
 
 
