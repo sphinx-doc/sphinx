@@ -16,6 +16,9 @@ Features added
 Bugs fixed
 ----------
 
+* #14964: Quote string-valued dataclass fields when rendering
+  ``Annotated`` metadata.
+  Patch by Emir Togolokov
 * #14797: Add missing hyphen to CVE and CWE role formats.
   Patch by Hugo van Kemenade
 * #14822: LaTeX: duplicate destination warnings for wrapped long
