@@ -1063,5 +1063,5 @@ def test_stringify_annotation_dataclass_metadata_string() -> None:
     annotation = Annotated[int, Metadata('example')]
     result = stringify_annotation(annotation)
     assert "tag='example'" in result
-    assert "hidden=" not in result
+    assert 'hidden=' not in result
     assert "tag='example'" in stringify_annotation(annotation, 'smart')
