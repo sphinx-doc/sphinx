@@ -1052,3 +1052,16 @@ def test_stringify_type_hints_paramspec():
     assert stringify_annotation(P.kwargs, 'fully-qualified') == 'typing.~P'
     assert stringify_annotation(P.kwargs, 'fully-qualified-except-typing') == '~P'
     assert stringify_annotation(P.kwargs, 'smart') == '~typing.~P'
+
+
+def test_stringify_annotation_dataclass_metadata_string() -> None:
+    @dataclasses.dataclass
+    class Metadata:
+        tag: str
+        hidden: str = dataclasses.field(default='hidden', repr=False)
+
+    annotation = Annotated[int, Metadata('example')]
+    result = stringify_annotation(annotation)
+    assert "tag='example'" in result
+    assert 'hidden=' not in result
+    assert "tag='example'" in stringify_annotation(annotation, 'smart')
