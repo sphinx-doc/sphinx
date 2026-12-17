@@ -54,7 +54,7 @@ are built:
    ``vertical-align`` style to get correctly aligned with surrounding text.
 
    This mechanism requires the `LaTeX preview package`_ (available as
-   ``preview-latex-style`` on Ubuntu xenial).  Therefore, the default for this
+   ``preview-latex-style`` on Ubuntu).  Therefore, the default for this
    option is ``False`` but it is strongly recommended to set it to ``True``.
 
    .. versionchanged:: 2.2
