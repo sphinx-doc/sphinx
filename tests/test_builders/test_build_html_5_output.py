@@ -364,7 +364,7 @@ def tail_check(check: str) -> Callable[[Iterable[Element]], Literal[True]]:
         # test global TOC created by toctree()
         (
             'objects.html',
-            ".//ul[@class='current']/li[@class='toctree-l1 current']/a[@href='#']",
+            ".//ul[contains(concat(' ', normalize-space(@class), ' '), ' current ')]/li[@class='toctree-l1 current']/a[@href='#']",
             'Testing object descriptions',
         ),
         (
