@@ -31,6 +31,9 @@ Bugs fixed
 * #3705: LaTeX: Place figure reference anchors above images in
   topics and sidebars.
   Patch by akoroderdeniteenfeld-sudo
+* #14964: Quote string-valued dataclass fields in ``Annotated`` metadata
+  instead of rendering them as bare names.
+  Patch by Soham Sahasrabudhe
 
 Testing
 -------
