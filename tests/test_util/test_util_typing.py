@@ -108,6 +108,11 @@ class Gt:
     gt: float
 
 
+@dataclasses.dataclass(frozen=True)
+class Tagged:
+    name: str
+
+
 def test_restify() -> None:
     assert restify(int) == ':py:class:`int`'
     assert restify(int, 'smart') == ':py:class:`int`'
@@ -754,6 +759,13 @@ def test_stringify_Annotated() -> None:
     ann_str = stringify_annotation(Annotated[float, Gt(-10.0)], 'smart')
     assert ann_str == (
         '~typing.Annotated[float, ~tests.test_util.test_util_typing.Gt(gt=-10.0)]'
+    )
+    # string field values are quoted, like plain string metadata
+    ann_str = stringify_annotation(
+        Annotated[int, Tagged('example')], 'fully-qualified-except-typing'
+    )
+    assert ann_str == (
+        "Annotated[int, tests.test_util.test_util_typing.Tagged(name='example')]"
     )
 
 
