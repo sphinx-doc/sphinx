@@ -584,7 +584,7 @@ def stringify_annotation(
                 elif dataclasses.is_dataclass(m):
                     # use stringify_annotation for the repr of field values rather than repr
                     d_fields = ', '.join([
-                        f'{f.name}={stringify_annotation(getattr(m, f.name), mode=mode, short_literals=short_literals)}'  # ruff: ignore[line-too-long]
+                        f'{f.name}={_stringify_dataclass_field(getattr(m, f.name), mode=mode, short_literals=short_literals)}'  # ruff: ignore[line-too-long]
                         for f in dataclasses.fields(m)
                         if f.repr
                     ])
@@ -619,6 +619,24 @@ def _format_literal_arg_stringify(arg: Any, /, *, mode: str) -> str:
         # module.MyEnum.member
         return f'{enum_cls.__module__}.{enum_cls.__qualname__}.{arg.name}'
     return repr(arg)
+
+
+def _stringify_dataclass_field(
+    value: Any,
+    /,
+    *,
+    mode: _StringifyMode,
+    short_literals: bool,
+) -> str:
+    """Stringify a dataclass field value used as ``Annotated`` metadata.
+
+    Field values are rendered with ``stringify_annotation`` so that types
+    keep their qualified name, but a plain string is quoted like ``repr()``
+    does, so that it is not mistaken for a name or a cross-reference target.
+    """
+    if isinstance(value, str):
+        return repr(value)
+    return stringify_annotation(value, mode=mode, short_literals=short_literals)
 
 
 # deprecated name -> (object to return, canonical path or empty string, removal version)
