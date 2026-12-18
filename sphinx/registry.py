@@ -428,11 +428,14 @@ class SphinxComponentRegistry:
         translator_class = self.get_translator_class(builder)
         translator = translator_class(*args)
 
-        # transplant handlers for custom nodes to translator instance
-        handlers = self.translation_handlers.get(builder.name, None)
-        if handlers is None:
-            # retry with builder.format
-            handlers = self.translation_handlers.get(builder.format, {})
+        # transplant handlers for custom nodes to translator instance.
+        # Handlers registered for the builder's format (e.g. 'html') apply
+        # to every builder of that format; handlers registered for the
+        # builder's name (e.g. 'epub') take precedence over them.
+        handlers = {
+            **self.translation_handlers.get(builder.format, {}),
+            **self.translation_handlers.get(builder.name, {}),
+        }
 
         for name, (visit, depart) in handlers.items():
             setattr(translator, 'visit_' + name, MethodType(visit, translator))

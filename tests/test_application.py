@@ -15,8 +15,10 @@ from docutils import nodes
 import sphinx.application
 from sphinx._cli.util.errors import strip_escape_sequences
 from sphinx.errors import ExtensionError
+from sphinx.registry import SphinxComponentRegistry
 from sphinx.testing.util import SphinxTestApp
 from sphinx.util import logging
+from sphinx.util.docutils import new_document
 
 if TYPE_CHECKING:
     import os
@@ -176,3 +178,36 @@ def test_build_specific(app: SphinxTestApp) -> None:
         method='specific',
         summary='3 source files given on command line',
     )
+
+
+def test_translation_handlers_fall_back_to_builder_format() -> None:
+    # https://github.com/sphinx-doc/sphinx/issues/9219
+    # Registering an 'epub' handler for one node must not hide the 'html'
+    # handlers of other nodes from the epub builder, whose format is 'html'.
+    class FormatNode(nodes.Element):
+        pass
+
+    class BuilderNode(nodes.Element):
+        pass
+
+    def visit_html(self: nodes.NodeVisitor, node: nodes.Element) -> None:
+        pass
+
+    def visit_epub(self: nodes.NodeVisitor, node: nodes.Element) -> None:
+        pass
+
+    builder = Mock()
+    builder.name = 'epub'
+    builder.format = 'html'
+    builder.default_translator_class = nodes.NodeVisitor
+
+    registry = SphinxComponentRegistry()
+    registry.add_translation_handlers(FormatNode, html=(visit_html, None))
+    registry.add_translation_handlers(
+        BuilderNode, html=(visit_html, None), epub=(visit_epub, None)
+    )
+    translator = registry.create_translator(builder, new_document(''))
+
+    assert vars(translator)['visit_FormatNode'].__func__ is visit_html
+    # a handler registered for the builder's name wins over its format
+    assert vars(translator)['visit_BuilderNode'].__func__ is visit_epub
