@@ -13,6 +13,8 @@ Deprecated
 Features added
 --------------
 
+* HTML: Speed up search indexing for documents with repeated words.
+
 Bugs fixed
 ----------
 

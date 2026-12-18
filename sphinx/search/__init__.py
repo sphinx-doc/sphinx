@@ -516,7 +516,9 @@ class IndexBuilder:
             elif _filter(word):
                 self._title_mapping.setdefault(word, set()).add(docname)
 
-        for word in word_store.words:
+        # Each term records a set of documents, not a count of occurrences.
+        # Keep first-seen order while avoiding repeat filtering and insertion.
+        for word in dict.fromkeys(word_store.words):
             # add stemmed and unstemmed as the stemmer must not remove words
             # from search index.
             stemmed_word = stem(word)
