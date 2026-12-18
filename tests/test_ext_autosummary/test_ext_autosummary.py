@@ -21,6 +21,7 @@ from sphinx.ext.autosummary import (
 )
 from sphinx.ext.autosummary.generate import (
     AutosummaryEntry,
+    find_autosummary_in_lines,
     generate_autosummary_content,
     generate_autosummary_docs,
 )
@@ -998,3 +999,40 @@ def test_autogen_remove_old(rootdir, tmp_path):
         assert set(tmp_path.iterdir()) == {
             tmp_path / 'sphinx.application.TemplateBridge.rst'
         }
+
+
+def test_find_autosummary_in_lines_skips_literal_blocks() -> None:
+    # https://github.com/sphinx-doc/sphinx/issues/7552
+    lines = """\
+Example::
+
+   .. autosummary::
+
+      in_literal_block
+
+Expanded form:
+
+::
+
+   .. autosummary::
+
+      in_expanded_literal_block
+
+.. code-block:: rst
+
+   .. autosummary::
+
+      in_code_block
+
+.. note::
+
+   .. autosummary::
+
+      in_note
+
+.. autosummary::
+
+   top_level
+""".splitlines()
+    entries = find_autosummary_in_lines(lines)
+    assert [entry.name for entry in entries] == ['in_note', 'top_level']

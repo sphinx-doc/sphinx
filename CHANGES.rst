@@ -31,6 +31,9 @@ Bugs fixed
 * #3705: LaTeX: Place figure reference anchors above images in
   topics and sidebars.
   Patch by akoroderdeniteenfeld-sudo
+* #7552: autosummary: Do not generate stub pages for ``autosummary``
+  directives shown inside literal blocks or ``code-block`` directives.
+  Patch by ab069.
 
 Testing
 -------
