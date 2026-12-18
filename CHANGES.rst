@@ -31,6 +31,11 @@ Bugs fixed
 * #3705: LaTeX: Place figure reference anchors above images in
   topics and sidebars.
   Patch by akoroderdeniteenfeld-sudo
+* #9219: Fix a crash in builders whose name differs from their format,
+  such as ``epub``, when an extension registers a node handler for
+  that builder by name: handlers registered for the format by other
+  extensions were ignored.
+  Patch by ab069.
 
 Testing
 -------
