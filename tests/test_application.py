@@ -14,12 +14,14 @@ from docutils import nodes
 
 import sphinx.application
 from sphinx._cli.util.errors import strip_escape_sequences
+from sphinx.domains import ObjType
 from sphinx.errors import ExtensionError
 from sphinx.testing.util import SphinxTestApp
 from sphinx.util import logging
 
 if TYPE_CHECKING:
     import os
+    from collections.abc import Callable
     from typing import Any
 
 
@@ -94,6 +96,49 @@ def test_extension_in_blacklist(app: SphinxTestApp) -> None:
     app.setup_extension('sphinxjp.themecore')
     msg = strip_escape_sequences(app.warning.getvalue())
     assert msg.startswith("WARNING: the extension 'sphinxjp.themecore' was")
+
+
+def test_add_object_type_to_domain(
+    tmp_path: Path, make_app: Callable[..., SphinxTestApp]
+) -> None:
+    (tmp_path / 'conf.py').write_text(
+        """\
+from sphinx.domains import ObjType
+from sphinx.domains.python import PyFunction, PyXRefRole
+
+def setup(app):
+    app.add_directive_to_domain('py', 'operation', PyFunction)
+    app.add_role_to_domain('py', 'op', PyXRefRole())
+    app.add_object_type_to_domain('py', 'operation', ObjType('operation', 'op'))
+""",
+        encoding='utf-8',
+    )
+    (tmp_path / 'index.rst').write_text(
+        '.. py:operation:: run()\n\nSee :py:op:`.run`.\n', encoding='utf-8'
+    )
+    app = make_app('html', srcdir=tmp_path)
+    app.build()
+    assert app.warning.getvalue() == ''
+    html = (app.outdir / 'index.html').read_text(encoding='utf-8')
+    assert 'class="reference internal" href="#run"' in html
+    domain = app.env.domains.python_domain
+    assert domain.objtypes_for_role('op') == ['operation']
+    assert domain.role_for_objtype('operation') == 'op'
+    assert ('run', 'run', 'operation', 'index', 'run', 1) in domain.get_objects()
+    assert 'operation' not in app.env.domains.standard_domain.object_types
+    assert 'operation' not in type(domain).object_types
+
+
+@pytest.mark.sphinx('dummy', testroot='_blank')
+def test_add_object_type_to_domain_errors(app: SphinxTestApp) -> None:
+    objtype = ObjType('operation', 'op')
+    with pytest.raises(ExtensionError, match='domain unknown not yet registered'):
+        app.add_object_type_to_domain('unknown', 'operation', objtype)
+    with pytest.raises(ExtensionError, match='already registered'):
+        app.add_object_type_to_domain('py', 'function', objtype)
+    app.add_object_type_to_domain('py', 'operation', objtype)
+    with pytest.raises(ExtensionError, match='already registered'):
+        app.add_object_type_to_domain('py', 'operation', objtype)
 
 
 @pytest.mark.sphinx('html', testroot='add_source_parser')

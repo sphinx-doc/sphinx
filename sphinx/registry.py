@@ -251,6 +251,20 @@ class SphinxComponentRegistry:
             )
         roles[name] = role
 
+    def add_object_type_to_domain(
+        self, domain: str, name: str, objtype: ObjType
+    ) -> None:
+        if domain not in self.domains:
+            raise ExtensionError(__('domain %s not yet registered') % domain)
+
+        object_types = self.domain_object_types.setdefault(domain, {})
+        if name in self.domains[domain].object_types or name in object_types:
+            raise ExtensionError(
+                __('The %r object type is already registered to domain %s')
+                % (name, domain)
+            )
+        object_types[name] = objtype
+
     def add_index_to_domain(
         self, domain: str, index: type[Index], override: bool = False
     ) -> None:
