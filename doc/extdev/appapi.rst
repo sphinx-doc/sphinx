@@ -57,6 +57,8 @@ package.
 
 .. automethod:: Sphinx.add_role_to_domain
 
+.. automethod:: Sphinx.add_object_type_to_domain
+
 .. automethod:: Sphinx.add_index_to_domain
 
 .. automethod:: Sphinx.add_object_type

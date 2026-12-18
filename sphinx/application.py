@@ -50,7 +50,7 @@ if TYPE_CHECKING:
     from sphinx import addnodes
     from sphinx.builders import Builder
     from sphinx.config import ENUM, _ConfigRebuild
-    from sphinx.domains import Domain, Index
+    from sphinx.domains import Domain, Index, ObjType
     from sphinx.environment.collectors import EnvironmentCollector
     from sphinx.ext.autodoc._event_listeners import (
         _AutodocBeforeProcessSignatureListener,
@@ -1231,6 +1231,24 @@ class Sphinx:
            Add *override* keyword.
         """
         self.registry.add_role_to_domain(domain, name, role, override=override)
+
+    def add_object_type_to_domain(
+        self, domain: str, name: str, objtype: ObjType
+    ) -> None:
+        """Register a new object type in an existing domain.
+
+        *name* is the object type's identifier within *domain*.
+        The :class:`~sphinx.domains.ObjType` instance *objtype* specifies
+        the display name and the roles that can refer to objects of this type.
+
+        Unlike :meth:`add_object_type`, this does not create a directive
+        or a role. Use :meth:`add_directive_to_domain` and
+        :meth:`add_role_to_domain` to register them separately.
+        The domain remains responsible for recording and resolving objects.
+
+        .. versionadded:: 9.3
+        """
+        self.registry.add_object_type_to_domain(domain, name, objtype)
 
     def add_index_to_domain(
         self, domain: str, index: type[Index], _override: bool = False

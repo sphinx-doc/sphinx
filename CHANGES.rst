@@ -13,6 +13,10 @@ Deprecated
 Features added
 --------------
 
+* #3898: Allow extensions to register object types in existing domains
+  with ``Sphinx.add_object_type_to_domain()``.
+  Patch by Honorllq.
+
 Bugs fixed
 ----------
 
