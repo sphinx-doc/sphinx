@@ -66,6 +66,28 @@ def test_numbered_toctree(app: SphinxTestApp) -> None:
     app.build(force_all=True)
 
 
+@pytest.mark.sphinx(
+    'html',
+    testroot='toctree',
+    srcdir='numbered-toctree',
+)
+def test_numbered_toctree_has_numbered_class(
+    app: SphinxTestApp, cached_etree_parse: Callable[[Path], ElementTree]
+) -> None:
+    app.build(force_all=True)
+    etree = cached_etree_parse(app.outdir / 'index.html')
+    xpath = ".//div[@class='toctree-wrapper compound']/ul"
+
+    def has_numbered_class(nodes: Sequence[Element]) -> None:
+        assert any('numbered' in node.get('class', '').split() for node in nodes)
+
+    def has_unnumbered_toctree(nodes: Sequence[Element]) -> None:
+        assert any('numbered' not in node.get('class', '').split() for node in nodes)
+
+    check_xpath(etree, 'index.html', xpath, has_numbered_class)
+    check_xpath(etree, 'index.html', xpath, has_unnumbered_toctree)
+
+
 @pytest.mark.parametrize(
     'expect',
     [
