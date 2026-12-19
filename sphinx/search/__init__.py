@@ -468,10 +468,13 @@ class IndexBuilder:
 
     def prune(self, docnames: Iterable[str]) -> None:
         """Remove data for all docnames not in the list."""
+        # set.intersection_update() only iterates the smaller operand when
+        # given a set; any other iterable is walked on every call.
+        keep = frozenset(docnames)
         new_titles = {}
         new_alltitles = {}
         new_filenames = {}
-        for docname in docnames:
+        for docname in keep:
             if docname in self._titles:
                 new_titles[docname] = self._titles[docname]
                 new_alltitles[docname] = self._all_titles[docname]
@@ -480,9 +483,9 @@ class IndexBuilder:
         self._filenames = new_filenames
         self._all_titles = new_alltitles
         for wordnames in self._mapping.values():
-            wordnames.intersection_update(docnames)
+            wordnames.intersection_update(keep)
         for wordnames in self._title_mapping.values():
-            wordnames.intersection_update(docnames)
+            wordnames.intersection_update(keep)
 
     def feed(
         self,
