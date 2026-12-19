@@ -235,13 +235,20 @@ class Autosummary(SphinxDirective):
                         msg = __(
                             'autosummary references excluded document %r. Ignored.'
                         )
+                        logger.warning(
+                            msg,
+                            real_name,
+                            location=self.get_location(),
+                            type='autosummary',
+                            subtype='excluded',
+                        )
                     else:
                         msg = __(
                             'autosummary: stub file not found %r. '
                             'Check your autosummary_generate setting.'
                         )
 
-                    logger.warning(msg, real_name, location=self.get_location())
+                        logger.warning(msg, real_name, location=self.get_location())
                     continue
 
                 docnames.append(docname)

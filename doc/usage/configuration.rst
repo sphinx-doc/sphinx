@@ -1421,6 +1421,7 @@ Options for warning control
    * ``autodoc.mocked_object``
    * ``autosectionlabel.<document name>``
    * ``autosummary``
+   * ``autosummary.excluded``
    * ``autosummary.import_cycle``
    * ``duration``
    * ``intersphinx.external``
@@ -1490,6 +1491,9 @@ Options for warning control
 
    .. versionadded:: 9.0
       ``duration``.
+
+   .. versionadded:: 9.3
+      ``autosummary.excluded`` for documents excluded by :confval:`exclude_patterns`.
 
 
 Builder options

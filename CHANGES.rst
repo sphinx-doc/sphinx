@@ -13,6 +13,10 @@ Deprecated
 Features added
 --------------
 
+* #10423: Allow suppressing warnings about excluded autosummary documents
+  with ``autosummary.excluded``.
+  Patch by Honorllq.
+
 Bugs fixed
 ----------
 
