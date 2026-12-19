@@ -31,6 +31,9 @@ Bugs fixed
 * #3705: LaTeX: Place figure reference anchors above images in
   topics and sidebars.
   Patch by akoroderdeniteenfeld-sudo
+* #11120: Improve the performance of pruning the search index
+  at the end of HTML builds for projects with many documents.
+  Patch by qdrs
 
 Testing
 -------
