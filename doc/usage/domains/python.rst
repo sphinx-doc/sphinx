@@ -748,6 +748,36 @@ if separated by either the vertical bar (``|``) or the word "or"::
    :vartype a_var: str | int
    :rtype: float | str
 
+.. _python-variadic-parameters:
+
+Variadic parameters
+^^^^^^^^^^^^^^^^^^^
+
+For a function that accepts extra positional or keyword arguments,
+put the asterisks in the signature and use the parameter names in the fields::
+
+   .. py:function:: forward(*args, **kwargs)
+
+      :param args: Positional arguments passed to the callback.
+      :param kwargs: Keyword arguments passed to the callback.
+
+To display the asterisks in the parameter list as well, escape each one
+so that reStructuredText does not interpret it as emphasis.
+In a Python docstring, use a raw string to preserve the backslashes:
+
+.. code-block:: python
+
+   def forward(*args, **kwargs):
+       r"""Call the registered callback.
+
+       :param \*args: Positional arguments passed to the callback.
+       :param \*\*kwargs: Keyword arguments passed to the callback.
+       """
+
+In Google-style and NumPy-style docstrings, :mod:`sphinx.ext.napoleon`
+escapes leading asterisks in parameter names for you.
+Write ``*args`` and ``**kwargs`` directly in the corresponding parameter section.
+
 .. _python-xref-roles:
 
 Cross-referencing Python objects
