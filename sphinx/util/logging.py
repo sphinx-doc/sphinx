@@ -451,6 +451,28 @@ class WarningSuppressor(logging.Filter):
             return True
 
 
+class WarningAsErrorFilter(logging.Filter):
+    """Track warnings selected by ``warnings_as_errors``."""
+
+    def __init__(self, app: Sphinx) -> None:
+        self._app = app
+        super().__init__()
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        type = getattr(record, 'type', '')
+        subtype = getattr(record, 'subtype', '')
+
+        try:
+            warnings_as_errors = self._app.config.warnings_as_errors
+        except AttributeError:
+            # config is not initialized yet (ex. in conf.py)
+            warnings_as_errors = ()
+
+        if is_suppressed_warning(type, subtype, warnings_as_errors):
+            self._app._warnings_as_errors += 1
+        return True
+
+
 class MessagePrefixFilter(logging.Filter):
     """Prepend prefix to all log records."""
 
@@ -633,6 +655,7 @@ def setup(
     if app._exception_on_warning:
         warning_handler.addFilter(_RaiseOnWarningFilter())
     warning_handler.addFilter(WarningSuppressor(app))
+    warning_handler.addFilter(WarningAsErrorFilter(app))
     warning_handler.addFilter(WarningLogRecordTranslator(app))
     warning_handler.addFilter(OnceFilter())
     warning_handler.setLevel(logging.WARNING)

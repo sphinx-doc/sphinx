@@ -156,6 +156,7 @@ class Sphinx:
 
     warningiserror: Final = False
     _warncount: int
+    _warnings_as_errors: int
 
     srcdir = _StrPathProperty()
     confdir = _StrPathProperty()
@@ -242,6 +243,7 @@ class Sphinx:
         else:
             self._warning = warning
         self._warncount = 0
+        self._warnings_as_errors = 0
         self.keep_going = bool(warningiserror)  # Unused
         self._fail_on_warnings = bool(warningiserror)
         self.pdb = pdb
@@ -450,13 +452,15 @@ class Sphinx:
             self.events.emit('build-finished', err)
             raise
 
+        warnings_as_errors = self._fail_on_warnings or self._warnings_as_errors > 0
+
         if self._warncount == 0:
             if self.statuscode != 0:
                 logger.info(bold(__('build finished with problems.')))
             else:
                 logger.info(bold(__('build succeeded.')))
         elif self._warncount == 1:
-            if self._fail_on_warnings:
+            if warnings_as_errors:
                 self.statuscode = 1
                 msg = __(
                     'build finished with problems, 1 warning '
@@ -468,7 +472,7 @@ class Sphinx:
                 msg = __('build succeeded, 1 warning.')
             logger.info(bold(msg))
         else:
-            if self._fail_on_warnings:
+            if warnings_as_errors:
                 self.statuscode = 1
                 msg = __(
                     'build finished with problems, %s warnings '

@@ -1401,6 +1401,7 @@ Options for warning control
    * ``ref.option``
    * ``ref.python``
    * ``ref.ref``
+
    * ``ref.term``
    * ``source_code_parser.c``
    * ``source_code_parser.cpp``
@@ -1490,6 +1491,20 @@ Options for warning control
 
    .. versionadded:: 9.0
       ``duration``.
+
+.. confval:: warnings_as_errors
+   :type: :code-py:`Sequence[str]`
+   :default: :code-py:`()`
+
+   A list of warning codes that should cause the build to fail. The warning
+   codes use the same format as :confval:`suppress_warnings`, so a warning type
+   such as ``docutils`` matches all warnings in that group, while
+   ``ref.numref`` matches only that subtype.
+
+   Warnings selected by this option are still displayed. To make every warning
+   fail the build, use the :option:`-W` command-line option instead.
+
+   .. versionadded:: 9.3
 
 
 Builder options

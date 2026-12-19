@@ -260,6 +260,7 @@ class Config:
         'template_bridge': _Opt(None, 'html', frozenset((str,))),
         'keep_warnings': _Opt(False, 'env', frozenset((bool,))),
         'suppress_warnings': _Opt([], 'env', frozenset((list, tuple))),
+        'warnings_as_errors': _Opt([], 'env', frozenset((list, tuple))),
         'show_warning_types': _Opt(True, 'env', frozenset((bool,))),
         'modindex_common_prefix': _Opt([], 'html', frozenset((list, tuple))),
         'rst_epilog': _Opt(None, 'env', frozenset((str,))),

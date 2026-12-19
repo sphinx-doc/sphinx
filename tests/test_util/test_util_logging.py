@@ -185,6 +185,27 @@ def test_suppress_warnings(app: SphinxTestApp) -> None:
 
 
 @pytest.mark.sphinx('html', testroot='root')
+def test_warnings_as_errors(app: SphinxTestApp) -> None:
+    logging.setup(app, app.status, app.warning)
+    logger = logging.getLogger(__name__)
+
+    app._warnings_as_errors = 0  # force reset
+    app.config.warnings_as_errors = []
+    logger.warning('message0', type='test')
+    assert app._warnings_as_errors == 0
+
+    app.config.warnings_as_errors = ['test']
+    logger.warning('message1', type='test', subtype='logging')
+    logger.warning('message2', type='test', subtype='crash')
+    logger.warning('message3', type='actual', subtype='logging')
+    assert app._warnings_as_errors == 2
+
+    app.config.warnings_as_errors = ['actual.logging']
+    logger.warning('message4', type='actual', subtype='logging')
+    assert app._warnings_as_errors == 3
+
+
+@pytest.mark.sphinx('html', testroot='root')
 def test_info_location(app: SphinxTestApp) -> None:
     logging.setup(app, app.status, app.warning)
     logger = logging.getLogger(__name__)
