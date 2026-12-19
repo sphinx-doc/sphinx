@@ -799,6 +799,10 @@ def find_autosummary_in_lines(
     recursive_arg_re = re.compile(r'^\s+:recursive:\s*$')
     toctree_arg_re = re.compile(r'^\s+:toctree:\s*(.*?)\s*$')
     template_arg_re = re.compile(r'^\s+:template:\s*(.*?)\s*$')
+    directive_re = re.compile(r'^\s*\.\.\s')
+    code_directive_re = re.compile(
+        r'^\s*\.\.\s+(?:code-block|code|sourcecode|parsed-literal)::'
+    )
 
     documented: list[AutosummaryEntry] = []
 
@@ -808,8 +812,17 @@ def find_autosummary_in_lines(
     current_module = module
     in_autosummary = False
     base_indent = ''
+    # indentation of the line that opened a literal block, if inside one
+    literal_indent: int | None = None
 
     for line in lines:
+        if literal_indent is not None:
+            # skip the content of literal blocks and code directives,
+            # which is shown as text rather than processed (see #7552)
+            if not line.strip() or _indentation(line) > literal_indent:
+                continue
+            literal_indent = None
+
         if in_autosummary:
             m = recursive_arg_re.match(line)
             if m:
@@ -867,7 +880,16 @@ def find_autosummary_in_lines(
             current_module = m.group(2)
             continue
 
+        if code_directive_re.match(line) or (
+            line.rstrip().endswith('::') and not directive_re.match(line)
+        ):
+            literal_indent = _indentation(line)
+
     return documented
+
+
+def _indentation(line: str) -> int:
+    return len(line) - len(line.lstrip())
 
 
 def get_parser() -> argparse.ArgumentParser:
