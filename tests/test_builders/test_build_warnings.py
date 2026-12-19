@@ -84,6 +84,17 @@ def test_html_warnings(app: SphinxTestApp) -> None:
     'html',
     testroot='warnings',
     freshenv=True,
+    confoverrides={'warnings_as_errors': ['docutils']},
+)
+def test_html_warnings_as_errors(app: SphinxTestApp) -> None:
+    app.build(force_all=True)
+    assert app.statuscode == 1
+
+
+@pytest.mark.sphinx(
+    'html',
+    testroot='warnings',
+    freshenv=True,
     exception_on_warning=True,
 )
 def test_html_warnings_exception_on_warning(app: SphinxTestApp) -> None:

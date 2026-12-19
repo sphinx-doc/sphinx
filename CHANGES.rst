@@ -13,6 +13,10 @@ Deprecated
 Features added
 --------------
 
+* #7949: Add :confval:`warnings_as_errors` to selectively treat warning types
+  as build errors.
+  Patch by Freedy-FA
+
 Bugs fixed
 ----------
 
