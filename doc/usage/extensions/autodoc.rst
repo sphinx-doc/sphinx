@@ -433,9 +433,20 @@ Automatically document modules
       Set the ``imported-members`` option if you want to prevent this behavior
       and document all available members.
 
-      Note that attributes from imported modules will not be documented,
-      because attribute documentation is discovered by
-      parsing the source file of the current module.
+      ``autodoc`` looks for attribute documentation in the source of the
+      current module.
+      If ``noodles`` re-exports ``FLOUR_TYPE`` from ``noodles.ingredients``,
+      ``autodoc`` cannot find the original doc comment even with
+      ``imported-members`` and ``FLOUR_TYPE`` listed in ``__all__``.
+      To document ``noodles.FLOUR_TYPE``, add a :ref:`doc comment <doc-comment>`
+      to an assignment in :file:`noodles/__init__.py`.
+
+      .. code-block:: python
+
+         from . import ingredients
+
+         #: The default flour used to make noodles.
+         FLOUR_TYPE = ingredients.FLOUR_TYPE
 
       .. versionadded:: 1.2
 
