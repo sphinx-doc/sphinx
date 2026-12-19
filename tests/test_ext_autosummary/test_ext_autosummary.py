@@ -977,6 +977,31 @@ def test_invalid_autosummary_generate(app):
     ) in app.warning.getvalue()
 
 
+@pytest.mark.sphinx(
+    'dummy',
+    testroot='basic',
+    confoverrides={
+        'extensions': ['sphinx.ext.autosummary'],
+        'autosummary_generate': False,
+        'exclude_patterns': ['math.ceil.rst'],
+    },
+)
+@pytest.mark.parametrize('suppress', [False, True])
+def test_autosummary_excluded_warning(app, suppress):
+    (app.srcdir / 'index.rst').write_text(
+        '.. autosummary::\n   :toctree:\n\n   math.ceil\n   math.floor\n',
+        encoding='utf-8',
+    )
+    if suppress:
+        app.config.suppress_warnings = ['autosummary.excluded']
+    app.build()
+
+    warnings = app.warning.getvalue()
+    assert ('[autosummary.excluded]' in warnings) == (not suppress)
+    assert ("references excluded document 'math.ceil'" in warnings) == (not suppress)
+    assert "stub file not found 'math.floor'" in warnings
+
+
 def test_autogen(rootdir, tmp_path):
     with chdir(rootdir / 'test-templating'):
         args = ['-o', str(tmp_path), '-t', '.', 'autosummary_templating.txt']
