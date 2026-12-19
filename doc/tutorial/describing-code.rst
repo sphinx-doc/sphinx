@@ -60,6 +60,11 @@ Notice several things:
   as well as an :ref:`info field list <info-field-lists>` containing the function
   parameter, its expected type, the return value, and the return type.
 
+For a function like ``forward(*args, **kwargs)``, use ``:param args:`` and
+``:param kwargs:`` to describe the extra arguments.
+See :ref:`python-variadic-parameters` to include the asterisks in the rendered
+parameter list.
+
 .. note::
 
    The ``py:`` prefix specifies the :term:`domain`. You may configure the
