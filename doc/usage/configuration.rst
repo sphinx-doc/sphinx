@@ -1913,6 +1913,12 @@ and also make use of these options.
    .. versionchanged:: 7.4
       Permit and prefer a set type.
 
+   .. versionchanged:: 9.3
+      Sphinx generates pages for enabled domain indices even when they are
+      empty. Empty indices stay out of the navigation bar.
+      If a source document or a file from :confval:`html_extra_path` uses
+      the same output path as an empty index, Sphinx preserves that file.
+
 .. confval:: html_use_index
    :type: :code-py:`bool`
    :default: :code-py:`True`

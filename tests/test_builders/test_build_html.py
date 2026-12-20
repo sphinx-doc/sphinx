@@ -285,6 +285,306 @@ def test_html_entity(app: SphinxTestApp) -> None:
         assert entity not in valid_entities
 
 
+@pytest.mark.sphinx('html', testroot='refonly_bullet_list')
+def test_html_empty_domain_index(app: SphinxTestApp) -> None:
+    app.build()
+
+    html = (app.outdir / 'index.html').read_text(encoding='utf8')
+    assert 'href="py-modindex.html"' in html
+    index = (app.outdir / 'py-modindex.html').read_text(encoding='utf8')
+    assert '<h1>Python Module Index</h1>' in index
+    assert 'This index is empty.' in index
+    assert 'py-modindex' in app.status.getvalue()
+    assert not app.warning.getvalue()
+
+
+@pytest.mark.parametrize('indices', [False, {'other-index'}])
+def test_html_disabled_domain_index(
+    make_app: Callable[..., SphinxTestApp], tmp_path: Path, indices: bool | set[str]
+) -> None:
+    (tmp_path / 'conf.py').touch()
+    (tmp_path / 'index.rst').write_text('See :ref:`py-modindex`.', encoding='utf8')
+    app = make_app(
+        'html', srcdir=tmp_path, confoverrides={'html_domain_indices': indices}
+    )
+    app.build()
+
+    assert not (app.outdir / 'py-modindex.html').exists()
+    assert not app.warning.getvalue()
+
+
+def test_html_custom_empty_domain_index(
+    make_app: Callable[..., SphinxTestApp], tmp_path: Path
+) -> None:
+    (tmp_path / 'conf.py').write_text(
+        """\
+from sphinx.domains import Index
+
+class IngredientIndex(Index):
+    name = 'ingredient'
+    localname = 'Ingredient Index'
+    shortname = 'Ingredients'
+
+    def generate(self, docnames=None):
+        return [], True
+
+def setup(app):
+    app.add_index_to_domain('std', IngredientIndex)
+""",
+        encoding='utf8',
+    )
+    (tmp_path / 'index.rst').write_text(
+        '.. py:module:: cookbook\n\n'
+        'See :ref:`std-ingredient` and :ref:`Ingredients <std-ingredient>`.',
+        encoding='utf8',
+    )
+    app = make_app('html', srcdir=tmp_path)
+    app.build()
+
+    html = (app.outdir / 'index.html').read_text(encoding='utf8')
+    assert 'href="std-ingredient.html"' in html
+    assert 'title="Ingredient Index"' not in html
+    assert 'href="py-modindex.html"' in html
+    index = (app.outdir / 'std-ingredient.html').read_text(encoding='utf8')
+    assert '<h1>Ingredient Index</h1>' in index
+    assert not app.warning.getvalue()
+    modules = (app.outdir / 'py-modindex.html').read_text(encoding='utf8')
+    assert 'href="index.html#module-cookbook"' in modules
+
+
+@pytest.mark.parametrize('indices', [True, ['py-modindex']])
+def test_html_unreferenced_empty_domain_index(
+    make_app: Callable[..., SphinxTestApp], tmp_path: Path, indices: bool | list[str]
+) -> None:
+    (tmp_path / 'conf.py').touch()
+    (tmp_path / 'index.rst').write_text(
+        '.. only:: latex\n\n   See :ref:`py-modindex`.\n', encoding='utf8'
+    )
+    app = make_app(
+        'html',
+        srcdir=tmp_path,
+        confoverrides={'html_domain_indices': indices},
+        warningiserror=True,
+    )
+    app.build()
+
+    assert 'py-modindex.html' not in (app.outdir / 'index.html').read_text(
+        encoding='utf8'
+    )
+    assert (app.outdir / 'py-modindex.html').is_file()
+    assert (app.outdir / 'genindex.html').is_file()
+    assert not app.warning.getvalue()
+
+
+@pytest.mark.parametrize(
+    ('builder', 'docname'),
+    [
+        ('html', 'py-modindex'),
+        ('html', 'Py-ModIndex'),
+        ('dirhtml', 'py-modindex/index'),
+    ],
+)
+def test_html_empty_domain_index_preserves_source_page(
+    make_app: Callable[..., SphinxTestApp],
+    tmp_path: Path,
+    builder: str,
+    docname: str,
+) -> None:
+    (tmp_path / 'conf.py').touch()
+    link = 'See :ref:`py-modindex`.' if builder == 'dirhtml' else ''
+    (tmp_path / 'index.rst').write_text(
+        f'.. toctree::\n\n   {docname}\n\n{link}\n',
+        encoding='utf8',
+    )
+    source = tmp_path / f'{docname}.rst'
+    source.parent.mkdir(exist_ok=True)
+    source.write_text('My modules\n==========\n\nAuthored content.\n', encoding='utf8')
+    app = make_app(builder, srcdir=tmp_path)
+    app.build()
+
+    page = app.outdir / f'{docname}.html'
+    assert 'Authored content.' in page.read_text(encoding='utf8')
+    if docname == 'Py-ModIndex' and not (tmp_path / 'py-modindex.rst').exists():
+        assert (app.outdir / 'py-modindex.html').is_file()
+    assert not app.warning.getvalue()
+
+
+@pytest.mark.parametrize(
+    ('builder', 'extra', 'filename'),
+    [
+        ('html', 'extra/py-modindex.html', 'py-modindex.html'),
+        ('html', 'extra', 'py-modindex.html'),
+        ('dirhtml', 'extra', 'py-modindex/index.html'),
+    ],
+)
+def test_html_empty_domain_index_extra_path(
+    make_app: Callable[..., SphinxTestApp],
+    tmp_path: Path,
+    builder: str,
+    extra: str,
+    filename: str,
+) -> None:
+    (tmp_path / 'conf.py').touch()
+    (tmp_path / 'index.rst').write_text('See :ref:`py-modindex`.', encoding='utf8')
+    source = tmp_path / 'extra' / filename
+    source.parent.mkdir(parents=True)
+    source.write_text('Hand-written module index', encoding='utf8')
+    app = make_app(builder, srcdir=tmp_path, confoverrides={'html_extra_path': [extra]})
+    app.build()
+
+    assert (app.outdir / filename).read_bytes() == source.read_bytes()
+    assert not app.warning.getvalue()
+
+
+def test_html_empty_domain_index_unicode(
+    make_app: Callable[..., SphinxTestApp],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # The index name is decomposed, while Sphinx normalizes docnames to NFC.
+    monkeypatch.setattr('sphinx.domains.python.PythonModuleIndex.name', 'cafe\u0301')
+    (tmp_path / 'conf.py').touch()
+    (tmp_path / 'index.rst').write_text('.. toctree::\n\n   py-café\n', encoding='utf8')
+    (tmp_path / 'py-café.rst').write_text(
+        'Café\n====\n\nAuthored content.', encoding='utf8'
+    )
+    app = make_app('html', srcdir=tmp_path)
+    app.build()
+
+    page = app.outdir / 'py-café.html'
+    index = app.outdir / 'py-cafe\u0301.html'
+    assert 'Authored content.' in page.read_text(encoding='utf8')
+    if not index.samefile(page):
+        assert 'This index is empty.' in index.read_text(encoding='utf8')
+    assert not app.warning.getvalue()
+
+
+@pytest.mark.parametrize('parallel', [1, 2])
+def test_html_domain_index_extension_link(
+    make_app: Callable[..., SphinxTestApp], tmp_path: Path, parallel: int
+) -> None:
+    (tmp_path / 'conf.py').touch()
+    (tmp_path / 'index.rst').write_text('.. toctree::\n\n   page\n', encoding='utf8')
+    (tmp_path / 'page.rst').write_text('Page\n====\n', encoding='utf8')
+    app = make_app('html', srcdir=tmp_path, parallel=parallel, warningiserror=True)
+
+    def add_link(
+        app: SphinxTestApp,
+        name: str,
+        template: str,
+        ctx: dict[str, Any],
+        doctree: nodes.document | None,
+    ) -> None:
+        if name == 'page':
+            uri = app.builder.get_relative_uri(name, 'py-modindex')
+            ctx['body'] += f'<a href="{uri}">Modules</a>'
+
+    app.connect('html-page-context', add_link)
+    app.build()
+
+    html = (app.outdir / 'page.html').read_text(encoding='utf8')
+    assert 'href="py-modindex.html">Modules</a>' in html
+    assert (app.outdir / 'py-modindex.html').is_file()
+    assert not app.warning.getvalue()
+
+
+def test_html_domain_index_template_link(
+    make_app: Callable[..., SphinxTestApp], tmp_path: Path
+) -> None:
+    (tmp_path / 'conf.py').write_text(
+        "templates_path = ['_templates']", encoding='utf8'
+    )
+    (tmp_path / '_templates').mkdir()
+    (tmp_path / '_templates/page.html').write_text(
+        """<a href="{{ pathto('py-modindex') }}">Modules</a>""", encoding='utf8'
+    )
+    (tmp_path / 'index.rst').touch()
+    app = make_app('html', srcdir=tmp_path)
+    app.build()
+
+    assert 'href="py-modindex.html"' in (app.outdir / 'index.html').read_text(
+        encoding='utf8'
+    )
+    assert (app.outdir / 'py-modindex.html').is_file()
+    assert isinstance(app.builder, StandaloneHTMLBuilder)
+    app.builder.get_relative_uri('index', 'py-modindex')
+    assert not app.builder.domain_indices
+    assert not app.warning.getvalue()
+
+
+def test_html_domain_index_incremental(
+    make_app: Callable[..., SphinxTestApp], tmp_path: Path
+) -> None:
+    (tmp_path / 'conf.py').write_text("html_theme = 'basic'", encoding='utf8')
+    (tmp_path / 'index.rst').write_text(
+        '.. toctree::\n\n   guide\n   modules\n', encoding='utf8'
+    )
+    guide = tmp_path / 'guide.rst'
+    guide.write_text('Guide\n=====\n\nSee :ref:`py-modindex`.\n', encoding='utf8')
+    modules = tmp_path / 'modules.rst'
+    for step, populated in enumerate((True, False, True, False)):
+        directive = '.. py:module:: cookbook' if populated else ''
+        modules.write_text(f'Modules\n=======\n\n{directive}\n', encoding='utf8')
+        app = make_app('html', srcdir=tmp_path, warningiserror=True)
+        app.build()
+        assert not app.warning.getvalue()
+        index = app.outdir / 'py-modindex.html'
+        content = index.read_text(encoding='utf8')
+        assert ('module-cookbook' in content) == populated
+        assert ('This index is empty.' in content) != populated
+        html = (app.outdir / 'guide.html').read_text(encoding='utf8')
+        assert ('title="Python Module Index"' in html) == populated
+        if step == 0:
+            # The first update starts from an older four-line .buildinfo.
+            info = app.outdir / '.buildinfo'
+            old_info = info.read_text(encoding='utf8').partition('index-links:')[0]
+            info.write_text(old_info, encoding='utf8')
+        app.cleanup()
+
+    app = make_app('html', srcdir=tmp_path, warningiserror=True)
+    index.unlink()
+    app.build()
+    assert 'This index is empty.' in index.read_text(encoding='utf8')
+    guide.write_text('Guide\n=====\n', encoding='utf8')
+    index.unlink()
+    app.build()
+    assert 'This index is empty.' in index.read_text(encoding='utf8')
+    assert not app.warning.getvalue()
+
+
+@pytest.mark.parametrize('reuse_app', [False, True])
+def test_html_domain_index_specific_build(
+    make_app: Callable[..., SphinxTestApp], tmp_path: Path, reuse_app: bool
+) -> None:
+    (tmp_path / 'conf.py').touch()
+    (tmp_path / 'index.rst').write_text(
+        '.. toctree::\n\n   guide\n   modules\n', encoding='utf8'
+    )
+    (tmp_path / 'guide.rst').write_text('Guide\n=====\n', encoding='utf8')
+    modules = tmp_path / 'modules.rst'
+    modules.write_text('Modules\n=======\n\n.. py:module:: cookbook\n', encoding='utf8')
+    app = make_app('html', srcdir=tmp_path)
+    app.build()
+    guide = app.outdir / 'guide.html'
+    assert 'py-modindex.html' in guide.read_text(encoding='utf8')
+
+    modules.write_text('Modules\n=======\n', encoding='utf8')
+    if not reuse_app:
+        app.cleanup()
+        app = make_app('html', srcdir=tmp_path)
+    app.build(filenames=[modules])
+    assert 'py-modindex.html' in guide.read_text(encoding='utf8')
+    assert not app.warning.getvalue()
+
+    # The next ordinary build must refresh navigation on the untouched guide.
+    if not reuse_app:
+        app.cleanup()
+        app = make_app('html', srcdir=tmp_path)
+    app.build()
+    assert 'py-modindex.html' not in guide.read_text(encoding='utf8')
+    assert not app.warning.getvalue()
+
+
 @pytest.mark.sphinx('html', testroot='basic')
 def test_html_inventory(app: SphinxTestApp) -> None:
     app.build(force_all=True)

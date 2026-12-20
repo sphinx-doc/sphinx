@@ -42,6 +42,8 @@ class BuildInfo:
         build_info = BuildInfo()
         build_info.config_hash = lines[2].removeprefix('config: ').strip()
         build_info.tags_hash = lines[3].removeprefix('tags: ').strip()
+        if len(lines) > 4 and lines[4].startswith('index-links: '):
+            build_info.index_links = lines[4].removeprefix('index-links: ')
         return build_info
 
     def __init__(
@@ -52,6 +54,8 @@ class BuildInfo:
     ) -> None:
         self.config_hash = ''
         self.tags_hash = ''
+        # Only known after reading the documents, unlike config and tags.
+        self.index_links: str | None = None
 
         if config:
             values = {c.name: c.value for c in config.filter(config_categories)}
@@ -76,4 +80,6 @@ class BuildInfo:
             f'config: {self.config_hash}\n'
             f'tags: {self.tags_hash}\n'
         )
+        if self.index_links is not None:
+            build_info += f'index-links: {self.index_links}\n'
         filename.write_text(build_info, encoding='utf-8')

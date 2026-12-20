@@ -31,6 +31,9 @@ Bugs fixed
 * #3705: LaTeX: Place figure reference anchors above images in
   topics and sidebars.
   Patch by akoroderdeniteenfeld-sudo
+* #11134: HTML: Generate pages for empty domain indices unless a source
+  document or extra file already uses the output path.
+  Patch by orivstelq
 
 Testing
 -------
