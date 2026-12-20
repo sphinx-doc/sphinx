@@ -111,21 +111,17 @@ class InventoryFile:
 
         decompressed_content = zlib.decompress(compressed)
         for line in decompressed_content.decode().splitlines():
-            # be careful to handle names with embedded spaces correctly
-            m = re.match(
-                r'(.+?)\s+(\S+)\s+(-?\d+)\s+?(\S*)\s+(.*)',
-                line.rstrip(),
-                flags=re.VERBOSE,
+            # be careful to handle names with embedded spaces, colons, or
+            # trailing numerals without regex backtracking (#8175, #9292)
+            stripped = line.rstrip()
+            m = re.search(
+                r'\s+([^\s:]+:[^\s:]+)\s+(-?\d+)\s+?(\S*)\s+(.*)',
+                stripped,
             )
-            if not m:
+            if not m or m.start() == 0:
                 continue
-            name, type, prio, location, dispname = m.groups()
-            if ':' not in type:
-                # wrong type value. type should be in the form of "{domain}:{objtype}"
-                #
-                # Note: To avoid the regex DoS, this is implemented in Python
-                # See: https://github.com/sphinx-doc/sphinx/issues/8175
-                continue
+            name = stripped[: m.start()]
+            type, prio, location, dispname = m.groups()
             if type == 'py:module' and (type, name) in inv:
                 # due to a bug in 1.1 and below,
                 # two inventory entries are created
