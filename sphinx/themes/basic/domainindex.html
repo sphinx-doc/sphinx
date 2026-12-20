@@ -14,6 +14,7 @@
    {%- set groupid = idgen() %}
 
    <h1>{{ indextitle }}</h1>
+   {%- if content %}
 
    <div class="modindex-jumpbox">
    {%- for (letter, entries) in content %}
@@ -44,5 +45,8 @@
      {%- endfor %}
    {%- endfor %}
    </table>
+   {%- else %}
+   <p>{{ _('This index is empty.') }}</p>
+   {%- endif %}
 
 {% endblock %}

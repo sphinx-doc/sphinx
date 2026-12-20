@@ -57,6 +57,7 @@ from sphinx.util.osutil import (
     _relative_path,
     copyfile,
     ensuredir,
+    path_stabilize,
     relative_uri,
 )
 from sphinx.writers.html import HTMLWriter
@@ -138,6 +139,8 @@ class StandaloneHTMLBuilder(Builder):
 
     def __init__(self, app: Sphinx, env: BuildEnvironment) -> None:
         super().__init__(app, env)
+        self._empty_domain_indices: list[DOMAIN_INDEX_TYPE] = []
+        self._index_conflicts: dict[str, list[Path]] = {}
 
         # Static and asset directories
         self._static_dir = Path(self.outdir / '_static')
@@ -356,6 +359,11 @@ class StandaloneHTMLBuilder(Builder):
 
                 yield from self.env.found_docs
                 return
+            if build_info.index_links is None:
+                # Older builds did not record which indices appeared in navigation.
+                yield from self.env.found_docs
+                return
+            self.build_info.index_links = build_info.index_links
 
         if self.templates:
             template_mtime = int(self.templates.newest_template_mtime() * 10**6)
@@ -446,6 +454,7 @@ class StandaloneHTMLBuilder(Builder):
 
         # determine the additional indices to include
         self.domain_indices = []
+        self._empty_domain_indices.clear()
         # html_domain_indices can be False/True or a list of index names
         if indices_config := self.config.html_domain_indices:
             if not isinstance(indices_config, bool):
@@ -459,13 +468,17 @@ class StandaloneHTMLBuilder(Builder):
                     ):
                         continue
                     content, collapse = index_cls(domain).generate()
+                    index = (index_name, index_cls, content, collapse)
                     if content:
-                        self.domain_indices.append((
-                            index_name,
-                            index_cls,
-                            content,
-                            collapse,
-                        ))
+                        self.domain_indices.append(index)
+                    else:
+                        # Empty indices are valid targets, but stay out of navigation.
+                        self._empty_domain_indices.append(index)
+
+        self._index_conflicts = {
+            path_stabilize(self.get_output_path(name)).casefold(): []
+            for name, *_ in self._empty_domain_indices
+        }
 
         # format the "last updated on" string, only once is enough since it
         # typically doesn't include the time of day
@@ -503,6 +516,19 @@ class StandaloneHTMLBuilder(Builder):
                     '',
                     index_cls.shortname,
                 ))
+
+        # An index entering or leaving the navigation bar affects every page.
+        index_links = ' '.join(link[0] for link in rellinks)
+        if (
+            self.build_info.index_links is not None
+            and self.build_info.index_links != index_links
+            and isinstance(docnames, set)
+        ):
+            docnames.update(self.env.found_docs)
+        # A specific-file build skips get_outdated_docs(). Leave the links
+        # unknown until an ordinary build has refreshed the remaining pages.
+        if docnames >= self.env.found_docs:
+            self.build_info.index_links = index_links
 
         # add assets registered after ``Builder.init()``.
         for css_filename, attrs in self._registry.css_files:
@@ -749,8 +775,29 @@ class StandaloneHTMLBuilder(Builder):
         else:
             self.handle_page('genindex', genindexcontext, 'genindex.html')
 
+    def _note_index_conflict(self, path: Path) -> None:
+        matches = self._index_conflicts.get(path_stabilize(path).casefold())
+        if matches is not None:
+            matches.append(path)
+
     def write_domain_indices(self) -> None:
-        for index_name, index_cls, content, collapse in self.domain_indices:
+        if self._empty_domain_indices:
+            for docname in self.env.found_docs:
+                self._note_index_conflict(self.get_output_path(docname))
+
+        indices = self.domain_indices + self._empty_domain_indices
+        for index_name, index_cls, content, collapse in indices:
+            if not content:
+                # Different names can share an output path (e.g. in dirhtml).
+                # Confirm case and Unicode variants on the output filesystem.
+                path = self.get_output_path(index_name)
+                matches = self._index_conflicts[path_stabilize(path).casefold()]
+                if any(
+                    path == other
+                    or (path.exists() and other.exists() and path.samefile(other))
+                    for other in matches
+                ):
+                    continue
             index_context = {
                 'indextitle': index_cls.localname,
                 'content': content,
@@ -937,11 +984,21 @@ class StandaloneHTMLBuilder(Builder):
         try:
             with progress_message(__('copying extra files'), nonl=False):
                 excluded = Matcher(self.config.exclude_patterns)
+
+                def exclude_extra(name: str) -> bool:
+                    if excluded(name):
+                        return True
+                    self._note_index_conflict(self.outdir / name)
+                    return False
+
                 for extra_path in self.config.html_extra_path:
+                    source = self.confdir / extra_path
+                    if source.is_file():
+                        self._note_index_conflict(self.outdir / source.name)
                     copy_asset(
-                        self.confdir / extra_path,
+                        source,
                         self.outdir,
-                        excluded=excluded,
+                        excluded=exclude_extra,
                         force=True,
                     )
         except OSError as err:
@@ -952,6 +1009,9 @@ class StandaloneHTMLBuilder(Builder):
             self.build_info.dump(self.outdir / '.buildinfo')
         except OSError as exc:
             logger.warning(__('Failed to write build info file: %r'), exc)
+        finally:
+            # A later build on this builder may skip get_outdated_docs().
+            self.build_info.index_links = None
 
     def cleanup(self) -> None:
         # clean up theme stuff
