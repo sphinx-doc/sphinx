@@ -16,6 +16,9 @@ Features added
 Bugs fixed
 ----------
 
+* #14362: graphviz: Emit a warning containing ``dot``'s stderr output when it
+  reports a problem with a graph, instead of discarding it.
+  Patch by Naveen Kumar
 * #14797: Add missing hyphen to CVE and CWE role formats.
   Patch by Hugo van Kemenade
 * #14822: LaTeX: duplicate destination warnings for wrapped long
