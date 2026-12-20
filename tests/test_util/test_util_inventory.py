@@ -118,3 +118,32 @@ def test_inventory_localization(tmp_path: Path) -> None:
 
     # Ensure that the inventory contents differ
     assert inventory_et.read_bytes() != inventory_en.read_bytes()
+
+
+def test_read_inventory_v2_trailing_numeral_and_colon_in_name() -> None:
+    import zlib
+
+    payload = (
+        b'# Sphinx inventory version 2\n'
+        b'# Project: foo\n'
+        b'# Version: 2.0\n'
+        b'# The remainder of this file is compressed with zlib.\n'
+        + zlib.compress(
+            b'Open Energy Phase 3 std:term -1 glossary.html#term-Open-Energy-Phase-3 -\n'
+            b'index:fails 1 2 3 std:label -1 index.html#fails-1-2-3 -\n'
+            b'foo py:function 1 foo.html#foo See 1 and 2:3\n'
+            b'empty_loc py:module 1  Empty Location Desc\n'
+        )
+    )
+    inv = InventoryFile.loads(payload, uri='/util')
+    assert inv['std:term', 'Open Energy Phase 3'].uri == (
+        '/util/glossary.html#term-Open-Energy-Phase-3'
+    )
+    assert inv['std:label', 'index:fails 1 2 3'].uri == '/util/index.html#fails-1-2-3'
+    assert inv['py:function', 'foo'].display_name == 'See 1 and 2:3'
+    assert inv['py:module', 'empty_loc'] == _InventoryItem(
+        project_name='foo',
+        project_version='2.0',
+        uri='/util/',
+        display_name='Empty Location Desc',
+    )
