@@ -61,7 +61,7 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-memory_address_re = re.compile(r' at 0x[0-9a-f]{8,16}(?=>)', re.IGNORECASE)
+memory_address_re = re.compile(r' at 0x[0-9a-f]{8,16}(?=[>;])', re.IGNORECASE)
 
 # re-export as is
 isasyncgenfunction = inspect.isasyncgenfunction
@@ -546,7 +546,7 @@ def object_description(obj: Any, *, _seen: frozenset[int] = frozenset()) -> str:
     except Exception as exc:
         raise ValueError from exc
     # Strip non-deterministic memory addresses such as
-    # ``<__main__.A at 0x7f68cb685710>``
+    # ``<__main__.A at 0x7f68cb685710>`` or ``<Instance at 0x7f68cb685710; foo=bar>``
     s = memory_address_re.sub('', s)
     return s.replace('\n', ' ')
 
