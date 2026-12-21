@@ -206,7 +206,7 @@ date_format_mappings = {
                       # as a zero-padded decimal number.
     '%x':  'medium',  # Locale's appropriate date representation.
     '%X':  'medium',  # Locale's appropriate time representation.
-    '%y':  'YY',      # Year without century as a zero-padded decimal number.
+    '%y':  'yy',      # Year without century as a zero-padded decimal number.
     '%Y':  'yyyy',    # Year with century as a decimal number.
     '%Z':  'zzz',     # Time zone name (no characters if no time zone exists).
     '%z':  'ZZZ',     # UTC offset in the form ±HHMM[SS[.ffffff]]
