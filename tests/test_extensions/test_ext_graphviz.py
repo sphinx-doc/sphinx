@@ -12,6 +12,8 @@ import pytest
 from sphinx.ext.graphviz import ClickableMapDefinition
 
 if TYPE_CHECKING:
+    from typing import Any
+
     from sphinx.testing.util import SphinxTestApp
 
 
@@ -225,7 +227,7 @@ def _dot_with_stderr(monkeypatch: pytest.MonkeyPatch, stderr: bytes) -> None:
     """Run dot as usual, but give the call a non-empty stderr."""
     real_run = subprocess.run
 
-    def run(*args: object, **kwargs: object) -> subprocess.CompletedProcess:
+    def run(*args: Any, **kwargs: Any) -> subprocess.CompletedProcess[bytes]:
         result = real_run(*args, **kwargs)
         result.stderr = stderr
         return result
