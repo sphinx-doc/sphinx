@@ -89,6 +89,11 @@ def test_format_date() -> None:
     formatted = i18n.format_date(format, date=date, language='en')
     assert formatted == 'Feb 7, 2016, 5:11:17\u202fAM'
 
+    # %y is the calendar year, not the ISO week-numbering year
+    date_eoy = datetime.datetime(2024, 12, 30, 5, 11, 17, 0)  # ruff: ignore[call-datetime-without-tzinfo]
+    assert i18n.format_date('%y', date=date_eoy, language='en') == '24'
+    assert i18n.format_date('%d/%m/%y', date=date_eoy, language='en') == '30/12/24'
+
     # timezone
     format = '%Z'
     assert i18n.format_date(format, date=date, language='en') == 'UTC'

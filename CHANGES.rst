@@ -31,6 +31,10 @@ Bugs fixed
 * #3705: LaTeX: Place figure reference anchors above images in
   topics and sidebars.
   Patch by akoroderdeniteenfeld-sudo
+* #14982: Fix ``%y`` in :confval:`today_fmt` and other date formats
+  using the ISO week-numbering year, e.g. ``2024-12-30`` was formatted
+  as ``25`` instead of ``24``.
+  Patch by amalsaidov
 
 Testing
 -------
