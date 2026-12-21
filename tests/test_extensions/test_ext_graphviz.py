@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import subprocess
 import sys
 from typing import TYPE_CHECKING
 
@@ -11,6 +12,8 @@ import pytest
 from sphinx.ext.graphviz import ClickableMapDefinition
 
 if TYPE_CHECKING:
+    from typing import Any
+
     from sphinx.testing.util import SphinxTestApp
 
 
@@ -218,3 +221,43 @@ def test_graphviz_parse_mapfile() -> None:
     assert cmap.id == 'inheritance66ff5471b9'
     assert len(cmap.clickable) == 0
     assert cmap.generate_clickable_map() == ''
+
+
+def _dot_with_stderr(monkeypatch: pytest.MonkeyPatch, stderr: bytes) -> None:
+    """Run dot as usual, but give the call a non-empty stderr."""
+    real_run = subprocess.run
+
+    def run(*args: Any, **kwargs: Any) -> subprocess.CompletedProcess[bytes]:
+        result = real_run(*args, **kwargs)
+        result.stderr = stderr
+        return result
+
+    monkeypatch.setattr(subprocess, 'run', run)
+
+
+@pytest.mark.sphinx('html', testroot='ext-graphviz-warning')
+@pytest.mark.usefixtures('if_graphviz_found')
+def test_graphviz_dot_warning(
+    app: SphinxTestApp, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _dot_with_stderr(monkeypatch, b'Warning: unsupported style INVALID\n')
+    app.build(force_all=True)
+
+    warnings = app.warning.getvalue()
+    assert 'dot reported a warning' in warnings
+    assert 'unsupported style INVALID' in warnings
+
+
+@pytest.mark.sphinx(
+    'html',
+    testroot='ext-graphviz-warning',
+    confoverrides={'suppress_warnings': ['graphviz.dot']},
+)
+@pytest.mark.usefixtures('if_graphviz_found')
+def test_graphviz_dot_warning_suppressed(
+    app: SphinxTestApp, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _dot_with_stderr(monkeypatch, b'Warning: unsupported style INVALID\n')
+    app.build(force_all=True)
+
+    assert 'dot reported a warning' not in app.warning.getvalue()

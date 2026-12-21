@@ -345,6 +345,15 @@ def render_dot(
             % (ret.stderr, ret.stdout)
         )
 
+    if ret.stderr:
+        logger.warning(
+            __('dot reported a warning:\n%s'),
+            ret.stderr.decode(errors='replace').rstrip(),
+            type='graphviz',
+            subtype='dot',
+            location=docname,
+        )
+
     if format == 'svg':
         fix_svg_relative_paths(self, outfn)
 
