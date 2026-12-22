@@ -31,6 +31,8 @@ Bugs fixed
 * #3705: LaTeX: Place figure reference anchors above images in
   topics and sidebars.
   Patch by akoroderdeniteenfeld-sudo
+* #14872: Fix JavaScript translations for languages whose plural expressions
+  return boolean values, such as German. Patch by Maciej Olko
 
 Testing
 -------
