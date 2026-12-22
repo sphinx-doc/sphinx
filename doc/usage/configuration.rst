@@ -1601,9 +1601,26 @@ and also make use of these options.
 
    A dictionary of values to pass into
    the template engine's context for all pages.
+   This can be used to make custom variables available to the templates
+   used by the HTML builder, for example in a custom template added via
+   :confval:`templates_path`.
    Single values can also be put in this dictionary using
    :program:`sphinx-build`'s :option:`--html-define
    <sphinx-build --html-define>` command-line option.
+
+   For example, this configuration makes ``git_repo`` and ``issues_url``
+   available to every template page::
+
+       html_context = {
+           'git_repo': 'https://github.com/example/example',
+           'issues_url': 'https://github.com/example/example/issues',
+       }
+
+   .. note::
+      CSS and JavaScript files should be added with
+      :confval:`html_css_files` and :confval:`html_js_files`
+      (or ``app.add_css_file()`` / ``app.add_js_file()``),
+      not by inserting them into ``html_context['css_files']``.
 
    .. versionadded:: 0.5
 
