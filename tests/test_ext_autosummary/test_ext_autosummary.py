@@ -30,7 +30,11 @@ from sphinx.testing.util import assert_node, etree_parse
 from tests.utils import extract_node
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
     from xml.etree.ElementTree import Element
+
+    from sphinx.testing.util import SphinxTestApp
 
 if sys.version_info[:2] >= (3, 15):
     cached_dunder: tuple[str, ...] = ()
