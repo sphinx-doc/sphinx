@@ -856,3 +856,39 @@ def test_html_admonition_collapse(app: SphinxTestApp) -> None:
         r'.//details[@class="admonition hint"]',
         _create_check('This hint is collapsible, but initially closed.', False),
     )
+
+
+def test_incremental_translations_js(
+    make_app: Callable[..., SphinxTestApp], tmp_path: Path
+) -> None:
+    srcdir = tmp_path / 'src'
+    builddir = tmp_path / 'out'
+    srcdir.mkdir()
+    (srcdir / 'conf.py').write_text(
+        f'locale_dirs = [{str(srcdir / "locales")!r}]\nlanguage = "xx"\n',
+        encoding='utf-8',
+    )
+    (srcdir / 'index.rst').write_text('Demo\n====\n\nHello world.\n', encoding='utf-8')
+
+    app = make_app('html', srcdir=srcdir, builddir=builddir)
+    app.build()
+    assert 'translations.js' not in (app.outdir / 'index.html').read_text(
+        encoding='utf-8'
+    )
+
+    js_file = srcdir / 'locales' / 'xx' / 'LC_MESSAGES' / 'sphinx.js'
+    js_file.parent.mkdir(parents=True)
+    js_file.write_text('Documentation.addTranslations({});', encoding='utf-8')
+
+    app = make_app('html', srcdir=srcdir, builddir=builddir)
+    app.build()
+    assert 'translations.js' in (app.outdir / 'index.html').read_text(encoding='utf-8')
+    assert (app.outdir / '_static' / 'translations.js').is_file()
+
+    js_file.unlink()
+    app = make_app('html', srcdir=srcdir, builddir=builddir)
+    app.build()
+    assert 'translations.js' not in (app.outdir / 'index.html').read_text(
+        encoding='utf-8'
+    )
+    assert not (app.outdir / '_static' / 'translations.js').exists()
