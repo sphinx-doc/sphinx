@@ -1413,6 +1413,19 @@ Options for warning control
    * ``toc.not_readable``
    * ``toc.secnum``
 
+   The most frequently confused ``toc`` subtypes are:
+
+   ``toc.excluded``
+      A toctree contains a reference to a document that is excluded by
+      :confval:`exclude_patterns`.
+
+   ``toc.not_included``
+      A document is not included in any toctree, or a toctree refers to a
+      document that is not matched by :confval:`include_patterns`.
+      The warning for a document that is not included in any toctree is
+      emitted by the environment consistency check, which only runs when at
+      least one document is rebuilt.
+
    Extensions can also define their own warning types.
    Those defined by the first-party ``sphinx.ext`` extensions are:
 
