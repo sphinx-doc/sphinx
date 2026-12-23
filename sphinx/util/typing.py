@@ -306,6 +306,7 @@ def restify(cls: Any, mode: _RestifyMode = 'fully-qualified-except-typing') -> s
             return f':py:class:`{module_prefix}{cls.__module__}.{cls.__name__}`'
         elif isinstance(cls, types.UnionType) or (
             isgenericalias(cls)
+            and not isinstance(cls, types.UnionType)
             and cls_module_is_typing
             and cls.__origin__ is typing.Union
         ):
@@ -328,7 +329,7 @@ def restify(cls: Any, mode: _RestifyMode = 'fully-qualified-except-typing') -> s
                 )
                 return rf':py:class:`{cls.__name__}`\ [{concatenated_args}]'
             return f':py:class:`{cls.__name__}`'
-        elif isgenericalias(cls):
+        elif isgenericalias(cls) and not isinstance(cls, types.UnionType):
             if cls.__name__ and not isinstance(cls.__origin__, typing._SpecialForm):
                 # Represent generic aliases as the classes in ``typing`` rather
                 # than the underlying aliased classes,
