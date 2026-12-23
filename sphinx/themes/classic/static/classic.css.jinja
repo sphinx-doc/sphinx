@@ -87,6 +87,12 @@ div.sphinxsidebar {
 }
 
 {%- if theme_stickysidebar|tobool %}
+/* Reserve the viewport height so that the fixed sidebar does not overlap
+   the footer on pages with little content. */
+div.document {
+    min-height: calc(100vh - 30px);
+}
+
 /* this is nice, but it it leads to hidden headings when jumping
    to an anchor */
 /*
