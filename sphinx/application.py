@@ -38,7 +38,7 @@ from sphinx.util.tags import Tags
 if TYPE_CHECKING:
     import os
     from collections.abc import Callable, Collection, Iterable, Sequence, Set
-    from typing import IO, Any, Final, Literal
+    from typing import IO, Any, Literal
 
     from docutils import nodes
     from docutils.nodes import Element, Node
@@ -154,13 +154,17 @@ class Sphinx:
     :ivar outdir: Directory for storing build documents.
     """
 
-    warningiserror: Final = False
     _warncount: int
 
     srcdir = _StrPathProperty()
     confdir = _StrPathProperty()
     outdir = _StrPathProperty()
     doctreedir = _StrPathProperty()
+
+    @property
+    def warningiserror(self) -> bool:
+        """Whether warnings are treated as errors (``-W``)."""
+        return self._fail_on_warnings
 
     def __init__(
         self,
