@@ -446,9 +446,9 @@ def isproperty(obj: Any) -> TypeIs[property | cached_property[Any]]:
 
 def isgenericalias(obj: Any) -> TypeIs[types.GenericAlias | types.UnionType]:
     """Check if the object is a generic alias."""
-    return isinstance(
-        obj, (types.GenericAlias, types.UnionType, typing._BaseGenericAlias)
-    )  # type: ignore[attr-defined]  # ty: ignore[unresolved-attribute]
+    if isinstance(obj, (types.GenericAlias, types.UnionType)):
+        return True
+    return isinstance(obj, typing._BaseGenericAlias)  # type: ignore[attr-defined]  # ty: ignore[unresolved-attribute]
 
 
 def safe_getattr(obj: Any, name: str, *defargs: Any) -> Any:

@@ -2324,7 +2324,7 @@ def test_autodoc_pep695_type_alias() -> None:
         '',
         '   Any type of path',
         '',
-        f'   alias of :py:class:`str` | :py:class:`~{pathlib.Path.__module__}.Path`',
+        '   alias of :py:class:`str` | :py:class:`~pathlib.Path`',
         '',
         '',
         '.. py:function:: process_error(handler: Handler, other: ~target.pep695.HandlerTypeAliasType) -> str',
