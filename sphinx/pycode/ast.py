@@ -143,9 +143,12 @@ class _UnparseVisitor(ast.NodeVisitor):
             return repr(node.value)
 
     def visit_Dict(self, node: ast.Dict) -> str:
-        keys = (self.visit(k) for k in node.keys if k is not None)
-        values = (self.visit(v) for v in node.values)
-        items = (k + ': ' + v for k, v in zip(keys, values, strict=True))
+        items = []
+        for key, value in zip(node.keys, node.values, strict=True):
+            if key is None:
+                items.append('**' + self.visit(value))
+            else:
+                items.append(self.visit(key) + ': ' + self.visit(value))
         return '{' + ', '.join(items) + '}'
 
     def visit_Lambda(self, node: ast.Lambda) -> str:
