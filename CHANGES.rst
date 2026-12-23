@@ -16,6 +16,9 @@ Features added
 Bugs fixed
 ----------
 
+* #14354: autodoc: load native module type stubs with postponed evaluation of
+  annotations, as required by PEP 561.
+  Patch by SaltGardenia.
 * #14797: Add missing hyphen to CVE and CWE role formats.
   Patch by Hugo van Kemenade
 * #14822: LaTeX: duplicate destination warnings for wrapped long
