@@ -289,11 +289,17 @@ def restify(cls: Any, mode: _RestifyMode = 'fully-qualified-except-typing') -> s
                     meta_args.append(restify(m, mode))
                 elif dataclasses.is_dataclass(m):
                     # use restify for the repr of field values rather than repr
-                    d_fields = ', '.join([
-                        rf'{f.name}=\ {restify(getattr(m, f.name), mode)}'
-                        for f in dataclasses.fields(m)
-                        if f.repr
-                    ])
+                    fields = []
+                    for f in dataclasses.fields(m):
+                        if not f.repr:
+                            continue
+                        value = getattr(m, f.name)
+                        if isinstance(value, str):
+                            rendered = repr(value)
+                        else:
+                            rendered = restify(value, mode)
+                        fields.append(rf'{f.name}=\ {rendered}')
+                    d_fields = ', '.join(fields)
                     meta_args.append(rf'{restify(type(m), mode)}\ ({d_fields})')
                 else:
                     meta_args.append(repr(m))
@@ -584,7 +590,7 @@ def stringify_annotation(
                 elif dataclasses.is_dataclass(m):
                     # use stringify_annotation for the repr of field values rather than repr
                     d_fields = ', '.join([
-                        f'{f.name}={stringify_annotation(getattr(m, f.name), mode=mode, short_literals=short_literals)}'  # ruff: ignore[line-too-long]
+                        f'{f.name}={repr(getattr(m, f.name)) if isinstance(getattr(m, f.name), str) else stringify_annotation(getattr(m, f.name), mode=mode, short_literals=short_literals)}'  # ruff: ignore[line-too-long]
                         for f in dataclasses.fields(m)
                         if f.repr
                     ])

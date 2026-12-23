@@ -1052,3 +1052,14 @@ def test_stringify_type_hints_paramspec():
     assert stringify_annotation(P.kwargs, 'fully-qualified') == 'typing.~P'
     assert stringify_annotation(P.kwargs, 'fully-qualified-except-typing') == '~P'
     assert stringify_annotation(P.kwargs, 'smart') == '~typing.~P'
+
+
+def test_stringify_annotation_dataclass_metadata_string_value():
+    @dataclasses.dataclass
+    class Metadata:
+        tag: str
+
+    result = stringify_annotation(Annotated[int, Metadata('example')])
+    assert result.startswith('Annotated[int, ')
+    expected_suffix = '.Metadata(tag=' + repr('example') + ')]'
+    assert result.endswith(expected_suffix)
