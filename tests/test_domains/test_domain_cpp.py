@@ -2485,3 +2485,13 @@ def test_domain_cpp_cpp_maximum_signature_line_length_in_text(app):
     expected_parameter_list_hello = '(\n{})'.format(param_line_fmt.format('str name'))
 
     assert expected_parameter_list_hello in content
+
+
+def test_domain_cpp_duplicate_non_function_after_overloaded_functions(app):
+    text = (
+        '.. cpp:function:: void foo(int)\n\n'
+        '.. cpp:function:: void foo(double)\n\n'
+        '.. cpp:class:: foo\n'
+    )
+    restructuredtext.parse(app, text)
+    assert 'Duplicate C++ declaration' in app.warning.getvalue()

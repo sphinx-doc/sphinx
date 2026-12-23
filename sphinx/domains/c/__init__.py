@@ -312,7 +312,9 @@ class CObject(ObjectDescription[ASTDeclaration]):
         self.env.ref_context['c:parent_key'] = self.oldParentKey
 
     def _object_hierarchy_parts(self, sig_node: desc_signature) -> tuple[str, ...]:
-        last_symbol: Symbol = self.env.current_document.c_last_symbol
+        last_symbol: Symbol | None = self.env.current_document.c_last_symbol
+        if last_symbol is None:
+            return ()
         return tuple(map(str, last_symbol.get_full_nested_name().names))
 
     def _toc_entry_name(self, sig_node: desc_signature) -> str:
