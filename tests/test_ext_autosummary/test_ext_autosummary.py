@@ -30,7 +30,11 @@ from sphinx.testing.util import assert_node, etree_parse
 from tests.utils import extract_node
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
     from xml.etree.ElementTree import Element
+
+    from sphinx.testing.util import SphinxTestApp
 
 if sys.version_info[:2] >= (3, 15):
     cached_dunder: tuple[str, ...] = ()
@@ -998,3 +1002,34 @@ def test_autogen_remove_old(rootdir, tmp_path):
         assert set(tmp_path.iterdir()) == {
             tmp_path / 'sphinx.application.TemplateBridge.rst'
         }
+
+
+def test_autosummary_long_multiple_signatures(
+    make_app: Callable[..., SphinxTestApp], tmp_path: Path
+) -> None:
+    # https://github.com/sphinx-doc/sphinx/issues/14789
+    (tmp_path / 'conf.py').write_text(
+        'import sys\nfrom pathlib import Path\n'
+        'sys.path.insert(0, str(Path(__file__).parent))\n'
+        'extensions = ["sphinx.ext.autosummary"]\n',
+        encoding='utf-8',
+    )
+    (tmp_path / 'overloads_mod.py').write_text(
+        'from typing import overload\n\n'
+        '@overload\n'
+        'def f(x: int) -> int: ...\n'
+        '@overload\n'
+        'def f(x: str, y: int = 1) -> str: ...\n'
+        'def f(x, y=1):\n'
+        '    """Two overloads."""\n',
+        encoding='utf-8',
+    )
+    (tmp_path / 'index.rst').write_text(
+        'Test\n====\n\n.. autosummary::\n\n   overloads_mod.f\n',
+        encoding='utf-8',
+    )
+    app = make_app(buildername='html', srcdir=tmp_path)
+    app.build(force_all=True)
+    html = (app.outdir / 'index.html').read_text(encoding='utf-8')
+    assert 'overloads_mod.f' in html
+    assert '(…)' in html

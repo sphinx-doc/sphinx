@@ -371,9 +371,12 @@ class Autosummary(SphinxDirective):
                 sig = ''
             elif signatures_option == 'short':
                 sig = '()' if props.signatures == ('()',) else '(…)'
+            elif len(props.signatures) > 1:
+                # Multiple signatures (e.g. overloads) cannot be mangled as one
+                sig = '(…)'
             else:  # signatures_option == 'long'
                 max_chars = max(10, max_item_chars - len(display_name))
-                sig = mangle_signature('\n'.join(props.signatures), max_chars=max_chars)
+                sig = mangle_signature(props.signatures[0], max_chars=max_chars)
 
             # -- Grab the summary
 
