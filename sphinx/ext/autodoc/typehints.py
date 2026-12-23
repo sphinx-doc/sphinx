@@ -7,7 +7,6 @@ from typing import TYPE_CHECKING, cast
 
 from docutils import nodes
 
-from sphinx import addnodes
 from sphinx.ext.autodoc._dynamic._type_annotations import _record_typehints
 
 if TYPE_CHECKING:
@@ -16,6 +15,7 @@ if TYPE_CHECKING:
 
     from docutils.nodes import Element
 
+    from sphinx import addnodes
     from sphinx.application import Sphinx
     from sphinx.ext.autodoc._legacy_class_based._directive_options import Options
     from sphinx.ext.autodoc._property_types import _AutodocObjType
