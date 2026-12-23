@@ -1156,3 +1156,26 @@ def test_pycurrentmodule(app):
     assert domain.objects['Other.B.m3'] == ('index', 'Other.B.m3', 'method', False)
     assert 'Other.B.m4' in domain.objects
     assert domain.objects['Other.B.m4'] == ('index', 'Other.B.m4', 'method', False)
+
+
+@pytest.mark.sphinx('html', testroot='_blank')
+def test_nested_data_inherits_class_prefix(app):
+    # https://github.com/sphinx-doc/sphinx/issues/14694
+    text = """
+.. py:module:: mymod
+
+.. py:attribute:: Widget.flags
+
+   .. py:data:: FLAG_A
+
+   .. py:data:: FLAG_B
+
+   .. py:data:: FLAG_C
+"""
+    restructuredtext.parse(app, text)
+    objects = app.env.domains['py'].objects
+    assert 'mymod.Widget.FLAG_A' in objects
+    assert 'mymod.Widget.FLAG_B' in objects
+    assert 'mymod.Widget.FLAG_C' in objects
+    assert 'mymod.FLAG_B' not in objects
+    assert 'mymod.FLAG_C' not in objects
