@@ -8,6 +8,9 @@ from typing import TYPE_CHECKING
 import pytest
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
     from sphinx.application import Sphinx
     from sphinx.ext.todo import todo_node
     from sphinx.testing.util import SphinxTestApp
