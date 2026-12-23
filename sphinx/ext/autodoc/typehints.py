@@ -7,7 +7,6 @@ from typing import TYPE_CHECKING, cast
 
 from docutils import nodes
 
-from sphinx import addnodes
 from sphinx.ext.autodoc._dynamic._type_annotations import _record_typehints
 
 if TYPE_CHECKING:
@@ -16,6 +15,7 @@ if TYPE_CHECKING:
 
     from docutils.nodes import Element
 
+    from sphinx import addnodes
     from sphinx.application import Sphinx
     from sphinx.ext.autodoc._legacy_class_based._directive_options import Options
     from sphinx.ext.autodoc._property_types import _AutodocObjType
@@ -87,14 +87,14 @@ def _merge_typehints(
 
 def insert_field_list(node: Element) -> nodes.field_list:
     field_list = nodes.field_list()
-    desc = [n for n in node if isinstance(n, addnodes.desc)]
-    if desc:
-        # insert just before sub object descriptions (ex. methods, nested classes, etc.)
-        index = node.index(desc[0])
-        node.insert(index - 1, [field_list])
-    else:
-        node += field_list
-
+    # Insert after the docstring content, before any nested object descriptions
+    # or directive-body nodes such as rubrics.
+    insert_at = len(node)
+    for index, child in enumerate(node):
+        if 'docstring of ' not in (child.source or ''):
+            insert_at = index
+            break
+    node.insert(insert_at, field_list)
     return field_list
 
 

@@ -844,3 +844,20 @@ def test_autodoc_typehints_format_fully_qualified_for_newtype_alias() -> None:
         '   alias of :py:class:`datetime.date`',
         '',
     ]
+
+
+def test_insert_field_list_after_docstring_before_rubric() -> None:
+    from docutils import nodes
+
+    from sphinx.ext.autodoc.typehints import insert_field_list
+
+    container = nodes.container()
+    docstring = nodes.paragraph('', 'Class docstring.')
+    docstring.source = 'module.py:docstring of module.WithRubric'
+    rubric = nodes.rubric('', 'Attributes')
+    rubric.source = 'index.rst'
+    container += docstring
+    container += rubric
+
+    field_list = insert_field_list(container)
+    assert list(container.children) == [docstring, field_list, rubric]
