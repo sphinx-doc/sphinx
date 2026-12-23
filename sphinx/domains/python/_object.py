@@ -471,9 +471,9 @@ class PyObject(ObjectDescription[tuple[str, str]]):
                 prefix = name_prefix.strip('.')
         if prefix:
             self.env.ref_context['py:class'] = prefix
-            if self.allow_nesting:
-                classes = self.env.ref_context.setdefault('py:classes', [])
-                classes.append(prefix)
+            classes = self.env.ref_context.setdefault('py:classes', [])
+            classes.append(prefix)
+            self._class_pushed = True
         if 'module' in self.options:
             modules = self.env.ref_context.setdefault('py:modules', [])
             modules.append(self.env.ref_context.get('py:module'))
@@ -490,9 +490,10 @@ class PyObject(ObjectDescription[tuple[str, str]]):
         :py:meth:`before_content`.
         """
         classes = self.env.ref_context.setdefault('py:classes', [])
-        if self.allow_nesting:
+        if getattr(self, '_class_pushed', False):
             with contextlib.suppress(IndexError):
                 classes.pop()
+            self._class_pushed = False
 
         self.env.ref_context['py:class'] = classes[-1] if len(classes) > 0 else None
         if 'module' in self.options:
