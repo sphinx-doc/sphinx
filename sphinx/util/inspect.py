@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING, Any, ForwardRef
 
 from sphinx.pycode.ast import unparse as ast_unparse
 from sphinx.util import logging
-from sphinx.util.typing import stringify_annotation
+from sphinx.util.typing import _merge_type_params_localns, stringify_annotation
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Sequence
@@ -749,7 +749,7 @@ def signature(
 
     try:
         # Resolve annotations using ``get_type_hints()`` and type_aliases.
-        localns = TypeAliasNamespace(type_aliases)
+        localns = _merge_type_params_localns(subject, TypeAliasNamespace(type_aliases))
         annotations = typing.get_type_hints(subject, None, localns, include_extras=True)
         for i, param in enumerate(parameters):
             if param.name in annotations:
