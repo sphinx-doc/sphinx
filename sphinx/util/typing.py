@@ -6,6 +6,7 @@ import dataclasses
 import sys
 import types
 import typing
+from collections import ChainMap
 from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, TypeAliasType
 
@@ -183,6 +184,44 @@ class ExtensionMetadata(typing.TypedDict, total=False):
 if TYPE_CHECKING:
     type _ExtensionSetupFunc = Callable[[Sphinx], ExtensionMetadata]  # ruff: ignore[unused-private-type-alias] (false positive)
 
+def _get_type_params_namespace(obj: Any) -> dict[str, Any]:
+    """Collect PEP 695 ``__type_params__`` in lexical scope for *obj*."""
+    ns: dict[str, Any] = {}
+    mod_name = getattr(obj, '__module__', None)
+    qualname = getattr(obj, '__qualname__', None)
+    if (
+        isinstance(mod_name, str)
+        and isinstance(qualname, str)
+        and '<locals>' not in qualname
+    ):
+        cur: Any = sys.modules.get(mod_name)
+        for part in qualname.split('.')[:-1]:
+            cur = getattr(cur, part, None)
+            if cur is None:
+                break
+            for tp in getattr(cur, '__type_params__', ()):
+                ns[tp.__name__] = tp
+    self_obj = getattr(obj, '__self__', None)
+    if self_obj is not None:
+        owner = self_obj if isinstance(self_obj, type) else type(self_obj)
+        for tp in getattr(owner, '__type_params__', ()):
+            ns[tp.__name__] = tp
+    for tp in getattr(obj, '__type_params__', ()):
+        ns[tp.__name__] = tp
+    return ns
+
+
+def _merge_type_params_localns(
+    obj: Any, localns: Mapping[str, Any] | None
+) -> Mapping[str, Any] | None:
+    type_params = _get_type_params_namespace(obj)
+    if not type_params:
+        return localns
+    if localns is None:
+        return type_params
+    return ChainMap(localns, type_params)  # type: ignore[arg-type]
+
+
 
 def get_type_hints(
     obj: Any,
@@ -197,6 +236,7 @@ def get_type_hints(
     runtime.
     """
     from sphinx.util.inspect import safe_getattr  # lazy loading
+    localns = _merge_type_params_localns(obj, localns)
 
     try:
         return typing.get_type_hints(
