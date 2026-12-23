@@ -357,6 +357,12 @@ class StandaloneHTMLBuilder(Builder):
                 yield from self.env.found_docs
                 return
 
+        translations_js = self._get_translations_js()
+        built_translations_js = self._static_dir / 'translations.js'
+        if (translations_js is not None) != built_translations_js.exists():
+            yield from self.env.found_docs
+            return
+
         if self.templates:
             template_mtime = int(self.templates.newest_template_mtime() * 10**6)
             try:
@@ -822,12 +828,15 @@ class StandaloneHTMLBuilder(Builder):
 
     def copy_translation_js(self) -> None:
         """Copy a JavaScript file for translations."""
+        translations_js = self._static_dir / 'translations.js'
         if js_file := self._get_translations_js():
             copyfile(
                 js_file,
-                self._static_dir / 'translations.js',
+                translations_js,
                 force=True,
             )
+        elif translations_js.exists():
+            translations_js.unlink()
 
     def copy_stemmer_js(self) -> None:
         """Copy a JavaScript file for stemmer."""
