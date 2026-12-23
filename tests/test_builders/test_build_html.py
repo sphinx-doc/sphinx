@@ -38,6 +38,19 @@ if TYPE_CHECKING:
     from sphinx.testing.util import SphinxTestApp
 
 
+def test_html_basic_img_height_auto(
+    make_app: Callable[..., SphinxTestApp], tmp_path: Path
+) -> None:
+    # https://github.com/sphinx-doc/sphinx/issues/14799
+    (tmp_path / 'conf.py').touch()
+    (tmp_path / 'index.rst').write_text('Title\n=====\n\nText\n', encoding='utf-8')
+    app = make_app(buildername='html', srcdir=tmp_path)
+    app.build(force_all=True)
+    css = (app.outdir / '_static' / 'basic.css').read_text(encoding='utf-8')
+    assert 'max-width: 100%;' in css
+    assert 'height: auto;' in css
+
+
 def test_html_sidebars_error(
     make_app: Callable[..., SphinxTestApp], tmp_path: Path
 ) -> None:
