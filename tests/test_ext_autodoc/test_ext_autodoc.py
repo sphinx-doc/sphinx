@@ -3217,3 +3217,13 @@ def test_no_index_entry() -> None:
     # functions respect config-level no-index-entry
     actual = do_autodoc('function', 'target.functions.func', config=config)
     assert '   :no-index-entry:' in actual
+
+
+def test_get_type_comment_empty_source(monkeypatch):
+    from sphinx.ext.autodoc._dynamic._type_comments import get_type_comment
+
+    monkeypatch.setattr(
+        'sphinx.ext.autodoc._dynamic._type_comments.getsource',
+        lambda obj: '\n',
+    )
+    assert get_type_comment(lambda: None) is None
