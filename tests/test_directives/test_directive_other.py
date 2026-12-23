@@ -15,6 +15,8 @@ from sphinx.testing.util import assert_node
 from tests.utils import extract_node
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from sphinx.application import Sphinx
     from sphinx.testing.util import SphinxTestApp
 
@@ -217,3 +219,19 @@ def test_include_include_read_event_nested_includes(app: SphinxTestApp) -> None:
     assert len(doctree.children) == 3
     assert isinstance(doctree.children[1], nodes.paragraph)
     assert doctree.children[1].rawsource == 'The amazing foo.'
+
+
+
+@pytest.mark.parametrize('columns', ('0', '-1'))
+def test_hlist_invalid_columns_option(
+    make_app: Callable[..., SphinxTestApp], tmp_path: Path, columns: str
+) -> None:
+    # https://github.com/sphinx-doc/sphinx/issues/14824
+    (tmp_path / 'conf.py').touch()
+    (tmp_path / 'index.rst').write_text(
+        f"T\n=\n\n.. hlist::\n   :columns: {columns}\n\n   * a\n   * b\n",
+        encoding='utf-8',
+    )
+    app = make_app(buildername='text', srcdir=tmp_path)
+    app.build(force_all=True)
+    assert 'invalid option value' in app.warning.getvalue()
