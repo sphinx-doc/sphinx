@@ -153,7 +153,6 @@ def test_productionlist_continuation_lines(
     assert content == expected
 
 
-
 def test_productionlist_missing_colon_first_rule(
     make_app: Callable[..., SphinxTestApp], tmp_path: Path
 ) -> None:
