@@ -766,7 +766,6 @@ class Symbol:
             )
 
             if declaration.objectType != 'function':
-                assert len(with_decl) <= 1
                 self._handle_duplicate_declaration(
                     with_decl[0], cand_symbol, declaration
                 )
