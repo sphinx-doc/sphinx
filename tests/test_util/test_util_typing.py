@@ -1059,6 +1059,7 @@ def test_stringify_annotation_dataclass_metadata_string_value():
     class Metadata:
         tag: str
 
-    result = stringify_annotation(Annotated[int, Metadata("example")])
-    assert result.startswith("Annotated[int, ")
-    assert result.endswith(".Metadata(tag='example')]")
+    result = stringify_annotation(Annotated[int, Metadata('example')])
+    assert result.startswith('Annotated[int, ')
+    expected_suffix = '.Metadata(tag=' + repr('example') + ')]'
+    assert result.endswith(expected_suffix)

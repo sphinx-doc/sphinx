@@ -289,11 +289,14 @@ def restify(cls: Any, mode: _RestifyMode = 'fully-qualified-except-typing') -> s
                     meta_args.append(restify(m, mode))
                 elif dataclasses.is_dataclass(m):
                     # use restify for the repr of field values rather than repr
-                    d_fields = ', '.join([
-                        rf'{f.name}=\ {repr(getattr(m, f.name)) if isinstance(getattr(m, f.name), str) else restify(getattr(m, f.name), mode)}'
-                        for f in dataclasses.fields(m)
-                        if f.repr
-                    ])
+                    fields = []
+                    for f in dataclasses.fields(m):
+                        if not f.repr:
+                            continue
+                        value = getattr(m, f.name)
+                        rendered = repr(value) if isinstance(value, str) else restify(value, mode)
+                        fields.append(rf'{f.name}=\ {rendered}')
+                    d_fields = ', '.join(fields)
                     meta_args.append(rf'{restify(type(m), mode)}\ ({d_fields})')
                 else:
                     meta_args.append(repr(m))
