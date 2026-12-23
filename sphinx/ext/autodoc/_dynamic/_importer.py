@@ -1,6 +1,7 @@
 """Importer utilities for autodoc"""
 
 from __future__ import annotations
+import __future__ as _future
 
 import contextlib
 import importlib
@@ -26,7 +27,7 @@ from sphinx.util.typing import get_type_hints
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
     from importlib.machinery import ModuleSpec
-    from types import ModuleType
+    from types import CodeType, ModuleType
     from typing import Any, Protocol
 
     from sphinx.ext.autodoc._property_types import _AutodocObjType
@@ -285,6 +286,22 @@ class _StubFileLoader(FileLoader):
         except OSError as exc:
             raise ImportError from exc
         return decode_source(source_bytes)
+
+    def get_code(self, fullname: str) -> CodeType | None:
+        path = self.get_filename(fullname)
+        source = self.get_source(fullname)
+        if source is None:
+            return None
+        # PEP 561 stubs behave as if all annotations are postponed, but they
+        # are not normally executed at runtime.  Compile them with the
+        # ``annotations`` future flag so that forward references resolve.
+        return compile(
+            source,
+            path,
+            'exec',
+            flags=_future.annotations.compiler_flag,
+            dont_inherit=True,
+        )
 
 
 def _reload_module(module: ModuleType) -> Any:
