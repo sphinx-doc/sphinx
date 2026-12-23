@@ -184,6 +184,7 @@ class ExtensionMetadata(typing.TypedDict, total=False):
 if TYPE_CHECKING:
     type _ExtensionSetupFunc = Callable[[Sphinx], ExtensionMetadata]  # ruff: ignore[unused-private-type-alias] (false positive)
 
+
 def _get_type_params_namespace(obj: Any) -> dict[str, Any]:
     """Collect PEP 695 ``__type_params__`` in lexical scope for *obj*."""
     ns: dict[str, Any] = {}
@@ -222,7 +223,6 @@ def _merge_type_params_localns(
     return ChainMap(localns, type_params)  # type: ignore[arg-type]
 
 
-
 def get_type_hints(
     obj: Any,
     globalns: dict[str, Any] | None = None,
@@ -236,8 +236,8 @@ def get_type_hints(
     runtime.
     """
     from sphinx.util.inspect import safe_getattr  # lazy loading
-    localns = _merge_type_params_localns(obj, localns)
 
+    localns = _merge_type_params_localns(obj, localns)
     try:
         return typing.get_type_hints(
             obj, globalns, localns, include_extras=include_extras
