@@ -29,6 +29,16 @@ def test_sectioning(app: SphinxTestApp) -> None:
     )
 
 
+@pytest.mark.sphinx('html', testroot='directive-only-sidebar')
+def test_sidebar_inside_only(app: SphinxTestApp) -> None:
+    app.build()
+    assert 'ERROR' not in app.warning.getvalue()
+
+    content = (app.outdir / 'index.html').read_text(encoding='utf-8')
+    assert 'This sidebar is included in the HTML output.' in content
+    assert 'This sidebar is not included in the HTML output.' not in content
+
+
 def _get_sections(section: nodes.Node) -> list[str | list[Any]]:
     if not isinstance(section, nodes.section):
         return list(map(_get_sections, section.children))
