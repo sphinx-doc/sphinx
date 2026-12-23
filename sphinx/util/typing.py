@@ -294,7 +294,10 @@ def restify(cls: Any, mode: _RestifyMode = 'fully-qualified-except-typing') -> s
                         if not f.repr:
                             continue
                         value = getattr(m, f.name)
-                        rendered = repr(value) if isinstance(value, str) else restify(value, mode)
+                        if isinstance(value, str):
+                            rendered = repr(value)
+                        else:
+                            rendered = restify(value, mode)
                         fields.append(rf'{f.name}=\ {rendered}')
                     d_fields = ', '.join(fields)
                     meta_args.append(rf'{restify(type(m), mode)}\ ({d_fields})')
