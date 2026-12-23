@@ -1021,7 +1021,7 @@ def test_autosummary_long_multiple_signatures(
         '@overload\n'
         'def f(x: str, y: int = 1) -> str: ...\n'
         'def f(x, y=1):\n'
-        '    \"\"\"Two overloads.\"\"\"\n',
+        '    """Two overloads."""\n',
         encoding='utf-8',
     )
     (tmp_path / 'index.rst').write_text(
