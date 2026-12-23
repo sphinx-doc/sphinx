@@ -591,7 +591,7 @@ def stringify_annotation(
                                 mode=mode,
                                 short_literals=short_literals,
                             )
-                            if isinstance(value, type)
+                            if not isinstance(value, str)
                             else repr(value)
                         )
                         for f in dataclasses.fields(m)
