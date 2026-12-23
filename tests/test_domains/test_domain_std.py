@@ -609,3 +609,25 @@ def test_html_manpage(app: SphinxTestApp) -> None:
         '</em>'
     ) in content
     assert '<em class="manpage">man(1)</em>' in content
+
+
+@pytest.mark.sphinx('html', testroot='_blank')
+def test_cmd_option_with_conjoined_value(app: SphinxTestApp) -> None:
+    # https://github.com/sphinx-doc/sphinx/issues/14323
+    text = '.. option:: -S<value>'
+    doctree = restructuredtext.parse(app, text)
+    assert_node(
+        doctree,
+        (
+            index,
+            [
+                desc,
+                (
+                    [desc_signature, ([desc_name, '-S'], [desc_addname, '<value>'])],
+                    [desc_content, ()],
+                ),
+            ],
+        ),
+    )
+    objects = list(app.env.domains.standard_domain.get_objects())
+    assert ('-S', '-S', 'cmdoption', 'index', 'cmdoption-S', 1) in objects
