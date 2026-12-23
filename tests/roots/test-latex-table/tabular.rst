@@ -171,3 +171,15 @@ table having stub columns and formerly problematic
    * - cell2-1
      - cell2-2
      - cell2-3
+
+table having width option
+-------------------------
+
+.. table::
+   :width: 50%
+
+   ======= =======
+   header1 header2
+   ======= =======
+   cell1-1 cell1-2
+   ======= =======

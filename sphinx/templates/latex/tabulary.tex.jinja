@@ -43,7 +43,7 @@
 <% elif labels -%>
 \phantomsection<%= labels %>\nobreak
 <% endif -%>
-\begin{tabulary}{\linewidth}[t]<%= table.get_colspec() -%>
+\begin{tabulary}{<%= table.width %>}[t]<%= table.get_colspec() -%>
 \sphinxtoprule
 <%= ''.join(table.header) -%>
 <%- if table.header -%>
