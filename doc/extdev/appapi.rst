@@ -15,6 +15,8 @@ the application object representing the Sphinx process.
 
    This application object has the public API described in the following.
 
+.. autoattribute:: Sphinx.warningiserror
+
 Extension setup
 ---------------
 

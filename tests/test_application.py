@@ -49,6 +49,21 @@ def test_instantiation(
     assert isinstance(app_, sphinx.application.Sphinx)
 
 
+@pytest.mark.parametrize(
+    ('warningiserror', 'expected'),
+    [(True, True), (False, False)],
+)
+def test_warningiserror(tmp_path: Path, warningiserror: bool, expected: bool) -> None:
+    (tmp_path / 'conf.py').write_text('', encoding='utf-8')
+    (tmp_path / 'index.rst').write_text('Test\n====\n', encoding='utf-8')
+
+    app_ = SphinxTestApp('html', srcdir=tmp_path, warningiserror=warningiserror)
+    try:
+        assert app_.warningiserror is expected
+    finally:
+        app_.cleanup()
+
+
 @pytest.mark.sphinx('html', testroot='root')
 def test_events(app: SphinxTestApp) -> None:
     def empty() -> None:

@@ -13,6 +13,10 @@ Deprecated
 Features added
 --------------
 
+* #11239: Expose ``Sphinx.warningiserror`` so extensions can check whether
+  warnings are treated as errors.
+  Patch by SaltGardenia.
+
 Bugs fixed
 ----------
 
