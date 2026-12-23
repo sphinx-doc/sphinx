@@ -583,11 +583,21 @@ def stringify_annotation(
                     )
                 elif dataclasses.is_dataclass(m):
                     # use stringify_annotation for the repr of field values rather than repr
-                    d_fields = ', '.join([
-                        f'{f.name}={stringify_annotation(getattr(m, f.name), mode=mode, short_literals=short_literals)}'  # ruff: ignore[line-too-long]
+                    d_fields = ', '.join(
+                        f'{f.name}='
+                        + (
+                            stringify_annotation(
+                                value,
+                                mode=mode,
+                                short_literals=short_literals,
+                            )
+                            if not isinstance(value, str)
+                            else repr(value)
+                        )
                         for f in dataclasses.fields(m)
                         if f.repr
-                    ])
+                        for value in (getattr(m, f.name),)
+                    )
                     meta_args.append(
                         f'{stringify_annotation(type(m), mode=mode, short_literals=short_literals)}({d_fields})'  # ruff: ignore[line-too-long]
                     )
