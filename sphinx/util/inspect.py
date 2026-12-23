@@ -751,6 +751,18 @@ def signature(
         # Resolve annotations using ``get_type_hints()`` and type_aliases.
         localns = TypeAliasNamespace(type_aliases)
         annotations = typing.get_type_hints(subject, None, localns, include_extras=True)
+        if inspect.isclass(subject):
+            # ``get_type_hints()`` does not include the annotations of
+            # ``__init__()`` when called on a class.
+            for method_name in ('__new__', '__init__'):
+                method = getattr(subject, method_name, None)
+                if method is not None:
+                    with contextlib.suppress(Exception):
+                        annotations.update(
+                            typing.get_type_hints(
+                                method, None, localns, include_extras=True
+                            )
+                        )
         for i, param in enumerate(parameters):
             if param.name in annotations:
                 annotation = annotations[param.name]

@@ -6,6 +6,7 @@ import ast
 import datetime as dt
 import enum
 import functools
+import ssl
 import types
 from inspect import Parameter
 from typing import Callable, List, Optional, Union  # ruff: ignore[deprecated-import]
@@ -114,6 +115,10 @@ def forward_reference_in_return() -> Foo:  # type: ignore[name-defined]  # ty: i
     pass
 
 
+class ClassWithAnnotatedInit:
+    def __init__(self, ctx: ssl.SSLContext) -> None: ...
+
+
 def test_TypeAliasForwardRef():
     alias = TypeAliasForwardRef('example')
     sig_str = stringify_annotation(alias, 'fully-qualified-except-typing')
@@ -186,6 +191,10 @@ def test_signature() -> None:
 
     sig = inspect.stringify_signature(inspect.signature(forward_reference_in_return))
     assert sig == '() -> Foo'
+
+    # class __init__ annotations are resolved
+    class_sig = inspect.signature(ClassWithAnnotatedInit)
+    assert class_sig.parameters['ctx'].annotation is ssl.SSLContext
 
 
 def test_signature_partial() -> None:

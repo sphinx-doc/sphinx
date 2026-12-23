@@ -16,6 +16,9 @@ Features added
 Bugs fixed
 ----------
 
+* #13838: Resolve annotations of class ``__init__`` parameters when
+  annotations are postponed, so autodoc can create cross-references for them.
+  Patch by SaltGardenia.
 * #14797: Add missing hyphen to CVE and CWE role formats.
   Patch by Hugo van Kemenade
 * #14822: LaTeX: duplicate destination warnings for wrapped long
