@@ -8,6 +8,9 @@ from typing import TYPE_CHECKING
 import pytest
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
     from sphinx.application import Sphinx
     from sphinx.ext.todo import todo_node
     from sphinx.testing.util import SphinxTestApp
@@ -126,3 +129,28 @@ def test_todo_valid_link(app: SphinxTestApp) -> None:
 
     # If everything is correct we should have exactly one target.
     assert len(matched) == 1
+
+
+def test_todolist_does_not_mutate_admonition_titles(
+    make_app: Callable[..., SphinxTestApp], tmp_path: Path
+) -> None:
+    srcdir = tmp_path / 'src'
+    builddir = tmp_path / 'out'
+    srcdir.mkdir()
+    (srcdir / 'conf.py').write_text(
+        'extensions = ["sphinx.ext.todo"]\ntodo_include_todos = True\n',
+        encoding='utf-8',
+    )
+    (srcdir / 'index.rst').write_text(
+        'Index\n=====\n\n.. toctree::\n\n   a\n   b\n', encoding='utf-8'
+    )
+    (srcdir / 'a.rst').write_text(
+        'Doc A\n=====\n\n.. todo::\n\n   Entry.\n\n   .. danger::\n\n      Danger.\n',
+        encoding='utf-8',
+    )
+    (srcdir / 'b.rst').write_text('Doc B\n=====\n\n.. todolist::\n', encoding='utf-8')
+
+    app = make_app('html', srcdir=srcdir, builddir=builddir)
+    app.build()
+    content = (app.outdir / 'b.html').read_text(encoding='utf-8')
+    assert content.count('class="admonition-title">Danger</p>') == 1

@@ -393,7 +393,11 @@ class HTML5Translator(SphinxTranslator, BaseTranslator):
         )
         self.context.append(f'</{tag_name}>\n')
         if name:
-            node.insert(0, nodes.title(name, admonitionlabels[name]))
+            title = nodes.title(name, admonitionlabels[name])
+            title.parent = node
+            self.visit_title(title)
+            self.body.append(self.encode(admonitionlabels[name]))
+            self.depart_title(title)
 
     def depart_admonition(self, node: Element | None = None) -> None:
         self.body.append(self.context.pop())
