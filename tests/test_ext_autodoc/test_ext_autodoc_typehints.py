@@ -154,6 +154,15 @@ def test_autodoc_typehints_signature() -> None:
         '   :module: target.typehints',
         '',
         '',
+        '.. py:function:: starred_args(*args: str, a: int) -> None',
+        '   :module: target.typehints',
+        '',
+        '   G.',
+        '',
+        '   :param \\*args: Star values.',
+        '   :param int a: A value.',
+        '',
+        '',
         '.. py:function:: tuple_args(x: tuple[int, int | str]) -> tuple[int, int]',
         '   :module: target.typehints',
         '',
@@ -267,6 +276,15 @@ def test_autodoc_typehints_none() -> None:
         '',
         '.. py:function:: missing_attr(c, a, b=None)',
         '   :module: target.typehints',
+        '',
+        '',
+        '.. py:function:: starred_args(*args, a)',
+        '   :module: target.typehints',
+        '',
+        '   G.',
+        '',
+        '   :param \\*args: Star values.',
+        '   :param int a: A value.',
         '',
         '',
         '.. py:function:: tuple_args(x)',
@@ -795,6 +813,15 @@ def test_autodoc_typehints_format_fully_qualified() -> None:
         '   :module: target.typehints',
         '',
         '',
+        '.. py:function:: starred_args(*args: str, a: int) -> None',
+        '   :module: target.typehints',
+        '',
+        '   G.',
+        '',
+        '   :param \\*args: Star values.',
+        '   :param int a: A value.',
+        '',
+        '',
         '.. py:function:: tuple_args(x: tuple[int, int | str]) -> tuple[int, int]',
         '   :module: target.typehints',
         '',
@@ -844,3 +871,19 @@ def test_autodoc_typehints_format_fully_qualified_for_newtype_alias() -> None:
         '   alias of :py:class:`datetime.date`',
         '',
     ]
+
+
+@pytest.mark.sphinx('text', testroot='ext-autodoc', copy_test_root=True)
+def test_autodoc_typehints_description_starred_documented_param(
+    app: SphinxTestApp,
+) -> None:
+    # https://github.com/sphinx-doc/sphinx/issues/14794
+    app.config.autodoc_typehints = 'description'
+    with overwrite_file(
+        app.srcdir / 'index.rst',
+        '.. autofunction:: target.typehints.starred_args\n',
+    ):
+        app.build()
+    content = (app.outdir / 'index.txt').read_text(encoding='utf8')
+    assert '*args' in content
+    assert '(*str*)' in content
