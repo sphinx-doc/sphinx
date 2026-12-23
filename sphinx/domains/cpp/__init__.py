@@ -434,7 +434,9 @@ class CPPObject(ObjectDescription[ASTDeclaration]):
         self.env.current_document.cpp_domain_name = cpp_domain_name[:-1]
 
     def _object_hierarchy_parts(self, sig_node: desc_signature) -> tuple[str, ...]:
-        last_symbol: Symbol = self.env.current_document.cpp_last_symbol
+        last_symbol: Symbol | None = self.env.current_document.cpp_last_symbol
+        if last_symbol is None:
+            return ()
         return tuple(
             s.identOrOp._stringify(str)
             for s in last_symbol.get_full_nested_name().names
