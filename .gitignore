@@ -17,6 +17,7 @@ TAGS
 .tx/
 .venv/
 venv/
+.venv
 .coverage
 htmlcov
 .DS_Store
