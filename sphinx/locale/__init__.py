@@ -224,6 +224,19 @@ _ = get_translation('sphinx')
 __ = get_translation('sphinx', 'console')
 
 
+def N_(message: str) -> str:
+    """Mark *message* for translation, always deferring the lookup.
+
+    Unlike :func:`_`, the result is translated each time it is used,
+    so it is safe for class attributes that outlive a single build.
+    Babel extracts messages marked with ``N_`` by default.
+
+    This returns a lazy proxy and not the plain message, unlike the usual
+    gettext ``N_``. Call ``str()`` on it where a real string is needed.
+    """
+    return _TranslationProxy('sphinx', 'general', message)  # type: ignore[return-value]  # ty: ignore[invalid-return-type]
+
+
 # labels
 admonitionlabels = {
     'attention': _('Attention'),
