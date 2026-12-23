@@ -15,3 +15,6 @@ class Class:
 
 #: A list of Class
 L = List[Class]
+
+#: A PEP 604 union
+PEP604 = str | int

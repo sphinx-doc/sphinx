@@ -944,6 +944,7 @@ def test_isgenericalias() -> None:
     assert inspect.isgenericalias(T)
     assert inspect.isgenericalias(List)  # ruff: ignore[non-pep585-annotation]
     assert inspect.isgenericalias(S)
+    assert inspect.isgenericalias(str | int)
     assert not inspect.isgenericalias(list)
     assert not inspect.isgenericalias([])
     assert not inspect.isgenericalias(object())

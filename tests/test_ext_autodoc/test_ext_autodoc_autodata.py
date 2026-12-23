@@ -80,6 +80,21 @@ def test_autodata_GenericAlias() -> None:
     ]
 
 
+def test_autodata_UnionGenericAlias() -> None:
+    # https://github.com/sphinx-doc/sphinx/issues/14849
+    actual = do_autodoc('data', 'target.genericalias.PEP604')
+    assert actual == [
+        '',
+        '.. py:data:: PEP604',
+        '   :module: target.genericalias',
+        '',
+        '   A PEP 604 union',
+        '',
+        '   alias of :py:class:`str` | :py:class:`int`',
+        '',
+    ]
+
+
 def test_autodata_hide_value() -> None:
     actual = do_autodoc('data', 'target.hide_value.SENTINEL1')
     assert actual == [
