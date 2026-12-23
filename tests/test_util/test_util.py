@@ -67,3 +67,12 @@ def test_exported_attributes() -> None:
     assert sphinx.util.make_filename is make_filename
     assert sphinx.util.os_path is os_path
     assert sphinx.util.relative_uri is relative_uri
+
+
+def test_filename_uniq_dict_case_insensitive() -> None:
+    # https://github.com/sphinx-doc/sphinx/issues/14817
+    files = FilenameUniqDict()
+    assert files.add_file('a', 'A/image.png') == 'image.png'
+    assert files.add_file('b', 'B/Image.png') == 'Image1.png'
+    files.purge_doc('a')
+    assert files.add_file('c', 'C/IMAGE.png') == 'IMAGE.png'

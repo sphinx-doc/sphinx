@@ -33,11 +33,11 @@ class FilenameUniqDict(dict[str, tuple[set[str], str]]):  # ruff: ignore[subclas
         base = new_file.stem
         ext = new_file.suffix
         i = 0
-        while unique_name in self._existing:
+        while unique_name.casefold() in self._existing:
             i += 1
             unique_name = f'{base}{i}{ext}'
         self[newfile] = ({docname}, unique_name)
-        self._existing.add(unique_name)
+        self._existing.add(unique_name.casefold())
         return unique_name
 
     def purge_doc(self, docname: str) -> None:
@@ -45,7 +45,7 @@ class FilenameUniqDict(dict[str, tuple[set[str], str]]):  # ruff: ignore[subclas
             docs.discard(docname)
             if not docs:
                 del self[filename]
-                self._existing.discard(unique)
+                self._existing.discard(unique.casefold())
 
     def merge_other(
         self, docnames: Set[str], other: dict[str, tuple[set[str], str]]
@@ -58,7 +58,7 @@ class FilenameUniqDict(dict[str, tuple[set[str], str]]):  # ruff: ignore[subclas
         return self._existing
 
     def __setstate__(self, state: set[str]) -> None:
-        self._existing = state
+        self._existing = {name.casefold() for name in state}
 
 
 class DownloadFiles(dict[Path, tuple[set[str], _StrPath]]):  # ruff: ignore[subclass-builtin]
