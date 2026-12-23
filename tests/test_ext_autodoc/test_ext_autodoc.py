@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import itertools
 import logging
-import pathlib
 import sys
 from typing import TYPE_CHECKING
 from warnings import catch_warnings

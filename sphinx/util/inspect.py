@@ -444,7 +444,7 @@ def isproperty(obj: Any) -> TypeIs[property | cached_property[Any]]:
     return isinstance(obj, (property, cached_property))
 
 
-def isgenericalias(obj: Any) -> TypeIs[types.GenericAlias | types.UnionType]:
+def isgenericalias(obj: Any) -> TypeIs[types.GenericAlias]:
     """Check if the object is a generic alias."""
     if isinstance(obj, (types.GenericAlias, types.UnionType)):
         return True
