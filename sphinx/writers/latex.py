@@ -112,6 +112,11 @@ class Table:
         self.header: list[str] = []
         self.body: list[str] = []
         self.align = node.get('align', 'default')
+        self.width = (
+            rstdim_to_latexdim(node['width']) or r'\linewidth'
+            if 'width' in node
+            else r'\linewidth'
+        )
         self.classes: list[str] = node.get('classes', [])
         self.styles: list[str] = []
         if 'standard' in self.classes:

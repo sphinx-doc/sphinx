@@ -1721,6 +1721,21 @@ def test_latex_table_complex_tables(app: SphinxTestApp) -> None:
 
 
 @pytest.mark.sphinx('latex', testroot='latex-table')
+def test_latex_table_width_option(app: SphinxTestApp) -> None:
+    app.build(force_all=True)
+    result = (app.outdir / 'projectnamenotset.tex').read_text(encoding='utf8')
+    tables = {}
+    for chap in re.split(r'\\(?:section|renewcommand){', result)[1:]:
+        sectname, _, content = chap.partition('}')
+        tables[sectname] = content.strip()
+
+    assert (
+        r'\begin{tabulary}{0.500\linewidth}[t]{TT}'
+        in tables['table having width option']
+    )
+
+
+@pytest.mark.sphinx('latex', testroot='latex-table')
 def test_latex_table_with_booktabs_and_colorrows(app: SphinxTestApp) -> None:
     app.build(force_all=True)
     result = (app.outdir / 'projectnamenotset.tex').read_text(encoding='utf8')
