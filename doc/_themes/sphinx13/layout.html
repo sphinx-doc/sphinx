@@ -73,7 +73,7 @@
 {% macro prev_next() %}
   <div class="related-pages" role="navigation" aria-label="Related">
     {% if prev -%}
-      <a class="prev-page" href="{{ prev.link }}">
+      <a class="prev-page" href="{{ prev.link }}" {{ accesskey("P") }}>
         <svg><use href="#svg-arrow-right"></use></svg>
         <div class="page-info">
           <div class="context">
@@ -90,7 +90,7 @@
     <div></div>
     {%- endif %}
     {% if next -%}
-      <a class="next-page" href="{{ next.link }}">
+      <a class="next-page" href="{{ next.link }}" {{ accesskey("N") }}>
         <div class="page-info">
           <div class="context">
             <span>{{ _("Next") }}</span>
