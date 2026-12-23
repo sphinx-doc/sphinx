@@ -38,6 +38,18 @@ if TYPE_CHECKING:
     from sphinx.testing.util import SphinxTestApp
 
 
+def test_html_single_viewport_meta(
+    make_app: Callable[..., SphinxTestApp], tmp_path: Path
+) -> None:
+    # https://github.com/sphinx-doc/sphinx/issues/14751
+    (tmp_path / 'conf.py').touch()
+    (tmp_path / 'index.rst').write_text('Title\n=====\n\nText\n', encoding='utf-8')
+    app = make_app(buildername='html', srcdir=tmp_path)
+    app.build(force_all=True)
+    html = (app.outdir / 'index.html').read_text(encoding='utf-8')
+    assert html.count('name="viewport"') == 1
+
+
 def test_html_sidebars_error(
     make_app: Callable[..., SphinxTestApp], tmp_path: Path
 ) -> None:
