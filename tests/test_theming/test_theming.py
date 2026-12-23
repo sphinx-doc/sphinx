@@ -197,6 +197,22 @@ def test_theme_sidebars(app: SphinxTestApp) -> None:
     assert '<h3 id="searchlabel">Quick search</h3>' in result
 
 
+@pytest.mark.sphinx(
+    'html',
+    testroot='theming',
+    confoverrides={
+        'html_theme': 'classic',
+        'html_theme_options.stickysidebar': True,
+    },
+)
+def test_classic_sticky_sidebar_reserves_viewport_height(
+    app: SphinxTestApp,
+) -> None:
+    app.build()
+    css = (app.outdir / '_static' / 'classic.css').read_text(encoding='utf-8')
+    assert 'min-height: calc(100vh - 30px);' in css
+
+
 @pytest.mark.parametrize(
     'theme_name',
     [
