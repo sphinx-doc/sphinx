@@ -193,6 +193,36 @@ def test_autodoc_class_signature_separated_new() -> None:
     ]
 
 
+def test_autodoc_class_signature_separated_dataclass() -> None:
+    # https://github.com/sphinx-doc/sphinx/issues/14985
+    config = _AutodocConfig(
+        autodoc_class_signature='separated',
+        autodoc_typehints='none',
+    )
+    options = {'members': None, 'undoc-members': None}
+    actual = do_autodoc(
+        'class', 'target.dataclass_target.Bare', config=config, options=options
+    )
+    assert actual == [
+        '',
+        '.. py:class:: Bare',
+        '   :module: target.dataclass_target',
+        '',
+        '',
+        '   .. py:method:: Bare.__init__(name, count)',
+        '      :module: target.dataclass_target',
+        '',
+        '',
+        '   .. py:attribute:: Bare.count',
+        '      :module: target.dataclass_target',
+        '',
+        '',
+        '   .. py:attribute:: Bare.name',
+        '      :module: target.dataclass_target',
+        '',
+    ]
+
+
 def test_autoclass_content_both() -> None:
     config = _AutodocConfig(autoclass_content='both')
     options = {'members': None}
