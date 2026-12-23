@@ -113,3 +113,11 @@ class _ClassWithDocumentedInit:
         :param args: Some integer
         :param kwargs: Some integer
         """
+
+
+def starred_args(*args: str, a: int) -> None:
+    r'''G.
+
+    :param \*args: Star values.
+    :param int a: A value.
+    '''

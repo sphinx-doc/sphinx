@@ -853,16 +853,8 @@ def test_autodoc_typehints_description_starred_documented_param(
     # https://github.com/sphinx-doc/sphinx/issues/14794
     app.config.autodoc_typehints = 'description'
     with overwrite_file(
-        app.srcdir / 'target' / 'starred_typehints.py',
-        'def g(*args: str, a: int) -> None:\n'
-        '    r"""G.\n'
-        '\n'
-        '    :param \\*args: Star values.\n'
-        '    :param int a: A value.\n'
-        '    """\n',
-    ), overwrite_file(
         app.srcdir / 'index.rst',
-        '.. autofunction:: target.starred_typehints.g\n',
+        '.. autofunction:: target.typehints.starred_args\n',
     ):
         app.build()
     content = (app.outdir / 'index.txt').read_text(encoding='utf8')
