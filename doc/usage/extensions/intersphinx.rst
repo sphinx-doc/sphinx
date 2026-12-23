@@ -243,6 +243,51 @@ The Intersphinx extension provides the following role.
    - ``:external+invname:reftype:`target```,
      e.g., ``:external+python:doc:`installation```.
 
+Connecting two Sphinx projects
+------------------------------
+
+Suppose that the documentation for a project, ``mylib``, should link to
+objects documented by another Sphinx project, ``otherlib``.
+
+#. Build ``otherlib`` with an HTML builder.  The builder writes an
+   :file:`objects.inv` inventory file to the root of the HTML output
+   directory.  No intersphinx configuration is needed in ``otherlib``.
+
+#. In ``mylib``'s :file:`conf.py`, enable the extension and map a name for
+   the target project to the location of its HTML output:
+
+   .. code-block:: python
+
+      extensions = ['sphinx.ext.intersphinx']
+      intersphinx_mapping = {
+          'otherlib': ('https://otherlib.example.org/en/latest/', None),
+      }
+
+   The second item of the tuple is the location of the inventory file.
+   ``None`` means that :file:`objects.inv` is read from the same location as
+   the HTML documentation.  A local path can be used instead of a URL, which
+   is useful when building both projects locally:
+
+   .. code-block:: python
+
+      intersphinx_mapping = {
+          'otherlib': ('../otherlib/_build/html/', None),
+      }
+
+#. Reference objects in the usual way.  A target that cannot be resolved in
+   ``mylib`` is looked up in ``otherlib``:
+
+   .. code-block:: rst
+
+      See :py:func:`otherlib.client.connect`.
+
+   To require that a target comes from ``otherlib``, use the
+   :rst:role:`external` role with the inventory name:
+
+   .. code-block:: rst
+
+      See :external+otherlib:py:func:`~otherlib.client.connect`.
+
 Showing all links of an Intersphinx mapping file
 ------------------------------------------------
 
