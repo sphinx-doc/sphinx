@@ -486,27 +486,36 @@ def mangle_signature(sig: str, max_chars: int = 30) -> str:
     while re.search(r'{[^}]*}', s):  # contents of curly brackets (ex. dict)
         s = re.sub(r'{[^}]*}', '', s)
 
+    # Split the cleaned signature into individual arguments/options
+    tokens = [token.strip() for token in s.split(', ')]
+
     # Parse the signature to arguments + options
     args: list[str] = []
     opts: list[str] = []
-
-    opt_re = re.compile(r'^(.*, |)([a-zA-Z0-9_*]+)\s*=\s*')
-    while s:
-        m = opt_re.search(s)
-        if not m:
-            # The rest are arguments
-            args = s.split(', ')
-            break
-
-        opts.insert(0, m.group(2))
-        s = m.group(1)[:-2]
-
-    # Strip typehints
-    for i, arg in enumerate(args):
-        args[i] = strip_arg_typehint(arg)
-
-    for i, opt in enumerate(opts):
-        opts[i] = strip_arg_typehint(opt)
+    trailing_args: list[str] = []
+    seen_default = False
+    for token in tokens:
+        # Find a default marker at bracket depth 0
+        depth = 0
+        eq_index = -1
+        for i, ch in enumerate(token):
+            if ch == '[':
+                depth += 1
+            elif ch == ']':
+                depth = max(0, depth - 1)
+            elif ch == '=' and depth == 0:
+                eq_index = i
+                break
+        if eq_index >= 0:
+            name = token[:eq_index].strip()
+            opts.append(strip_arg_typehint(name))
+            seen_default = True
+        else:
+            stripped = strip_arg_typehint(token)
+            if seen_default:
+                trailing_args.append(stripped)
+            else:
+                args.append(stripped)
 
     # Produce a more compact signature
     sig = limited_join(', ', args, max_chars=max_chars - 2)
@@ -517,6 +526,9 @@ def mangle_signature(sig: str, max_chars: int = 30) -> str:
             sig += '[, %s]' % limited_join(
                 ', ', opts, max_chars=max_chars - len(sig) - 4 - 2
             )
+    if trailing_args:
+        tail = ', '.join(trailing_args)
+        sig = f'{sig}, {tail}' if sig else tail
 
     return '(%s)' % sig
 
