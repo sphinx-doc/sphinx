@@ -844,3 +844,27 @@ def test_autodoc_typehints_format_fully_qualified_for_newtype_alias() -> None:
         '   alias of :py:class:`datetime.date`',
         '',
     ]
+
+
+@pytest.mark.sphinx('text', testroot='ext-autodoc', copy_test_root=True)
+def test_autodoc_typehints_description_starred_documented_param(
+    app: SphinxTestApp,
+) -> None:
+    # https://github.com/sphinx-doc/sphinx/issues/14794
+    app.config.autodoc_typehints = 'description'
+    with overwrite_file(
+        app.srcdir / 'target' / 'starred_typehints.py',
+        'def g(*args: str, a: int) -> None:\n'
+        '    r"""G.\n'
+        '\n'
+        '    :param \\*args: Star values.\n'
+        '    :param int a: A value.\n'
+        '    """\n',
+    ), overwrite_file(
+        app.srcdir / 'index.rst',
+        '.. autofunction:: target.starred_typehints.g\n',
+    ):
+        app.build()
+    content = (app.outdir / 'index.txt').read_text(encoding='utf8')
+    assert '*args' in content
+    assert '(*str*)' in content
