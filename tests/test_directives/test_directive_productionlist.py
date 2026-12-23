@@ -151,3 +151,21 @@ def test_productionlist_continuation_lines(
                     | &quot;*&quot; <a class="reference internal" href="#grammar-token-python-grammar-target"><code class="xref docutils literal notranslate"><span class="pre">target</span></code></a>
 """
     assert content == expected
+
+
+
+def test_productionlist_missing_colon_first_rule(
+    make_app: Callable[..., SphinxTestApp], tmp_path: Path
+) -> None:
+    # https://github.com/sphinx-doc/sphinx/issues/14826
+    text = """
+.. productionlist:: g
+   a `b` | "c"
+   b: d
+"""
+    (tmp_path / 'conf.py').touch()
+    (tmp_path / 'index.rst').write_text(text, encoding='utf-8')
+
+    app = make_app(buildername='text', srcdir=tmp_path)
+    app.build(force_all=True)
+    assert 'production list has no valid definitions' in app.warning.getvalue()

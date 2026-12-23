@@ -612,7 +612,12 @@ class ProductionList(SphinxDirective):
         # Must be before extracting production definition triples.
         production_group = self.production_group(lines=lines, options=self.options)
         production_lines = list(self.production_definitions(lines))
-        max_name_len = max(map(len, map(name_getter, production_lines)))
+        if not production_lines:
+            logger.warning(
+                __('production list has no valid definitions'),
+                location=self.get_location(),
+            )
+        max_name_len = max(map(len, map(name_getter, production_lines)), default=0)
         node_location = self.get_location()
 
         productions = [
