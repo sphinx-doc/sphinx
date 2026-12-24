@@ -34,6 +34,12 @@ def test_separate_metadata() -> None:
     assert docstring == 'blah blah blah\n\n'
     assert metadata == {'foo': 'bar', 'baz': ''}
 
+    # A continuation line does not end the field list.
+    text = ':param x: first line\n    continuation\n:meta private:\n'
+    docstring, metadata = separate_metadata(text)
+    assert docstring == ':param x: first line\n    continuation\n'
+    assert metadata == {'private': ''}
+
     # non field_list item breaks field_list
     text = ':meta foo: bar\nblah blah blah\n:meta baz:\n'
     docstring, metadata = separate_metadata(text)

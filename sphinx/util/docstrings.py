@@ -13,6 +13,7 @@ field_list_item_re = re.compile(Body.patterns['field_marker'])
 def separate_metadata(s: str | None) -> tuple[str | None, dict[str, str]]:
     """Separate docstring into metadata and others."""
     in_other_element = False
+    in_field_list = False
     metadata: dict[str, str] = {}
     lines = []
 
@@ -22,10 +23,14 @@ def separate_metadata(s: str | None) -> tuple[str | None, dict[str, str]]:
     for line in prepare_docstring(s):
         if not line.strip():
             in_other_element = False
+            in_field_list = False
+            lines.append(line)
+        elif in_field_list and line.startswith(' '):
             lines.append(line)
         else:
             matched = field_list_item_re.match(line)
             if matched and not in_other_element:
+                in_field_list = True
                 field_name = matched.group()[1:].partition(':')[0]
                 if field_name.startswith('meta '):
                     name = field_name[5:].strip()
@@ -33,6 +38,7 @@ def separate_metadata(s: str | None) -> tuple[str | None, dict[str, str]]:
                 else:
                     lines.append(line)
             else:
+                in_field_list = False
                 in_other_element = True
                 lines.append(line)
 
