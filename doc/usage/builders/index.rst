@@ -48,6 +48,9 @@ The most common builders are:
 **text**
    Build plain text files.
 
+**singletext**
+   Build a single plain text file with the whole content.
+
 **gettext**
    Build gettext-style message catalogs (``.pot`` files).
 
@@ -317,6 +320,20 @@ name is ``rinoh``. Refer to the `rinohtype manual`_ for details.
    .. autoattribute:: supported_image_types
 
    .. versionadded:: 0.4
+
+.. module:: sphinx.builders.singletext
+.. class:: SingleTextBuilder
+
+   This is a text builder that combines the whole project in one output file.
+   The file is named like the root document.  No indices will be generated.
+
+   .. autoattribute:: name
+
+   .. autoattribute:: format
+
+   .. autoattribute:: supported_image_types
+
+   .. versionadded:: 9.3
 
 .. module:: sphinx.builders.manpage
 .. class:: ManualPageBuilder

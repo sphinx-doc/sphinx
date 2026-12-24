@@ -87,6 +87,13 @@ def test_html_with_set_translator_for_text(app: SphinxTestApp) -> None:
     assert translator_class.__name__ == 'ConfTextTranslator'
 
 
+@pytest.mark.sphinx('singletext', testroot='api-set-translator')
+def test_singletext_with_set_translator_for_singletext(app: SphinxTestApp) -> None:
+    translator_class = app.builder.get_translator_class()
+    assert translator_class
+    assert translator_class.__name__ == 'ConfSingleTextTranslator'
+
+
 @pytest.mark.sphinx('xml', testroot='api-set-translator')
 def test_html_with_set_translator_for_xml(app: SphinxTestApp) -> None:
     translator_class = app.builder.get_translator_class()

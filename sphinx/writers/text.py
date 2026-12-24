@@ -426,6 +426,7 @@ class TextTranslator(SphinxTranslator):
             self.nl = os.linesep
         else:
             self.nl = '\n'
+        self.docnames = [self.builder.current_docname]
         self.sectionchars = self.config.text_sectionchars
         self.add_secnumbers = self.config.text_add_secnumbers
         self.secnumber_suffix = self.config.text_secnumber_suffix
@@ -505,6 +506,12 @@ class TextTranslator(SphinxTranslator):
         )
         # XXX header/footer?
 
+    def visit_start_of_file(self, node: Element) -> None:
+        self.docnames.append(node['docname'])
+
+    def depart_start_of_file(self, node: Element) -> None:
+        self.docnames.pop()
+
     def visit_section(self, node: Element) -> None:
         self._title_char = self.sectionchars[self.sectionlevel]
         self.sectionlevel += 1
@@ -549,10 +556,18 @@ class TextTranslator(SphinxTranslator):
 
     def get_section_number_string(self, node: Element) -> str:
         if isinstance(node.parent, nodes.section):
-            anchorname = '#' + node.parent['ids'][0]
+            if self.builder.name == 'singletext':
+                docname = self.docnames[-1]
+                anchorname = f'{docname}/#{node.parent["ids"][0]}'
+                if anchorname not in self.builder.secnumbers:
+                    # try first heading which has no anchor
+                    anchorname = f'{docname}/'
+            else:
+                anchorname = '#' + node.parent['ids'][0]
+                if anchorname not in self.builder.secnumbers:
+                    anchorname = ''  # try first heading which has no anchor
+
             numbers = self.builder.secnumbers.get(anchorname)
-            if numbers is None:
-                numbers = self.builder.secnumbers.get('')
             if numbers is not None:
                 return '.'.join(map(str, numbers)) + self.secnumber_suffix
         return ''

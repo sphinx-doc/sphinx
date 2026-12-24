@@ -63,6 +63,13 @@ def test_build_singlehtml(
     app.build(force_all=True)
 
 
+def test_build_singletext(
+    make_app: Callable[..., SphinxTestApp], nonascii_srcdir: Path
+) -> None:
+    app = make_app('singletext', srcdir=nonascii_srcdir)
+    app.build(force_all=True)
+
+
 def test_build_text(
     make_app: Callable[..., SphinxTestApp], nonascii_srcdir: Path
 ) -> None:

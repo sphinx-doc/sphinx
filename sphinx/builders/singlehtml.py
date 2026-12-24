@@ -7,17 +7,15 @@ from typing import TYPE_CHECKING
 
 from docutils import nodes
 
-from sphinx._cli.util.colour import darkgreen
 from sphinx.builders.html import StandaloneHTMLBuilder
+from sphinx.builders.single import SingleBuilderMixin
 from sphinx.deprecation import RemovedInSphinx10Warning
 from sphinx.environment.adapters.toctree import global_toctree_for_doc
 from sphinx.locale import __
 from sphinx.util import logging
 from sphinx.util.display import progress_message
-from sphinx.util.nodes import inline_all_toctrees
 
 if TYPE_CHECKING:
-    from collections.abc import Set
     from typing import Any
 
     from docutils.nodes import Node
@@ -28,13 +26,11 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-class SingleFileHTMLBuilder(StandaloneHTMLBuilder):
+class SingleFileHTMLBuilder(SingleBuilderMixin, StandaloneHTMLBuilder):
     """Builds the whole document tree as a single HTML page."""
 
     name = 'singlehtml'
     epilog = __('The HTML page is in %(outdir)s.')
-
-    copysource = False
 
     def get_outdated_docs(self) -> str | list[str]:  # type: ignore[override]
         return 'all documents'
@@ -88,56 +84,6 @@ class SingleFileHTMLBuilder(StandaloneHTMLBuilder):
         )
         return self.render_partial(toctree)['fragment']
 
-    def assemble_doctree(self) -> nodes.document:
-        master = self.config.root_doc
-        tree = self.env.get_doctree(master)
-        logger.info(darkgreen(master))
-        tree = inline_all_toctrees(self, set(), master, tree, darkgreen, [master])
-        tree['docname'] = master
-        self.env.resolve_references(tree, master, self)
-        return tree
-
-    def assemble_toc_secnumbers(self) -> dict[str, dict[str, tuple[int, ...]]]:
-        # Assemble toc_secnumbers to resolve section numbers on SingleHTML.
-        # Merge all secnumbers to single secnumber.
-        #
-        # Note: current Sphinx has refid confliction in singlehtml mode.
-        #       To avoid the problem, it replaces key of secnumbers to
-        #       tuple of docname and refid.
-        #
-        #       There are related codes in inline_all_toctres() and
-        #       HTMLTranslter#add_secnumber().
-        new_secnumbers: dict[str, tuple[int, ...]] = {}
-        for docname, secnums in self.env.toc_secnumbers.items():
-            for id, secnum in secnums.items():
-                alias = f'{docname}/{id}'
-                new_secnumbers[alias] = secnum
-
-        return {self.config.root_doc: new_secnumbers}
-
-    def assemble_toc_fignumbers(
-        self,
-    ) -> dict[str, dict[str, dict[str, tuple[int, ...]]]]:
-        # Assemble toc_fignumbers to resolve figure numbers on SingleHTML.
-        # Merge all fignumbers to single fignumber.
-        #
-        # Note: current Sphinx has refid confliction in singlehtml mode.
-        #       To avoid the problem, it replaces key of secnumbers to
-        #       tuple of docname and refid.
-        #
-        #       There are related codes in inline_all_toctres() and
-        #       HTMLTranslter#add_fignumber().
-        new_fignumbers: dict[str, dict[str, tuple[int, ...]]] = {}
-        # {'foo': {'figure': {'id2': (2,), 'id1': (1,)}}, 'bar': {'figure': {'id1': (3,)}}}
-        for docname, fignumlist in self.env.toc_fignumbers.items():
-            for figtype, fignums in fignumlist.items():
-                alias = f'{docname}/{figtype}'
-                new_fignumbers.setdefault(alias, {})
-                for id, fignum in fignums.items():
-                    new_fignumbers[alias][id] = fignum
-
-        return {self.config.root_doc: new_fignumbers}
-
     def get_doc_context(self, docname: str, body: str, metatags: str) -> dict[str, Any]:
         # no relation links...
         toctree = global_toctree_for_doc(
@@ -164,18 +110,6 @@ class SingleFileHTMLBuilder(StandaloneHTMLBuilder):
             'toc': toc,
             'display_toc': display_toc,
         }
-
-    def write_documents(self, _docnames: Set[str]) -> None:
-        self.prepare_writing(self.env.all_docs.keys())
-
-        with progress_message(__('assembling single document'), nonl=False):
-            doctree = self.assemble_doctree()
-            self.env.toc_secnumbers = self.assemble_toc_secnumbers()
-            self.env.toc_fignumbers = self.assemble_toc_fignumbers()
-
-        with progress_message(__('writing')):
-            self.write_doc_serialized(self.config.root_doc, doctree)
-            self.write_doc(self.config.root_doc, doctree)
 
     def finish(self) -> None:
         self.write_additional_files()
