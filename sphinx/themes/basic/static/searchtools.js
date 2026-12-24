@@ -181,13 +181,14 @@ const _orderResultsByScoreThenName = (a, b) => {
  * custom function per language.
  *
  * The regular expression works by splitting the string on consecutive characters
- * that are not Unicode letters, numbers, underscores, or emoji characters.
- * This is the same as ``\W+`` in Python, preserving the surrogate pair area.
+ * that are not Unicode letters, combining marks, numbers, underscores, or emoji
+ * characters. This matches the Python indexer, which keeps combining marks
+ * (such as the vowel signs of Indic scripts) inside words.
  */
 if (typeof splitQuery === "undefined") {
   var splitQuery = (query) =>
     query
-      .split(/[^\p{Letter}\p{Number}_\p{Emoji_Presentation}]+/gu)
+      .split(/[^\p{Letter}\p{Mark}\p{Number}_\p{Emoji_Presentation}]+/gu)
       .filter((term) => term); // remove remaining empty strings
 }
 

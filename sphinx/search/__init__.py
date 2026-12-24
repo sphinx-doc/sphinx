@@ -9,6 +9,8 @@ import json
 import os
 import pickle
 import re
+import sys
+import unicodedata
 from importlib import import_module
 from typing import TYPE_CHECKING
 
@@ -37,6 +39,28 @@ if TYPE_CHECKING:
 
 _NON_MINIFIED_JS_PATH = package_dir.joinpath('search', 'non-minified-js')
 _MINIFIED_JS_PATH = package_dir.joinpath('search', 'minified-js')
+
+
+@functools.cache
+def _word_with_marks_re() -> re.Pattern[str]:
+    r"""Like ``\w+``, but combining marks (Unicode category M) are part of the word.
+
+    ``\w`` does not match combining marks, such as the vowel signs and viramas
+    of Indic scripts, so ``\w+`` would split most words in those scripts.
+    The character class is built once, on first use with non-ASCII text.
+    """
+    ranges = []
+    start = prev = -2
+    for code_point in range(sys.maxunicode + 1):
+        if unicodedata.category(chr(code_point)).startswith('M'):
+            if code_point != prev + 1:
+                if start >= 0:
+                    ranges.append((start, prev))
+                start = code_point
+            prev = code_point
+    ranges.append((start, prev))
+    marks = ''.join(f'\\U{a:08x}-\\U{b:08x}' for a, b in ranges)
+    return re.compile(rf'[\w{marks}]+')
 
 
 class SearchLanguage:
@@ -96,7 +120,9 @@ var Stemmer = function () {
         at white spaces, which should be enough for most languages except CJK
         languages.
         """
-        return self._word_re.findall(input)
+        if input.isascii():
+            return self._word_re.findall(input)
+        return _word_with_marks_re().findall(input)
 
     def stem(self, word: str) -> str:
         """This method implements stemming algorithm of the Python version.

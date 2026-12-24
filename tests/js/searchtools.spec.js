@@ -310,4 +310,9 @@ describe("splitQuery regression tests", () => {
     // prettier-ignore
     expect(parts).toEqual(["Löschen", "Prüfung", "Abändern", "ærlig", "spørsmål"])
   });
+
+  it("keeps combining marks inside words (Indic scripts)", () => {
+    const parts = splitQuery("हिन्दी भाषा, தமிழ் நாடு");
+    expect(parts).toEqual(["हिन्दी", "भाषा", "தமிழ்", "நாடு"]);
+  });
 });
