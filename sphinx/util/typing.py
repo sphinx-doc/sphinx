@@ -303,7 +303,7 @@ def restify(cls: Any, mode: _RestifyMode = 'fully-qualified-except-typing') -> s
                 rf'\ [{args}, {meta}]'
             )
         elif isinstance(cls, typing.NewType):
-            return f':py:class:`{module_prefix}{cls.__module__}.{cls.__name__}`'  # pyrefly: ignore[missing-attribute]
+            return f':py:class:`{module_prefix}{cls.__module__}.{cls.__name__}`'
         elif isinstance(cls, types.UnionType) or (
             isgenericalias(cls)
             and not isinstance(cls, types.UnionType)
@@ -374,7 +374,7 @@ def restify(cls: Any, mode: _RestifyMode = 'fully-qualified-except-typing') -> s
             return f':py:class:`{cls.__forward_arg__}`'
         else:
             # not a class (ex. TypeVar) but should have a __name__
-            return f':py:obj:`{module_prefix}{cls.__module__}.{cls.__name__}`'
+            return f':py:obj:`{module_prefix}{cls.__module__}.{cls.__name__}`'  # pyrefly: ignore[missing-attribute]
     except (AttributeError, TypeError) as exc:
         logger.debug('restify on %r in mode %r failed: %r', cls, mode, exc)
         return object_description(cls)
