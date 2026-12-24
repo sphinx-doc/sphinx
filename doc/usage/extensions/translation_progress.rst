@@ -1,5 +1,5 @@
 :mod:`sphinx.ext.translation_progress` -- Translation progress notices
-===================================================================
+======================================================================
 
 Enable the extension in :file:`conf.py` to show a note on documents
 that contain untranslated text.

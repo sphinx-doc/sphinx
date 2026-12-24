@@ -1,5 +1,7 @@
 """Tests for the translation progress extension."""
 
+from __future__ import annotations
+
 from docutils import nodes
 from docutils.utils import new_document
 
