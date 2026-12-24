@@ -13,6 +13,8 @@ Deprecated
 Features added
 --------------
 
+* #11537: Add the opt-in ``sphinx.ext.translation_progress`` extension.
+
 Bugs fixed
 ----------
 
