@@ -16,6 +16,8 @@ Features added
 Bugs fixed
 ----------
 
+* autodoc: Recognise metadata fields after a multi-line parameter description.
+  Patch by leo-chen-ai
 * #14797: Add missing hyphen to CVE and CWE role formats.
   Patch by Hugo van Kemenade
 * #14822: LaTeX: duplicate destination warnings for wrapped long
