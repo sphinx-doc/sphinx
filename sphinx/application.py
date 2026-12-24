@@ -87,6 +87,7 @@ builtin_extensions: tuple[str, ...] = (
     'sphinx.builders.linkcheck',
     'sphinx.builders.manpage',
     'sphinx.builders.singlehtml',
+    'sphinx.builders.singletext',
     'sphinx.builders.texinfo',
     'sphinx.builders.text',
     'sphinx.builders.xml',

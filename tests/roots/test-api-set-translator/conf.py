@@ -50,6 +50,10 @@ class ConfTextTranslator(TextTranslator):
     pass
 
 
+class ConfSingleTextTranslator(TextTranslator):
+    pass
+
+
 class ConfXMLTranslator(XMLTranslator):
     pass
 
@@ -68,5 +72,6 @@ def setup(app):
     app.set_translator('man', ConfManualPageTranslator)
     app.set_translator('texinfo', ConfTexinfoTranslator)
     app.set_translator('text', ConfTextTranslator)
+    app.set_translator('singletext', ConfSingleTextTranslator)
     app.set_translator('xml', ConfXMLTranslator)
     app.set_translator('pseudoxml', ConfPseudoXMLTranslator)

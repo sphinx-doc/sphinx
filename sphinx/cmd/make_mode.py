@@ -38,6 +38,7 @@ BUILDERS = [
     ('posix', 'latexpdf', 'to make LaTeX and PDF files (default pdflatex)'),
     ('posix', 'latexpdfja', 'to make LaTeX files and run them through platex/dvipdfmx'),
     ('', 'text', 'to make text files'),
+    ('', 'singletext', 'to make a single large text file'),
     ('', 'man', 'to make manual pages'),
     ('', 'texinfo', 'to make Texinfo files'),
     ('posix', 'info', 'to make Texinfo files and run them through makeinfo'),
