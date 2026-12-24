@@ -1021,7 +1021,7 @@ class _GenericRepository[M: Base]:
     def __init__(self, member_type: type[M], root: str | dt.date) -> None:
         pass
 
-    def transform[R](self, item: M, when: dt.date) -> R:
+    def transform[R](self, item: M, when: dt.date, default: R) -> R:
         raise NotImplementedError
 
 
