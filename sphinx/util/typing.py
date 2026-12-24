@@ -306,6 +306,7 @@ def restify(cls: Any, mode: _RestifyMode = 'fully-qualified-except-typing') -> s
             return f':py:class:`{module_prefix}{cls.__module__}.{cls.__name__}`'
         elif isinstance(cls, types.UnionType) or (
             isgenericalias(cls)
+            and not isinstance(cls, types.UnionType)
             and cls_module_is_typing
             and cls.__origin__ is typing.Union
         ):
@@ -321,14 +322,14 @@ def restify(cls: Any, mode: _RestifyMode = 'fully-qualified-except-typing') -> s
         elif cls.__module__ in {'__builtin__', 'builtins'}:
             if hasattr(cls, '__args__'):
                 if not cls.__args__:  # Empty tuple, list, ...
-                    return rf':py:class:`{cls.__name__}`\ [{cls.__args__!r}]'
+                    return rf':py:class:`{cls.__name__}`\ [{cls.__args__!r}]'  # pyrefly: ignore[missing-attribute]
 
                 concatenated_args = ', '.join(
                     restify(arg, mode) for arg in cls.__args__
                 )
-                return rf':py:class:`{cls.__name__}`\ [{concatenated_args}]'
-            return f':py:class:`{cls.__name__}`'
-        elif isgenericalias(cls):
+                return rf':py:class:`{cls.__name__}`\ [{concatenated_args}]'  # pyrefly: ignore[missing-attribute]
+            return f':py:class:`{cls.__name__}`'  # pyrefly: ignore[missing-attribute]
+        elif isgenericalias(cls) and not isinstance(cls, types.UnionType):
             if cls.__name__ and not isinstance(cls.__origin__, typing._SpecialForm):
                 # Represent generic aliases as the classes in ``typing`` rather
                 # than the underlying aliased classes,
@@ -373,7 +374,7 @@ def restify(cls: Any, mode: _RestifyMode = 'fully-qualified-except-typing') -> s
             return f':py:class:`{cls.__forward_arg__}`'
         else:
             # not a class (ex. TypeVar) but should have a __name__
-            return f':py:obj:`{module_prefix}{cls.__module__}.{cls.__name__}`'
+            return f':py:obj:`{module_prefix}{cls.__module__}.{cls.__name__}`'  # pyrefly: ignore[missing-attribute]
     except (AttributeError, TypeError) as exc:
         logger.debug('restify on %r in mode %r failed: %r', cls, mode, exc)
         return object_description(cls)
