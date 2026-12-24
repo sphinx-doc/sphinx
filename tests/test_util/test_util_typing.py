@@ -1052,3 +1052,22 @@ def test_stringify_type_hints_paramspec():
     assert stringify_annotation(P.kwargs, 'fully-qualified') == 'typing.~P'
     assert stringify_annotation(P.kwargs, 'fully-qualified-except-typing') == '~P'
     assert stringify_annotation(P.kwargs, 'smart') == '~typing.~P'
+
+
+class _GenericContainer[M: MyClass1]:
+    member: type[M]
+    path: str | Path
+
+    def __init__(self, member_type: type[M], root: str | Path) -> None:
+        pass
+
+
+def test_get_type_hints_pep695_type_params() -> None:
+    from sphinx.util.typing import get_type_hints
+
+    cls_hints = get_type_hints(_GenericContainer)
+    assert cls_hints['path'] == (str | Path)
+
+    init_hints = get_type_hints(_GenericContainer.__init__)
+    assert init_hints['root'] == (str | Path)
+    assert init_hints['return'] is type(None)

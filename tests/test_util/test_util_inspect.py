@@ -1015,3 +1015,27 @@ def test_is_builtin_class_method() -> None:
     assert not inspect.is_builtin_class_method(
         ObjectWithMroAttr([1, 2, 3]), 'still does not crash'
     )
+
+
+class _GenericRepository[M: Base]:
+    def __init__(self, member_type: type[M], root: str | dt.date) -> None:
+        pass
+
+    def transform[R](self, item: M, when: dt.date, default: R) -> R:
+        raise NotImplementedError
+
+
+def test_signature_pep695_generic_class_methods() -> None:
+    init_sig = inspect.signature(_GenericRepository.__init__, bound_method=True)
+    assert init_sig.parameters['root'].annotation == (str | dt.date)
+    assert init_sig.return_annotation is type(None)
+
+    method_sig = inspect.signature(_GenericRepository.transform, bound_method=True)
+    assert method_sig.parameters['when'].annotation is dt.date
+    assert (
+        method_sig.parameters['item'].annotation
+        is _GenericRepository.__type_params__[0]
+    )
+    assert (
+        method_sig.return_annotation is _GenericRepository.transform.__type_params__[0]
+    )
