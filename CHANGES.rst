@@ -31,6 +31,9 @@ Bugs fixed
 * #3705: LaTeX: Place figure reference anchors above images in
   topics and sidebars.
   Patch by akoroderdeniteenfeld-sudo
+* #15022: HTML search: keep combining marks (such as the vowel signs and
+  viramas of Indic scripts) inside words when indexing and searching.
+  Patch by Kavya Shree.
 
 Testing
 -------

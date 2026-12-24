@@ -514,3 +514,33 @@ def test_check_js_search_indexes(make_app, sphinx_test_tempdir, directory):
         f'Search index fixture {existing_searchindex} does not match regenerated copy.'
     )
     assert fresh_searchindex.read_bytes() == existing_searchindex.read_bytes(), msg
+
+
+def test_split_keeps_combining_marks() -> None:
+    # Vowel signs and viramas (Unicode category M) are part of words in
+    # Indic scripts; ``\w+`` alone would split the words at every one of them.
+    from sphinx.search.en import SearchEnglish
+
+    lang = SearchEnglish({})
+    assert lang.split('यह हिन्दी में एक पृष्ठ है।') == [
+        'यह',
+        'हिन्दी',
+        'में',
+        'एक',
+        'पृष्ठ',
+        'है',
+    ]
+    assert lang.split('વાસ્તવિક શહેર, தமிழ் நாடு') == [
+        'વાસ્તવિક',
+        'શહેર',
+        'தமிழ்',
+        'நாடு',
+    ]
+    # Text without combining marks is split exactly as before.
+    assert lang.split('Hello, wörld! foo_bar 42 中国') == [
+        'Hello',
+        'wörld',
+        'foo_bar',
+        '42',
+        '中国',
+    ]
