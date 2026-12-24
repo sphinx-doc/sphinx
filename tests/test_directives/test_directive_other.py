@@ -221,15 +221,14 @@ def test_include_include_read_event_nested_includes(app: SphinxTestApp) -> None:
     assert doctree.children[1].rawsource == 'The amazing foo.'
 
 
-
-@pytest.mark.parametrize('columns', ('0', '-1'))
+@pytest.mark.parametrize('columns', ['0', '-1'])
 def test_hlist_invalid_columns_option(
     make_app: Callable[..., SphinxTestApp], tmp_path: Path, columns: str
 ) -> None:
     # https://github.com/sphinx-doc/sphinx/issues/14824
     (tmp_path / 'conf.py').touch()
     (tmp_path / 'index.rst').write_text(
-        f"T\n=\n\n.. hlist::\n   :columns: {columns}\n\n   * a\n   * b\n",
+        f'T\n=\n\n.. hlist::\n   :columns: {columns}\n\n   * a\n   * b\n',
         encoding='utf-8',
     )
     app = make_app(buildername='text', srcdir=tmp_path)
