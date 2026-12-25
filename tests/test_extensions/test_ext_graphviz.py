@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import re
 import sys
+import warnings
 from typing import TYPE_CHECKING
 
 import pytest
 
+from sphinx.deprecation import RemovedInSphinx10Warning
 from sphinx.ext.graphviz import ClickableMapDefinition
 
 if TYPE_CHECKING:
@@ -218,3 +220,11 @@ def test_graphviz_parse_mapfile() -> None:
     assert cmap.id == 'inheritance66ff5471b9'
     assert len(cmap.clickable) == 0
     assert cmap.generate_clickable_map() == ''
+
+
+@pytest.mark.sphinx('texinfo', testroot='ext-graphviz')
+@pytest.mark.usefixtures('if_graphviz_found')
+def test_graphviz_texinfo_no_path_deprecation(app: SphinxTestApp) -> None:
+    with warnings.catch_warnings():
+        warnings.simplefilter('error', RemovedInSphinx10Warning)
+        app.build(force_all=True)
