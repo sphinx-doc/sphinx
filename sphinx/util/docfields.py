@@ -389,6 +389,26 @@ class DocFieldTransformer[ObjDescT]:
             fieldtype_name, fieldarg = field_name.astext(), ''
         typedesc, is_typefield = self.typemap.get(fieldtype_name, (None, None))
 
+        # A bare Python parameter name ending in underscores can be parsed as
+        # a reference by docutils. Recover the literal name, including in its
+        # corresponding type field, without changing explicitly marked-up text.
+        if (
+            self.directive.domain == 'py'
+            and typedesc is not None
+            and typedesc.name == 'parameter'
+            and fieldarg
+            and isinstance(reference := field_name[-1], nodes.reference)
+        ):
+            name = reference.astext()
+            raw_name = reference.rawsource
+            if (
+                raw_name.isidentifier()
+                and raw_name in {name + '_', name + '__'}
+                and fieldarg.rsplit(None, 1)[-1] == name
+                and (not is_typefield or fieldarg == name)
+            ):
+                fieldarg += raw_name[len(name) :]
+
         # collect the content, trying not to keep unnecessary paragraphs
         if _is_single_paragraph(field_body):
             paragraph = cast('nodes.paragraph', field_body[0])

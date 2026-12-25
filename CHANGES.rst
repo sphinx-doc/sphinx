@@ -16,6 +16,8 @@ Features added
 Bugs fixed
 ----------
 
+* #519: Python domain: Preserve trailing underscores in parameter names in
+  info field lists.
 * #14797: Add missing hyphen to CVE and CWE role formats.
   Patch by Hugo van Kemenade
 * #14822: LaTeX: duplicate destination warnings for wrapped long
