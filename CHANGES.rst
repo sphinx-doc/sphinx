@@ -31,6 +31,8 @@ Bugs fixed
 * #3705: LaTeX: Place figure reference anchors above images in
   topics and sidebars.
   Patch by akoroderdeniteenfeld-sudo
+* graphviz: fix a ``RemovedInSphinx10Warning`` from the texinfo builder,
+  which sliced the image path as a string.
 
 Testing
 -------
