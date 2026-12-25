@@ -431,11 +431,14 @@ class StandaloneHTMLBuilder(Builder):
             from sphinx.search import IndexBuilder
 
             lang = self.config.html_search_language or self.config.language
+            scoring = self.config.html_search_scorer
+            if scoring:
+                scoring = str(self.confdir / scoring)
             self.indexer = IndexBuilder(
                 self.env,
                 lang,
                 self.config.html_search_options,
-                self.config.html_search_scorer,
+                scoring,
             )
             self.load_indexer(docnames)
 
