@@ -1383,6 +1383,7 @@ Options for warning control
    * ``duplicate_declaration.cpp``
    * ``epub.duplicated_toc_entry``
    * ``epub.unknown_project_files``
+   * ``ext.<extension name>``
    * ``i18n.babel``
    * ``i18n.inconsistent_references``
    * ``i18n.not_readable``
@@ -1402,6 +1403,8 @@ Options for warning control
    * ``ref.python``
    * ``ref.ref``
    * ``ref.term``
+   * ``serial.read``
+   * ``serial.write``
    * ``source_code_parser.c``
    * ``source_code_parser.cpp``
    * ``toc.circular``
@@ -1427,6 +1430,20 @@ Options for warning control
 
    You can choose from these types.  You can also give only the first
    component to exclude all warnings attached to it.
+
+   When an extension prevents parallel reading or writing, Sphinx issues
+   two warnings. One names the extension (``ext.<extension name>``).
+   The other identifies the phase that runs serially (``serial.read``
+   or ``serial.write``).
+
+   For example, if ``myproject.notes`` does not support parallel reading,
+   the following setting in :file:`conf.py` suppresses both warnings.
+
+   .. code-block:: python
+
+      suppress_warnings = ['ext.myproject.notes', 'serial.read']
+
+   Sphinx still reads the documents serially.
 
    .. versionadded:: 1.4
       ``ref.citation``, ``ref.doc``, ``ref.keyword``,
@@ -1490,6 +1507,9 @@ Options for warning control
 
    .. versionadded:: 9.0
       ``duration``.
+
+   .. versionadded:: 9.3
+      ``ext.<extension name>``, ``serial.read``, and ``serial.write``.
 
 
 Builder options
