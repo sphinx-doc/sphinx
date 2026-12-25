@@ -13,6 +13,10 @@ Deprecated
 Features added
 --------------
 
+* #11003: Allow suppressing warnings about extensions that prevent parallel
+  reading or writing and the resulting switch to serial processing.
+  Patch by Bharani Kudala
+
 Bugs fixed
 ----------
 

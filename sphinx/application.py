@@ -1882,13 +1882,10 @@ class Sphinx:
 
         for ext in self.extensions.values():
             allowed = getattr(ext, attrname, None)
-            if allowed is None:
-                logger.warning(message_not_declared, ext.name)
-                logger.warning(__('doing serial %s'), typ)
-                return False
-            elif not allowed:
-                logger.warning(message_not_safe, ext.name)
-                logger.warning(__('doing serial %s'), typ)
+            if not allowed:
+                message = message_not_declared if allowed is None else message_not_safe
+                logger.warning(message, ext.name, type='ext', subtype=ext.name)
+                logger.warning(__('doing serial %s'), typ, type='serial', subtype=typ)
                 return False
 
         return True

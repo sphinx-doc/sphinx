@@ -155,6 +155,19 @@ def test_add_is_parallel_allowed(app: SphinxTestApp) -> None:
     app.warning.truncate(0)  # reset warnings
 
 
+@pytest.mark.sphinx('html', testroot='extensions')
+def test_suppress_serial_warnings(app: SphinxTestApp) -> None:
+    app.setup_extension('write_serial')
+    app.config.suppress_warnings = ['ext.write_serial', 'serial.read']
+
+    assert app.is_parallel_allowed('read') is False
+    assert app.warning.getvalue() == ''
+
+    assert app.is_parallel_allowed('write') is False
+    assert 'doing serial write [serial.write]' in app.warning.getvalue()
+    assert app._warncount == 1
+
+
 @pytest.mark.sphinx('dummy', testroot='root')
 def test_build_specific(app: SphinxTestApp) -> None:
     app.builder.build = Mock()  # type: ignore[method-assign,misc]
