@@ -8,6 +8,7 @@ import subprocess
 import xml.etree.ElementTree as ET
 from hashlib import sha1
 from itertools import chain
+from pathlib import Path
 from subprocess import CalledProcessError
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit, urlunsplit
@@ -480,7 +481,7 @@ def render_dot_texinfo(
         logger.warning(__('dot code %r: %s'), code, exc)
         raise nodes.SkipNode from exc
     if fname is not None:
-        self.body.append('@image{%s,,,[graphviz],png}\n' % fname[:-4])
+        self.body.append('@image{%s,,,[graphviz],png}\n' % Path(fname).with_suffix(''))
     raise nodes.SkipNode
 
 
