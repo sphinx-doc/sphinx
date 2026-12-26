@@ -13,6 +13,10 @@ Deprecated
 Features added
 --------------
 
+* #11537: Add :mod:`sphinx.ext.translationprogress`, a built-in extension
+  that shows a note on documents that are not fully translated.
+  Patch by llnzfr.
+
 Bugs fixed
 ----------
 
