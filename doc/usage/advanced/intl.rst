@@ -404,6 +404,9 @@ depending on the value of the ``translated`` attribute.
 The ``|translation progress|`` substitution can be used to display the
 percentage of nodes that have been translated on a per-document basis.
 
+The :mod:`sphinx.ext.translationprogress` extension uses this information
+to show a note at the top of every document that is not fully translated.
+
 .. rubric:: Footnotes
 
 .. [1] See the `GNU gettext utilities
