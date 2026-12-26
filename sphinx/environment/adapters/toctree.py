@@ -105,6 +105,7 @@ def global_toctree_for_doc(
             tags=tags,
         )
         for toctree_node in env.master_doctree.findall(addnodes.toctree)
+        if not toctree_node.get('local')
     )
     toctrees = [toctree for toctree in resolved if toctree is not None]
 
@@ -216,6 +217,9 @@ def _resolve_toctree(
     for refnode in newnode.findall(nodes.reference):
         if url_re.match(refnode['refuri']) is None:
             rel_uri = builder.get_relative_uri(docname, refnode['refuri'])
+            if refnode['anchorname']:
+                # singlehtml uses a fragment for the document itself.
+                rel_uri = rel_uri.partition('#')[0]
             refnode['refuri'] = rel_uri + refnode['anchorname']
     return newnode
 
@@ -235,6 +239,10 @@ def _entries_from_toctree(
     subtree: bool = False,
 ) -> list[Element]:
     """Return TOC entries for a toctree node."""
+    # A parent toctree already includes the sections of its child documents.
+    include_self_sections = (
+        not subtree and not titles_only and toctreenode.get('self-sections', False)
+    )
     entries: list[Element] = []
     for title, ref in toctreenode['entries']:
         try:
@@ -250,6 +258,7 @@ def _entries_from_toctree(
                 excluded,
                 toctreenode,
                 parents,
+                include_self_sections=include_self_sections,
             )
         except LookupError:
             continue
@@ -274,6 +283,14 @@ def _entries_from_toctree(
                         top_level.pop(1)
         # resolve all sub-toctrees
         for sub_toc_node in list(toc.findall(addnodes.toctree)):
+            if sub_toc_node.get('local'):
+                parent = sub_toc_node.parent
+                parent.remove(sub_toc_node)
+                # Drop empty lists, including those wrapping an only node.
+                while parent is not toc and not parent.children:
+                    parent.parent.remove(parent)
+                    parent = parent.parent
+                continue
             if sub_toc_node.get('hidden', False) and not includehidden:
                 continue
             for i, entry in enumerate(
@@ -318,6 +335,8 @@ def _toctree_entry(
     excluded: Matcher,
     toctreenode: addnodes.toctree,
     parents: list[str],
+    *,
+    include_self_sections: bool,
 ) -> tuple[Element, str]:
     from sphinx.domains.std import StandardDomain
 
@@ -326,7 +345,13 @@ def _toctree_entry(
         if url_re.match(ref):
             toc = _toctree_url_entry(title, ref)
         elif ref == 'self':
-            toc = _toctree_self_entry(title, toctreenode['parent'], env.titles)
+            toc = _toctree_self_entry(
+                title,
+                toctreenode['parent'],
+                env,
+                tags,
+                include_sections=include_self_sections,
+            )
         elif ref in StandardDomain._virtual_doc_names:
             toc = _toctree_generated_entry(title, ref)
         else:
@@ -398,20 +423,46 @@ def _toctree_url_entry(title: str, ref: str) -> nodes.bullet_list:
 def _toctree_self_entry(
     title: str,
     ref: str,
-    titles: dict[str, nodes.title],
+    env: BuildEnvironment,
+    tags: Tags,
+    *,
+    include_sections: bool,
 ) -> nodes.bullet_list:
-    # 'self' refers to the document from which this
-    # toctree originates
     if not title:
-        title = clean_astext(titles[ref])
+        title = clean_astext(env.titles[ref])
     reference = nodes.reference(
         '', '', internal=True, refuri=ref, anchorname='', *[nodes.Text(title)]
     )
     para = addnodes.compact_paragraph('', '', reference)
     item = nodes.list_item('', para)
-    # don't show subitems
-    toc = nodes.bullet_list('', item)
-    return toc
+    if not include_sections:
+        return nodes.bullet_list('', item)
+
+    # Keep only headings below the document title. Expanding embedded
+    # toctrees here would also expand the one containing this 'self' entry.
+    tocdepth = env.metadata[ref].get('tocdepth', 0)
+    toc = _toctree_copy(env.tocs[ref], 2, tocdepth, False, tags)
+    _keep_section_entries(toc)
+    if len(toc) and isinstance(first := toc[0], nodes.list_item):
+        if isinstance(sections := first[-1], nodes.bullet_list):
+            item += sections
+    return nodes.bullet_list('', item)
+
+
+def _keep_section_entries(toc: nodes.bullet_list) -> None:
+    for entry in list(toc):
+        if not isinstance(entry, nodes.list_item):
+            toc.remove(entry)
+            continue
+        para = entry[0]
+        if isinstance(para, addnodes.compact_paragraph) and para.get(
+            'skip_section_number'
+        ):
+            toc.remove(entry)
+        elif isinstance(sections := entry[-1], nodes.bullet_list):
+            _keep_section_entries(sections)
+            if not len(sections):
+                entry.remove(sections)
 
 
 def _toctree_generated_entry(title: str, ref: str) -> nodes.bullet_list:

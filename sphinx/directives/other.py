@@ -56,7 +56,9 @@ class TocTree(SphinxDirective):
         'glob': directives.flag,
         'hidden': directives.flag,
         'includehidden': directives.flag,
+        'local': directives.flag,
         'numbered': int_or_nothing,
+        'self-sections': directives.flag,
         'titlesonly': directives.flag,
         'reversed': directives.flag,
     }
@@ -74,6 +76,8 @@ class TocTree(SphinxDirective):
         subnode['glob'] = 'glob' in self.options
         subnode['hidden'] = 'hidden' in self.options
         subnode['includehidden'] = 'includehidden' in self.options
+        subnode['local'] = 'local' in self.options
+        subnode['self-sections'] = 'self-sections' in self.options
         subnode['numbered'] = self.options.get('numbered', 0)
         subnode['titlesonly'] = 'titlesonly' in self.options
         self.set_source_info(subnode)

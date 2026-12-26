@@ -105,3 +105,45 @@ def test_toctree_multiple_parents(
         )
         etree = cached_etree_parse(app.outdir / 'charlie.html')
         check_xpath(etree, 'charlie.html', xpath=xpath_delta_children, check='Charlie')
+
+
+@pytest.mark.sphinx('html', testroot='toctree-self')
+def test_toctree_self_sections(
+    app: SphinxTestApp, cached_etree_parse: Callable[[Path], ElementTree]
+) -> None:
+    app.build()
+    index = cached_etree_parse(app.outdir / 'index.html')
+    local_links = index.findall(".//section[@id='how-to-guides']//li/a")
+    assert [a.get('href') for a in local_links] == ['install.html', 'deploy.html']
+
+    # A nested landing page already contributes its headings to the parent.
+    reference = cached_etree_parse(app.outdir / 'reference.html')
+    local_links = reference.findall(".//section[@id='commands']//li/a")
+    assert [a.get('href') for a in local_links] == ['build.html']
+    assert isinstance(app.builder, StandaloneHTMLBuilder)
+    assert app.builder.relations['build'] == ['reference', 'reference', 'install']
+
+    for page, prefix in [('index', ''), ('install', 'index.html')]:
+        tree = cached_etree_parse(app.outdir / f'{page}.html')
+        links = tree.findall(".//div[@class='sphinxsidebarwrapper']//li/a")
+        assert [(a.text, a.get('href')) for a in links] == [
+            ('Guides', prefix or '#'),
+            ('Installation', f'{prefix}#installation'),
+            ('Production', f'{prefix}#production'),
+            ('Reference', 'reference.html'),
+            ('Commands', 'reference.html#commands'),
+        ]
+    assert not app.warning.getvalue()
+
+
+@pytest.mark.sphinx('singlehtml', testroot='toctree-self')
+def test_singlehtml_self_sections(
+    app: SphinxTestApp, cached_etree_parse: Callable[[Path], ElementTree]
+) -> None:
+    app.build()
+    tree = cached_etree_parse(app.outdir / 'index.html')
+    links = tree.findall(".//div[@class='sphinxsidebarwrapper']//li/a")
+    targets = {a.text: a.get('href') for a in links}
+    assert targets['Installation'] == '#installation'
+    assert targets['Production'] == '#production'
+    assert targets['Commands'] == '#commands'
