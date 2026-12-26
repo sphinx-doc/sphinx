@@ -1,1 +1,1 @@
-linkcheck_timeout = 0.25
+# Empty config for linkcheck case sensitivity tests
