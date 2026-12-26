@@ -3,6 +3,7 @@ from __future__ import annotations
 import ast
 import functools
 import operator
+import re
 import token
 from collections import deque
 from inspect import Parameter
@@ -25,6 +26,11 @@ if TYPE_CHECKING:
 
     from sphinx.addnodes import desc_signature
     from sphinx.environment import BuildEnvironment
+
+_string_literal_re = re.compile(
+    r"""(?<!\w)[bru]{0,2}('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")""",
+    re.IGNORECASE | re.DOTALL,
+)
 
 
 def parse_reftarget(
@@ -538,6 +544,65 @@ def _keyword_only_separator() -> addnodes.desc_parameter:
     return addnodes.desc_parameter('*', '', keyword_only_op)
 
 
+def _split_arglist(arglist: str) -> Iterator[str | tuple[str, str, str]]:
+    """Split a list of arguments at the commas between parameters.
+
+    Yield a ``(name, annotation, default value)`` tuple for each parameter,
+    and ``'['`` or ``']'`` where a group of optional parameters opens or closes.
+
+    Commas in string literals and in brackets are part of the parameter.
+    A square bracket opens an optional group, rather than a subscript or a list,
+    if it is at the start of a parameter or directly before a comma.
+    """
+    closing = {'(': ')', '[': ']', '{': '}', '<': '>'}
+    expected: list[str] = []  # the closing brackets of the open brackets
+    param = ['', '', '']
+    part = 0  # index in ``param``
+    pos = 0
+    while pos < len(arglist):
+        if string := _string_literal_re.match(arglist, pos):
+            param[part] += string[0]
+            pos = string.end()
+            continue
+
+        char = arglist[pos]
+        pos += 1
+        if expected:
+            if char == expected[-1]:
+                expected.pop()
+            elif char in '([{' or (char == '<' and '>' in expected):
+                expected.append(closing[char])
+        elif char in ',]' or (
+            char == '['
+            and (not ''.join(param).strip() or arglist[pos:].lstrip().startswith(','))
+        ):
+            yield param[0], param[1], param[2]
+            if char != ',':
+                yield char
+            param = ['', '', '']
+            part = 0
+            continue
+        elif char == '=' and part < 2:
+            part = 2
+            continue
+        elif char == ':' and part == 0:
+            part = 1
+            continue
+        elif char == '[' and part == 0:
+            # e.g. the base classes in ``MyList(list[T])``
+            msg = 'not a list of parameters'
+            raise IndexError(msg)
+        elif char in '([{' or (char == '<' and part == 2 and not param[2].strip()):
+            # '<' only opens a bracket in a default value like ``<A x=1, y=2>``
+            expected.append(closing[char])
+        param[part] += char
+
+    if expected:
+        msg = 'unbalanced brackets'
+        raise IndexError(msg)
+    yield param[0], param[1], param[2]
+
+
 def _pseudo_parse_arglist(
     signode: desc_signature,
     arglist: str,
@@ -549,8 +614,7 @@ def _pseudo_parse_arglist(
     """'Parse' a list of arguments separated by commas.
 
     Arguments can have "optional" annotations given by enclosing them in
-    brackets.  Currently, this will split at any comma, even if it's inside a
-    string literal (e.g. default argument value).
+    brackets.
     """
     # TODO: decompose 'env' parameter into only the required bits
     paramlist = addnodes.desc_parameterlist()
@@ -558,31 +622,19 @@ def _pseudo_parse_arglist(
     paramlist['multi_line_trailing_comma'] = trailing_comma
     stack: list[Element] = [paramlist]
     try:
-        for argument in arglist.split(','):
-            argument = argument.strip()
-            ends_open = ends_close = 0
-            while argument.startswith('['):
+        for argument in _split_arglist(arglist):
+            if argument == '[':
                 stack.append(addnodes.desc_optional())
                 stack[-2] += stack[-1]
-                argument = argument[1:].strip()
-            while argument.startswith(']'):
+            elif argument == ']':
                 stack.pop()
-                argument = argument[1:].strip()
-            while argument.endswith(']') and not argument.endswith('[]'):
-                ends_close += 1
-                argument = argument[:-1].strip()
-            while argument.endswith('['):
-                ends_open += 1
-                argument = argument[:-1].strip()
-            if argument:
-                param_with_annotation, _, default_value = argument.partition('=')
-                param_name, _, annotation = param_with_annotation.partition(':')
-                del param_with_annotation
+            elif any(map(str.strip, argument)):
+                param_name, annotation, default_value = map(str.strip, argument)
 
                 node = addnodes.desc_parameter()
-                node += addnodes.desc_sig_name('', param_name.strip())
+                node += addnodes.desc_sig_name('', param_name)
                 if annotation:
-                    children = _parse_annotation(annotation.strip(), env=env)
+                    children = _parse_annotation(annotation, env=env)
                     node += addnodes.desc_sig_punctuation('', ':')
                     node += addnodes.desc_sig_space()
                     node += addnodes.desc_sig_name('', '', *children)  # type: ignore[arg-type]
@@ -594,18 +646,11 @@ def _pseudo_parse_arglist(
                         node += addnodes.desc_sig_space()
                     node += nodes.inline(
                         '',
-                        default_value.strip(),
+                        default_value,
                         classes=['default_value'],
                         support_smartquotes=False,
                     )
                 stack[-1] += node
-            while ends_open:
-                stack.append(addnodes.desc_optional())
-                stack[-2] += stack[-1]
-                ends_open -= 1
-            while ends_close:
-                stack.pop()
-                ends_close -= 1
         if len(stack) != 1:
             raise IndexError  # ruff: ignore[raise-within-try]
     except IndexError:

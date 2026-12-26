@@ -82,6 +82,55 @@ def test_function_signatures(app: Sphinx) -> None:
                 assert rv == expect
 
 
+@pytest.mark.parametrize(
+    ('arglist', 'params', 'targets'),
+    [
+        # commas in annotations
+        (
+            'a: dict[str, int] = <factory>, b: bool = True',
+            ['a: dict[str, int] = <factory>', 'b: bool = True'],
+            ['dict', 'str', 'int', 'bool'],
+        ),
+        (
+            'a: Callable[[int, str], None], b=<factory>',
+            ['a: Callable[[int, str], None]', 'b=<factory>'],
+            ['Callable', 'int', 'str', 'None'],
+        ),
+        (
+            'a: Annotated[int, Gt(gt=0)] = <factory>',
+            ['a: Annotated[int, Gt(gt=0)] = <factory>'],
+            ['Annotated', 'int', 'Gt'],
+        ),
+        # commas in default values
+        (
+            "a: str = 'IMPORTANT: x, it\\'s: [y', b=<factory>",
+            ["a: str = 'IMPORTANT: x, it\\'s: [y'", 'b=<factory>'],
+            ['str'],
+        ),
+        (
+            "a: tuple[type, ...] = (<class 'str'>, <class 'dict'>)",
+            ["a: tuple[type, ...] = (<class 'str'>, <class 'dict'>)"],
+            ['tuple', 'type'],
+        ),
+        ("a=<A x='y', z=1>, b=it's", ["a=<A x='y', z=1>", "b=it's"], []),
+        # combined with optional parameters
+        (
+            'a: dict[str, int] = <factory>[, b: list[int][, c=[1, 2]]]',
+            ['a: dict[str, int] = <factory>', 'b: list[int]', 'c=[1, 2]'],
+            ['dict', 'str', 'int', 'list', 'int'],
+        ),
+    ],
+)
+def test_pseudo_parse_arglist_nested_commas(
+    app: Sphinx, arglist: str, params: list[str], targets: list[str]
+) -> None:
+    # https://github.com/sphinx-doc/sphinx/issues/14159
+    signode = addnodes.desc_signature('', '')
+    _pseudo_parse_arglist(signode, arglist, env=app.env)
+    assert [p.astext() for p in signode.findall(desc_parameter)] == params
+    assert [x['reftarget'] for x in signode.findall(pending_xref)] == targets
+
+
 @pytest.mark.sphinx('dummy', testroot='domain-py')
 def test_domain_py_xrefs(app):
     """Domain objects have correct prefixes when looking up xrefs"""
