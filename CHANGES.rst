@@ -31,6 +31,8 @@ Bugs fixed
 * #3705: LaTeX: Place figure reference anchors above images in
   topics and sidebars.
   Patch by akoroderdeniteenfeld-sudo
+* HTML: Leave search and navigation shortcuts to the editor when
+  focus is inside a ``contenteditable`` element.
 
 Testing
 -------
