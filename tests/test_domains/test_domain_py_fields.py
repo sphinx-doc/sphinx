@@ -609,3 +609,55 @@ def test_type_field(app):
         reftarget='typing.Any',
         refspecific=False,
     )
+
+
+@pytest.mark.sphinx('html', testroot='_blank')
+@pytest.mark.parametrize(
+    ('fields', 'name', 'type_target'),
+    [
+        (':param name: description', 'name', None),
+        (':param name_: description', 'name_', None),
+        (':param name__: description', 'name__', None),
+        (':keyword class_: description', 'class_', None),
+        (':param café_: description', 'café_', None),
+        (':param int name_: description', 'name_', 'int'),
+        (':param name_: description\n   :type name\\_: int', 'name_', 'int'),
+        (':param name\\_: description\n   :type name_: int', 'name_', 'int'),
+        (':param name\\_: description', 'name_', None),
+        (':param ``name_``: description', 'name_', None),
+        (':param `name`_: description', 'name', None),
+        (':param foo-bar_: description', 'foo-bar', None),
+        (':param Type_ name_: description', 'name_', 'Type'),
+    ],
+)
+def test_parameter_field_trailing_underscores(app, fields, name, type_target):
+    doctree = restructuredtext.parse(app, f'.. py:function:: f()\n\n   {fields}\n')
+
+    assert [node.astext() for node in doctree.findall(addnodes.literal_strong)] == [
+        name
+    ]
+    assert [node['reftarget'] for node in doctree.findall(pending_xref)] == (
+        [type_target] if type_target else []
+    )
+
+
+@pytest.mark.sphinx('html', testroot='_blank')
+def test_parameter_field_distinct_names_with_trailing_underscore(app):
+    doctree = restructuredtext.parse(
+        app,
+        '.. py:function:: f(name, name_)\n'
+        '\n'
+        '   :param name: first\n'
+        '   :type name: int\n'
+        '   :param name_: second\n'
+        '   :type name_: str\n',
+    )
+
+    assert [node.astext() for node in doctree.findall(addnodes.literal_strong)] == [
+        'name',
+        'name_',
+    ]
+    assert [node['reftarget'] for node in doctree.findall(pending_xref)] == [
+        'int',
+        'str',
+    ]
