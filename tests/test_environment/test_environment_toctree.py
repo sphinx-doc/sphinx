@@ -984,6 +984,74 @@ def test_global_toctree_for_doc_includehidden(app):
     )
 
 
+@pytest.mark.sphinx('html', testroot='toctree-self')
+def test_toctree_self_depth_and_titles(app: SphinxTestApp) -> None:
+    app.build()
+    env = app.env
+    before = env.tocs['index'].pformat()
+    for titles_only, maxdepth, expected in [
+        (True, 0, ['', 'reference.html']),
+        (False, 1, ['', 'reference.html']),
+        (
+            False,
+            4,
+            [
+                '',
+                '#installation',
+                '#requirements',
+                '#production',
+                'reference.html',
+                'reference.html#commands',
+            ],
+        ),
+    ]:
+        toc = global_toctree_for_doc(
+            env,
+            'index',
+            app.builder,
+            tags=app.tags,
+            titles_only=titles_only,
+            maxdepth=maxdepth,
+        )
+        assert toc is not None
+        assert [ref['refuri'] for ref in toc.findall(reference)] == expected
+        assert all(ul.children for ul in toc.findall(bullet_list))
+    assert env.tocs['index'].pformat() == before
+
+    toc = global_toctree_for_doc(
+        env, 'reference', app.builder, tags=app.tags, maxdepth=4
+    )
+    assert toc is not None
+    assert all(ul.children for ul in toc.findall(bullet_list))
+
+
+@pytest.mark.sphinx('html', testroot='toctree-self', srcdir='toctree-self-nested')
+def test_nested_self_does_not_repeat_sections(app: SphinxTestApp) -> None:
+    (app.srcdir / 'reference.rst').write_text(
+        'Reference\n=========\n\n.. toctree::\n   :self-sections:\n\n'
+        '   This page <self>\n   build\n\n'
+        'Details\n-------\n',
+        encoding='utf8',
+    )
+    app.build()
+    toc = global_toctree_for_doc(
+        app.env, 'index', app.builder, tags=app.tags, maxdepth=4
+    )
+    assert toc is not None
+    links = [
+        (ref.astext(), ref['refuri'])
+        for ref in toc.findall(reference)
+        if not ref['refuri'].startswith('#') and ref['refuri']
+    ]
+    assert links == [
+        ('Reference', 'reference.html'),
+        ('This page', 'reference.html'),
+        ('Build command', 'build.html'),
+        ('Details', 'reference.html#details'),
+    ]
+    assert not app.warning.getvalue()
+
+
 @pytest.mark.sphinx('xml', testroot='toctree-index')
 def test_toctree_index(app):
     app.build()

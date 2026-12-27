@@ -96,9 +96,9 @@ The ``toctree`` directive is the central element.
    You can also add external links, by giving an HTTP URL instead of a document
    name.
 
-   The special entry name ``self`` stands for the document containing the
-   toctree directive.  This is useful if you want to generate a "sitemap" from
-   the toctree.
+   The special entry ``self`` links to the document containing the directive.
+   By default, it includes only the document title.
+   Use ``:self-sections:`` to include subsection headings as well.
 
    In the end, all documents in the :term:`source directory` (or subdirectories)
    must occur in some ``toctree`` directive; Sphinx will emit a warning if it
@@ -235,6 +235,62 @@ The ``toctree`` directive is the central element.
       or if you use the ``:includehidden:`` option on the top-level toctree.
 
       .. versionadded:: 0.6
+
+   .. rst:directive:option:: self-sections
+
+      List headings below the document title under the ``self`` entry.
+      For example, to show the current page and its immediate subsections
+      alongside another document, write::
+
+         .. toctree::
+            :self-sections:
+            :maxdepth: 2
+
+            Overview <self>
+            reference
+
+      Only subsections of the first top-level section are included.
+      Other toctrees on the page are not expanded under ``self``.
+      The ``:titlesonly:`` option takes precedence over ``:self-sections:``.
+
+      .. versionadded:: 9.3
+
+   .. rst:directive:option:: local
+
+      Show the links in the page body, but omit them from the global
+      HTML table of contents and from toctrees that include this document.
+      The documents still belong to the document hierarchy.
+
+      For example, the root document can use a hidden toctree with a
+      ``self`` entry for sidebar navigation and a local toctree under
+      each heading::
+
+         How-to guides
+         =============
+
+         .. toctree::
+            :hidden:
+            :self-sections:
+
+            self
+
+         Installation
+         ------------
+
+         .. toctree::
+            :local:
+
+            install
+            configure
+
+      The sidebar must be configured to include hidden toctrees.
+
+      If another toctree already links to the landing page, use only
+      the local toctrees on that page.
+      The parent toctree already includes its headings, subject to
+      ``:maxdepth:`` and ``:titlesonly:``.
+
+      .. versionadded:: 9.3
 
    .. rst:directive:option:: includehidden
 

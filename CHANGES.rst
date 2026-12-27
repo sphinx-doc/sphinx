@@ -13,6 +13,9 @@ Deprecated
 Features added
 --------------
 
+* #2103, #11685: Add ``:self-sections:`` to include headings under ``self``
+  and ``:local:`` to keep a toctree out of the global table of contents.
+
 Bugs fixed
 ----------
 
