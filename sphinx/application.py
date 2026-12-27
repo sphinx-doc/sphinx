@@ -377,6 +377,11 @@ class Sphinx:
         locale_dirs += [None]
         locale_dirs += [package_dir / 'locale']
 
+        # Start with a clean cache for document translations so a new application
+        # instance uses its own language instead of merging into a translator kept
+        # from an earlier build. Console translations use another namespace.
+        for key in [key for key in locale.translators if key[0] == 'general']:
+            del locale.translators[key]
         self.translator, has_translation = locale.init(
             locale_dirs, self.config.language
         )
