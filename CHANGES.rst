@@ -31,6 +31,9 @@ Bugs fixed
 * #3705: LaTeX: Place figure reference anchors above images in
   topics and sidebars.
   Patch by akoroderdeniteenfeld-sudo
+* #8235: Fix ``-D language`` being ignored when ``sphinx.cmd.build.main()``
+  is called more than once in the same process.
+  Patch by llnzfr
 
 Testing
 -------

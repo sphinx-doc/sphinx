@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+import sphinx.cmd.build
 from sphinx import locale
 
 if TYPE_CHECKING:
@@ -87,3 +88,18 @@ def test_init_environment_language(
         m.setenv('LANGUAGE', 'et_EE:et')
         _ = _empty_language_translation(rootdir)
         assert _('Hello world') == 'Tere maailm'
+
+
+def test_build_main_uses_language_override_on_each_call(tmp_path: Path) -> None:
+    srcdir = tmp_path / 'src'
+    srcdir.mkdir()
+    (srcdir / 'conf.py').write_text("project = 'test'\n", encoding='utf-8')
+    (srcdir / 'index.rst').write_text('Title\n=====\n\nHello.\n', encoding='utf-8')
+
+    for language, search_title in (('de', 'Suche'), ('en', 'Search')):
+        outdir = tmp_path / language
+        argv = ['-q', '-b', 'html', f'-Dlanguage={language}', str(srcdir), str(outdir)]
+        assert sphinx.cmd.build.main(argv) == 0
+        html = (outdir / 'index.html').read_text(encoding='utf-8')
+        assert f'lang="{language}"' in html
+        assert f'<link rel="search" title="{search_title}"' in html
