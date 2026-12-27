@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import shutil
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -13,7 +14,36 @@ from sphinx.builders.html._assets import _file_checksum
 from sphinx.errors import ThemeError
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from sphinx.testing.util import SphinxTestApp
+
+BSD_2_CLAUSE_HEADER = (
+    '// @license magnet:?xt=urn:btih:87f119ba0b429ba17a44b4bffcab33165ebdacc0'
+    '&dn=freebsd.txt BSD-2-Clause\n'
+    '// SPDX-FileCopyrightText: 2007-2026 by the Sphinx team (see AUTHORS file)\n'
+    '// SPDX-License-Identifier: BSD-2-Clause\n'
+)
+BSD_3_CLAUSE_HEADER = (
+    '// @license magnet:?xt=urn:btih:c80d50af7d3db9be66a4d0a86db0286e4fd33292'
+    '&dn=bsd-3-clause.txt BSD-3-Clause\n'
+    '// SPDX-FileCopyrightText: 2001-2025 Snowball contributors\n'
+    '// SPDX-License-Identifier: BSD-3-Clause\n'
+)
+MIT_HEADER = (
+    '// @license magnet:?xt=urn:btih:d3d9a9a6595521f9666a5e94cc830dab83b65699'
+    '&dn=expat.txt Expat\n'
+    '// SPDX-FileCopyrightText: 2010 Wouter van der Graaf\n'
+    '// SPDX-License-Identifier: MIT\n'
+)
+LICENSE_END = '// @license-end\n'
+
+
+def _assert_js_license(path: Path, header: str) -> None:
+    content = path.read_text(encoding='utf-8')
+    assert content.startswith(header)
+    assert content.rstrip('\n').endswith(LICENSE_END.rstrip('\n'))
+    assert content.count('// @license ') == content.count('// @license-end')
 
 
 @pytest.mark.sphinx('html', testroot='html_assets')
@@ -195,6 +225,121 @@ def test_extension_static_dir(app: SphinxTestApp) -> None:
     content = (app.outdir / 'index.html').read_text(encoding='utf8')
     assert '_static/js/myext.js' in content
     assert '_static/css/myext.css' in content
+
+
+@pytest.mark.sphinx('html', testroot='basic', confoverrides={'html_theme': 'basic'})
+def test_javascript_license_metadata(app: SphinxTestApp) -> None:
+    app.build()
+
+    static = app.outdir / '_static'
+    for filename in (
+        'doctools.js',
+        'documentation_options.js',
+        'searchtools.js',
+        'sphinx_highlight.js',
+    ):
+        _assert_js_license(static / filename, BSD_2_CLAUSE_HEADER)
+
+    language_data = (static / 'language_data.js').read_text(encoding='utf-8')
+    assert language_data.startswith(BSD_2_CLAUSE_HEADER)
+    assert BSD_3_CLAUSE_HEADER in language_data
+    assert language_data.rstrip('\n').endswith(LICENSE_END.rstrip('\n'))
+    assert language_data.count('// @license ') == 2
+    assert language_data.count('// @license-end') == 2
+
+    for filename in ('base-stemmer.js', 'english-stemmer.js'):
+        _assert_js_license(static / filename, BSD_3_CLAUSE_HEADER)
+
+    _assert_js_license(app.outdir / 'searchindex.js', BSD_2_CLAUSE_HEADER)
+
+    inline_block = (
+        '<script>\n'
+        + BSD_2_CLAUSE_HEADER
+        + 'document.getElementById(\'searchbox\').style.display = "block"\n'
+        + LICENSE_END
+        + '</script>'
+    )
+    content = (app.outdir / 'index.html').read_text(encoding='utf-8')
+    assert inline_block in content
+
+
+@pytest.mark.sphinx(
+    'html',
+    testroot='basic',
+    confoverrides={
+        'html_theme': 'basic',
+        'html_sidebars': {'**': ['searchfield.html']},
+    },
+)
+def test_searchfield_javascript_license_metadata(app: SphinxTestApp) -> None:
+    app.build()
+    content = (app.outdir / 'index.html').read_text(encoding='utf-8')
+    assert 'placeholder="Search"' in content
+    assert (
+        '<script>\n'
+        + BSD_2_CLAUSE_HEADER
+        + 'document.getElementById(\'searchbox\').style.display = "block"\n'
+        + LICENSE_END
+        + '</script>'
+    ) in content
+
+
+@pytest.mark.sphinx('html', testroot='domain-py')
+def test_domainindex_javascript_license_metadata(app: SphinxTestApp) -> None:
+    app.build()
+    content = (app.outdir / 'py-modindex.html').read_text(encoding='utf-8')
+    assert (
+        '<script>\n'
+        + BSD_2_CLAUSE_HEADER
+        + '      DOCUMENTATION_OPTIONS.COLLAPSE_INDEX = true;\n'
+        + LICENSE_END
+        + '    </script>'
+    ) in content
+
+
+@pytest.mark.parametrize(
+    ('theme_name', 'expected'),
+    [
+        (
+            'bizstyle',
+            (
+                ('bizstyle.js', BSD_2_CLAUSE_HEADER),
+                ('css3-mediaqueries.js', MIT_HEADER),
+                ('css3-mediaqueries_src.js', MIT_HEADER),
+            ),
+        ),
+        ('classic', (('sidebar.js', BSD_2_CLAUSE_HEADER),)),
+        ('scrolls', (('theme_extras.js', BSD_2_CLAUSE_HEADER),)),
+    ],
+)
+def test_theme_javascript_license_metadata(
+    make_app: Callable[..., SphinxTestApp],
+    rootdir: Path,
+    sphinx_test_tempdir: Path,
+    theme_name: str,
+    expected: tuple[tuple[str, str], ...],
+) -> None:
+    srcdir = sphinx_test_tempdir / f'test-js-license-{theme_name}'
+    shutil.copytree(rootdir / 'test-basic', srcdir)
+
+    app = make_app(srcdir=srcdir, confoverrides={'html_theme': theme_name})
+    app.build()
+
+    for filename, header in expected:
+        _assert_js_license(app.outdir / '_static' / filename, header)
+
+
+@pytest.mark.sphinx(
+    'html',
+    testroot='basic',
+    confoverrides={'language': 'de'},
+)
+def test_translations_javascript_license_metadata(app: SphinxTestApp) -> None:
+    app.build()
+    _assert_js_license(
+        app.outdir / '_static' / 'translations.js',
+        BSD_2_CLAUSE_HEADER,
+    )
 
 
 @pytest.mark.sphinx('html', testroot='ext_static_dir')

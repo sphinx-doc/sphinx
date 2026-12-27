@@ -16,6 +16,7 @@ from docutils import nodes
 from docutils.nodes import Element
 
 from sphinx import addnodes, package_dir
+from sphinx.util._js import LICENSE_TAG_END, license_header
 from sphinx.util._pathlib import _StrPath
 from sphinx.util.index_entries import split_index_msg
 
@@ -37,6 +38,8 @@ if TYPE_CHECKING:
 
 _NON_MINIFIED_JS_PATH = package_dir.joinpath('search', 'non-minified-js')
 _MINIFIED_JS_PATH = package_dir.joinpath('search', 'minified-js')
+_BSD_2_CLAUSE_HEADER = license_header('BSD-2-Clause')
+_BSD_3_CLAUSE_HEADER = license_header('BSD-3-Clause')
 
 
 class SearchLanguage:
@@ -169,9 +172,18 @@ class _JavaScriptIndex:
 
     def dumps(self, data: Any) -> str:
         data_json = json.dumps(data, separators=(',', ':'), sort_keys=True)
-        return self.PREFIX + data_json + self.SUFFIX
+        return (
+            _BSD_2_CLAUSE_HEADER
+            + self.PREFIX
+            + data_json
+            + self.SUFFIX
+            + '\n'
+            + LICENSE_TAG_END
+        )
 
     def loads(self, s: str) -> Any:
+        s = s.removeprefix(_BSD_2_CLAUSE_HEADER)
+        s = s.removesuffix('\n' + LICENSE_TAG_END)
         data = s[len(self.PREFIX) : -len(self.SUFFIX)]
         if not data or not s.startswith(self.PREFIX) or not s.endswith(self.SUFFIX):
             msg = 'invalid data'
@@ -580,6 +592,12 @@ class IndexBuilder:
     def get_js_stemmer_code(self) -> str:
         """Returns JS code that will be inserted into language_data.js."""
         if not self.lang.js_stemmer_rawcode:
+            # The dummy stemmer is Sphinx-owned, but a custom search language
+            # may provide its own code and license.
+            if type(self.lang).js_stemmer_code is SearchLanguage.js_stemmer_code:
+                return (
+                    _BSD_2_CLAUSE_HEADER + self.lang.js_stemmer_code + LICENSE_TAG_END
+                )
             return self.lang.js_stemmer_code
 
         base_js_path = _MINIFIED_JS_PATH / 'base-stemmer.js'
@@ -596,11 +614,12 @@ class IndexBuilder:
             .replace('-', '')
             + 'Stemmer'
         )
-        return '\n'.join((
+        stemmer_code = '\n'.join((
             base_js_path.read_text(encoding='utf-8'),
             language_js_path.read_text(encoding='utf-8'),
             f'window.Stemmer = {stemmer_class};',
         ))
+        return _BSD_3_CLAUSE_HEADER + stemmer_code + '\n' + LICENSE_TAG_END
 
 
 def _feed_visit_nodes(

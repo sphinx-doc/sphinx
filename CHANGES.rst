@@ -13,6 +13,10 @@ Deprecated
 Features added
 --------------
 
+* #12323: HTML: Add LibreJS and SPDX license metadata to generated and
+  bundled JavaScript assets.
+  Patch by Mayank Kashyap.
+
 Bugs fixed
 ----------
 

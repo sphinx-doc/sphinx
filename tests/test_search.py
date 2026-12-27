@@ -10,7 +10,7 @@ import pytest
 from docutils import frontend, utils
 from docutils.parsers import rst
 
-from sphinx.search import IndexBuilder
+from sphinx.search import IndexBuilder, js_index
 
 from tests.utils import TESTS_ROOT
 
@@ -66,10 +66,15 @@ class DummyDomain:
 
 def load_searchindex(path: Path) -> Any:
     searchindex = path.read_text(encoding='utf8')
-    assert searchindex.startswith('Search.setIndex(')
-    assert searchindex.endswith(')')
-
-    return json.loads(searchindex[16:-1])
+    assert searchindex.startswith(
+        '// @license magnet:?xt=urn:btih:87f119ba0b429ba17a44b4bffcab33165ebdacc0'
+        '&dn=freebsd.txt BSD-2-Clause\n'
+        '// SPDX-FileCopyrightText: 2007-2026 by the Sphinx team'
+        ' (see AUTHORS file)\n'
+        '// SPDX-License-Identifier: BSD-2-Clause\n'
+    )
+    assert searchindex.endswith('\n// @license-end\n')
+    return js_index.loads(searchindex)
 
 
 def is_registered_term(index: Any, keyword: str) -> bool:
@@ -416,6 +421,11 @@ def test_js_stemmer_class_name(js_stemmer_rawcode: str, stemmer_class: str) -> N
     index = IndexBuilder(env, 'en', {}, '')  # type: ignore[arg-type]
     index.lang.js_stemmer_rawcode = js_stemmer_rawcode
     js = index.get_js_stemmer_code()
+    assert js.startswith(
+        '// @license magnet:?xt=urn:btih:c80d50af7d3db9be66a4d0a86db0286e4fd33292'
+        '&dn=bsd-3-clause.txt BSD-3-Clause\n'
+    )
+    assert js.endswith('\n// @license-end\n')
     assert f'var {stemmer_class}' in js
     assert f'window.Stemmer = {stemmer_class};' in js
 

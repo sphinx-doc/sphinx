@@ -42,6 +42,7 @@ from sphinx.locale import _, __
 from sphinx.search import js_index
 from sphinx.theming import HTMLThemeFactory
 from sphinx.util import logging
+from sphinx.util._js import LICENSE_TAG_END, license_header
 from sphinx.util._pathlib import _StrPath
 from sphinx.util._timestamps import _format_rfc3339_microseconds
 from sphinx.util._uri import is_url
@@ -823,22 +824,29 @@ class StandaloneHTMLBuilder(Builder):
     def copy_translation_js(self) -> None:
         """Copy a JavaScript file for translations."""
         if js_file := self._get_translations_js():
-            copyfile(
-                js_file,
-                self._static_dir / 'translations.js',
-                force=True,
+            source = js_file.read_text(encoding='utf-8')
+            if not source.endswith('\n'):
+                source += '\n'
+            (self._static_dir / 'translations.js').write_text(
+                license_header('BSD-2-Clause') + source + LICENSE_TAG_END,
+                encoding='utf-8',
+                newline='\n',
             )
 
     def copy_stemmer_js(self) -> None:
         """Copy a JavaScript file for stemmer."""
         if self.indexer is not None:
             if hasattr(self.indexer, 'get_js_stemmer_rawcodes'):
+                stemmer_header = license_header('BSD-3-Clause')
                 for jsfile in self.indexer.get_js_stemmer_rawcodes():
                     js_path = Path(jsfile)
-                    copyfile(
-                        js_path,
-                        self._static_dir / js_path.name,
-                        force=True,
+                    source = js_path.read_text(encoding='utf-8')
+                    if not source.endswith('\n'):
+                        source += '\n'
+                    (self._static_dir / js_path.name).write_text(
+                        stemmer_header + source + LICENSE_TAG_END,
+                        encoding='utf-8',
+                        newline='\n',
                     )
             else:
                 if js_stemmer_rawcode := self.indexer.get_js_stemmer_rawcode():

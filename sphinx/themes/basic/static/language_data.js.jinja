@@ -1,3 +1,6 @@
+// @license magnet:?xt=urn:btih:87f119ba0b429ba17a44b4bffcab33165ebdacc0&dn=freebsd.txt BSD-2-Clause
+// SPDX-FileCopyrightText: 2007-2026 by the Sphinx team (see AUTHORS file)
+// SPDX-License-Identifier: BSD-2-Clause
 /*
  * This script contains the language-specific data used by searchtools.js,
  * namely the set of stopwords, stemmer, scorer and splitter.
@@ -5,16 +8,15 @@
 
 const stopwords = new Set({{ search_language_stop_words }});
 window.stopwords = stopwords;  // Export to global scope
+// @license-end
 
-{% if search_language_stemming_code %}
 /* Non-minified versions are copied as separate JavaScript files, if available */
+{% if search_language_stemming_code %}
 {{ search_language_stemming_code|safe }}
-{% endif -%}
-
+{% endif %}
 {% if search_scorer_tool %}
 {{ search_scorer_tool|safe }}
-{% endif -%}
-
+{% endif %}
 {% if search_word_splitter_code %}
 {{ search_word_splitter_code }}
-{% endif -%}
+{% endif %}
