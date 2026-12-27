@@ -7,6 +7,10 @@ Dependencies
 Incompatible changes
 --------------------
 
+* #6897: LaTeX: any ``\and`` in the author entry of :confval:`latex_documents`
+  becomes ``;`` (in place of ``&``) and a space in the PDF author metadata.
+  Patch by Jean-François B.
+
 Deprecated
 ----------
 
