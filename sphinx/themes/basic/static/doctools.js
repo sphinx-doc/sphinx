@@ -104,8 +104,11 @@ const Documentation = {
       return;
 
     document.addEventListener("keydown", (event) => {
-      // bail for input elements
-      if (BLACKLISTED_KEY_CONTROL_ELEMENTS.has(document.activeElement.tagName))
+      // Leave typing and caret movement to form controls and editable content.
+      if (
+        document.activeElement.isContentEditable
+        || BLACKLISTED_KEY_CONTROL_ELEMENTS.has(document.activeElement.tagName)
+      )
         return;
       // bail with special keys
       if (event.altKey || event.ctrlKey || event.metaKey) return;
