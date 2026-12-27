@@ -1069,7 +1069,11 @@ class LaTeXTranslator(SphinxTranslator):
             if self.is_first_param:
                 self.body.append(r'\sphinxoptional{')
             elif self.required_params_left:
-                self.body.append(self.param_separator)
+                if (
+                    self.optional_param_level > 1
+                    or self.list_is_required_param[self.param_group_index - 1]
+                ):
+                    self.body.append(self.param_separator)
                 self.body.append(r'\sphinxoptional{')
             else:
                 self.body.append(r'\sphinxoptional{')
@@ -1086,9 +1090,10 @@ class LaTeXTranslator(SphinxTranslator):
             is_last_group = self.param_group_index + 1 == len_lirp
             # If it's the first time we go down one level, add the separator before the
             # bracket, except if this is the last parameter and the parameter list
-            # should not feature a trailing comma.
+            # should not feature a trailing comma, or if another optional group follows
+            # after all required parameters.
             if level == max_level - 1 and (
-                not is_last_group or level > 0 or self.trailing_comma
+                self.required_params_left > 0 or (is_last_group and self.trailing_comma)
             ):
                 self.body.append(self.param_separator)
         self.body.append('}')

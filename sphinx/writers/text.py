@@ -754,9 +754,14 @@ class TextTranslator(SphinxTranslator):
                 self.new_state()
                 self.add_text('[')
             # Else, if there remains at least one required parameter, append the
-            # parameter separator, open a new bracket, and end the line.
+            # parameter separator (unless another optional group just closed),
+            # open a new bracket, and end the line.
             elif self.required_params_left:
-                self.add_text(self.param_separator)
+                if (
+                    self.optional_param_level > 1
+                    or self.list_is_required_param[self.param_group_index - 1]
+                ):
+                    self.add_text(self.param_separator)
                 self.add_text('[')
                 self.end_state(wrap=False, end=None)
             # Else, open a new bracket, append the parameter separator, and end the
@@ -775,17 +780,22 @@ class TextTranslator(SphinxTranslator):
             max_level = self.max_optional_param_level
             len_lirp = len(self.list_is_required_param)
             is_last_group = self.param_group_index + 1 == len_lirp
+            next_is_required = (
+                not is_last_group
+                and self.list_is_required_param[self.param_group_index + 1]
+            )
             # If it's the first time we go down one level, add the separator before the
             # bracket, except if this is the last parameter and the parameter list
-            # should not feature a trailing comma.
+            # should not feature a trailing comma, or if another optional group follows
+            # after all required parameters.
             if level == max_level - 1 and (
-                not is_last_group or level > 0 or self.trailing_comma
+                self.required_params_left > 0 or (is_last_group and self.trailing_comma)
             ):
                 self.add_text(self.param_separator)
             self.add_text(']')
             # End the line if we have just closed the last bracket of this group of
-            # optional parameters.
-            if level == 0:
+            # optional parameters, unless another optional group immediately follows.
+            if level == 0 and (is_last_group or next_is_required):
                 self.end_state(wrap=False, end=None)
 
         else:

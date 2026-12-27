@@ -269,9 +269,14 @@ class HTML5Translator(SphinxTranslator, BaseTranslator):
                 self.body.append(self.starttag(node, 'dd', ''))
                 self.body.append('<span class="optional">[</span>')
             # Else, if there remains at least one required parameter, append the
-            # parameter separator, open a new bracket, and end the line.
+            # parameter separator (unless another optional group just closed),
+            # open a new bracket, and end the line.
             elif self.required_params_left:
-                self.body.append(self.param_separator)
+                if (
+                    self.optional_param_level > 1
+                    or self.list_is_required_param[self.param_group_index - 1]
+                ):
+                    self.body.append(self.param_separator)
                 self.body.append('<span class="optional">[</span>')
                 self.body.append('</dd>\n')
             # Else, open a new bracket, append the parameter separator,
@@ -290,17 +295,23 @@ class HTML5Translator(SphinxTranslator, BaseTranslator):
             max_level = self.max_optional_param_level
             len_lirp = len(self.list_is_required_param)
             is_last_group = self.param_group_index + 1 == len_lirp
+            next_is_required = (
+                not is_last_group
+                and self.list_is_required_param[self.param_group_index + 1]
+            )
             # If it's the first time we go down one level, add the separator before the
             # bracket, except if this is the last parameter and the parameter list
-            # should not feature a trailing comma.
+            # should not feature a trailing comma, or if another optional group follows
+            # after all required parameters.
             if level == max_level - 1 and (
-                not is_last_group or level > 0 or self.trailing_comma
+                self.required_params_left > 0 or (is_last_group and self.trailing_comma)
             ):
                 self.body.append(self.param_separator)
             self.body.append('<span class="optional">]</span>')
             # End the line if we have just closed the last bracket of this
-            # optional parameter group.
-            if level == 0:
+            # optional parameter group, unless another optional group immediately
+            # follows.
+            if level == 0 and (is_last_group or next_is_required):
                 self.body.append('</dd>\n')
         else:
             self.body.append('<span class="optional">]</span>')

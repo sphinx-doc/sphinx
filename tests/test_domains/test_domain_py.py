@@ -82,6 +82,161 @@ def test_function_signatures(app: Sphinx) -> None:
                 assert rv == expect
 
 
+@pytest.mark.parametrize(
+    ('arglist', 'params', 'targets'),
+    [
+        # commas in annotations
+        (
+            'a: dict[str, int] = <factory>, b: bool = True',
+            ['a: dict[str, int] = <factory>', 'b: bool = True'],
+            ['dict', 'str', 'int', 'bool'],
+        ),
+        (
+            'a: Callable[[int, str], None], b=<factory>',
+            ['a: Callable[[int, str], None]', 'b=<factory>'],
+            ['Callable', 'int', 'str', 'None'],
+        ),
+        (
+            'a: Annotated[int, Gt(gt=0)] = <factory>',
+            ['a: Annotated[int, Gt(gt=0)] = <factory>'],
+            ['Annotated', 'int', 'Gt'],
+        ),
+        # commas in default values
+        (
+            "a: str = 'IMPORTANT: x, it\\'s: [y', b=<factory>",
+            ["a: str = 'IMPORTANT: x, it\\'s: [y'", 'b=<factory>'],
+            ['str'],
+        ),
+        (
+            "a: tuple[type, ...] = (<class 'str'>, <class 'dict'>)",
+            ["a: tuple[type, ...] = (<class 'str'>, <class 'dict'>)"],
+            ['tuple', 'type'],
+        ),
+        ("a=<A x='y', z=1>, b=it's", ["a=<A x='y', z=1>", "b=it's"], []),
+        # combined with optional parameters
+        (
+            'a: dict[str, int] = <factory>[, b: list[int][, c=[1, 2]]]',
+            ['a: dict[str, int] = <factory>', 'b: list[int]', 'c=[1, 2]'],
+            ['dict', 'str', 'int', 'list', 'int'],
+        ),
+    ],
+)
+def test_pseudo_parse_arglist_nested_commas(
+    app: Sphinx, arglist: str, params: list[str], targets: list[str]
+) -> None:
+    # https://github.com/sphinx-doc/sphinx/issues/14159
+    signode = addnodes.desc_signature('', '')
+    _pseudo_parse_arglist(signode, arglist, env=app.env)
+    assert [p.astext() for p in signode.findall(desc_parameter)] == params
+    assert [x['reftarget'] for x in signode.findall(pending_xref)] == targets
+
+
+@pytest.mark.sphinx(
+    'text',
+    testroot='_blank',
+    srcdir='adjacent-optional-groups',
+    confoverrides={'maximum_signature_line_length': 5},
+)
+def test_adjacent_optional_groups_in_multiline_signature(app: SphinxTestApp) -> None:
+    (app.srcdir / 'index.rst').write_text(
+        '.. py:function:: f(a[, b][, c])\n\n'
+        '.. py:function:: g([a, ][b, ]c)\n\n'
+        '.. py:function:: h(a[, b[, c]][, d])\n\n'
+        '.. py:function:: k([a][, b])\n',
+        encoding='utf8',
+    )
+    app.build()
+    text = (app.outdir / 'index.txt').read_text(encoding='utf8')
+    assert text.strip().splitlines() == [
+        'f(',
+        '   a[,',
+        '   b][,',
+        '   c,]',
+        ')',
+        '',
+        'g(',
+        '   [a,][',
+        '   b,]',
+        '   c,',
+        ')',
+        '',
+        'h(',
+        '   a[,',
+        '   b[,',
+        '   c]][,',
+        '   d,]',
+        ')',
+        '',
+        'k(',
+        '   [a][,',
+        '   b,]',
+        ')',
+    ]
+
+
+@pytest.mark.sphinx(
+    'html',
+    testroot='_blank',
+    srcdir='adjacent-optional-groups-html',
+    confoverrides={'maximum_signature_line_length': 5},
+)
+def test_adjacent_optional_groups_in_multiline_signature_html(
+    app: SphinxTestApp,
+) -> None:
+    (app.srcdir / 'index.rst').write_text(
+        '.. py:function:: f(a[, b][, c])\n\n.. py:function:: g([a, ][b, ]c)\n',
+        encoding='utf8',
+    )
+    app.build()
+    html = (app.outdir / 'index.html').read_text(encoding='utf8')
+    param = (
+        '<em class="sig-param"><span class="n"><span class="pre">{}</span></span></em>'
+    )
+    opt = '<span class="optional">{}</span>'
+    expected_f = (
+        '<dl>\n'
+        f'<dd>{param.format("a")}{opt.format("[")},</dd>\n'
+        f'<dd>{param.format("b")}{opt.format("]")}{opt.format("[")},</dd>\n'
+        f'<dd>{param.format("c")},{opt.format("]")}</dd>\n'
+        '</dl>'
+    )
+    expected_g = (
+        '<dl>\n'
+        f'<dd>{opt.format("[")}{param.format("a")},{opt.format("]")}{opt.format("[")}</dd>\n'
+        f'<dd>{param.format("b")},{opt.format("]")}</dd>\n'
+        f'<dd>{param.format("c")},</dd>\n'
+        '</dl>'
+    )
+    assert expected_f in html
+    assert expected_g in html
+
+
+@pytest.mark.sphinx(
+    'latex',
+    testroot='_blank',
+    srcdir='adjacent-optional-groups-latex',
+    confoverrides={'maximum_signature_line_length': 5},
+)
+def test_adjacent_optional_groups_in_multiline_signature_latex(
+    app: SphinxTestApp,
+) -> None:
+    (app.srcdir / 'index.rst').write_text(
+        '.. py:function:: f(a[, b][, c])\n\n.. py:function:: g([a, ][b, ]c)\n',
+        encoding='utf8',
+    )
+    app.build()
+    tex = (app.outdir / 'projectnamenotset.tex').read_text(encoding='utf8')
+    assert (
+        r'\sphinxoptional{\sphinxparamcomma \sphinxparam{\DUrole{n}{b}}}'
+        r'\sphinxoptional{\sphinxparamcomma \sphinxparam{\DUrole{n}{c}}\sphinxparamcomma }'
+    ) in tex
+    assert (
+        r'\sphinxoptional{\sphinxparam{\DUrole{n}{a}}\sphinxparamcomma }'
+        r'\sphinxoptional{\sphinxparam{\DUrole{n}{b}}\sphinxparamcomma }'
+        r'\sphinxparam{\DUrole{n}{c}}\sphinxparamcomma '
+    ) in tex
+
+
 @pytest.mark.sphinx('dummy', testroot='domain-py')
 def test_domain_py_xrefs(app):
     """Domain objects have correct prefixes when looking up xrefs"""
