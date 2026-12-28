@@ -757,7 +757,7 @@ class EpubBuilder(StandaloneHTMLBuilder):
         properly escaped.
         """
         metadata: dict[str, Any] = {
-            'uid': self.config.epub_uid,
+            'uid': html.escape(self.config.epub_identifier),
             'title': html.escape(self.config.epub_title),
             'level': level,
             'navpoints': navpoints,

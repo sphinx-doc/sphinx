@@ -16,6 +16,9 @@ Features added
 Bugs fixed
 ----------
 
+* #11184: EPUB: Use the publication identifier for ``dtb:uid``
+  in the NCX table of contents.
+  Patch by guirbmuller.
 * #14797: Add missing hyphen to CVE and CWE role formats.
   Patch by Hugo van Kemenade
 * #14822: LaTeX: duplicate destination warnings for wrapped long
