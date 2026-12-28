@@ -33,6 +33,20 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 
+@pytest.mark.parametrize(
+    ('base', 'target', 'expected'),
+    [
+        ('', '#document-guide', '#document-guide'),
+        ('guide/index.html', '#section', '#section'),
+        ('guide/index.html#old', 'guide/index.html#new', '#new'),
+        ('guide/index.html', '_static/icons.svg#logo', '../_static/icons.svg#logo'),
+        ('guide/index.html', 'guide/#intro', './#intro'),
+    ],
+)
+def test_relative_uri_fragments(base: str, target: str, expected: str) -> None:
+    assert relative_uri(base, target) == expected
+
+
 def test_ensuredir(tmp_path: Path) -> None:
     # Does not raise an exception for an existing directory.
     ensuredir(tmp_path)

@@ -45,10 +45,12 @@ def path_stabilize(filepath: str | os.PathLike[str], /) -> str:
 
 def relative_uri(base: str, to: str) -> str:
     """Return a relative URL from ``base`` to ``to``."""
-    if to.startswith(SEP):
+    if to.startswith((SEP, '#')):
         return to
+    target, separator, fragment = to.partition('#')
+    suffix = separator + fragment
     b2 = base.partition('#')[0].split(SEP)
-    t2 = to.partition('#')[0].split(SEP)
+    t2 = target.split(SEP)
     # remove common segments (except the last segment)
     for x, y in zip(b2[:-1], t2[:-1], strict=False):
         if x != y:
@@ -58,12 +60,12 @@ def relative_uri(base: str, to: str) -> str:
     if b2 == t2:
         # Special case: relative_uri('f/index.html','f/index.html')
         # returns '', not 'index.html'
-        return ''
+        return suffix
     if len(b2) == 1 and t2 == ['']:
         # Special case: relative_uri('f/index.html','f/') should
         # return './', not ''
-        return '.' + SEP
-    return ('..' + SEP) * (len(b2) - 1) + SEP.join(t2)
+        return '.' + SEP + suffix
+    return ('..' + SEP) * (len(b2) - 1) + SEP.join(t2) + suffix
 
 
 def ensuredir(file: str | os.PathLike[str]) -> None:
