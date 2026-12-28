@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import base64
+
 import pytest
 
 from sphinx.util.images import (
@@ -48,6 +50,22 @@ def test_get_image_extension() -> None:
     assert get_image_extension('image/jpeg') == '.jpg'
     assert get_image_extension('image/svg+xml') == '.svg'
     assert get_image_extension('text/plain') is None
+
+
+@pytest.mark.parametrize('flag', ['base64', 'BASE64', 'BaSe64'])
+@pytest.mark.parametrize('with_charset', [False, True])
+def test_parse_data_uri_base64_marker_case(flag: str, with_charset: bool) -> None:
+    data = b'<svg xmlns="http://www.w3.org/2000/svg"><text>MiXeD</text></svg>'
+    properties = 'IMAGE/SVG+XML'
+    if with_charset:
+        properties += ';charset=UTF-8'
+    uri = f'data:{properties};{flag},' + base64.b64encode(data).decode('ascii')
+
+    image = parse_data_uri(uri)
+    assert image is not None
+    assert image.mimetype == 'image/svg+xml'
+    assert image.charset == ('UTF-8' if with_charset else 'US-ASCII')
+    assert image.data == data
 
 
 def test_parse_data_uri() -> None:

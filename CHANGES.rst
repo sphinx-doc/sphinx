@@ -31,6 +31,8 @@ Bugs fixed
 * #3705: LaTeX: Place figure reference anchors above images in
   topics and sidebars.
   Patch by akoroderdeniteenfeld-sudo
+* #15037: Images: Decode mixed-case ``base64`` markers in data URIs.
+  Patch by Gambit-Checkmate.
 
 Testing
 -------
