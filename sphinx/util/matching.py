@@ -74,8 +74,9 @@ class Matcher:
     """
 
     def __init__(self, exclude_patterns: Iterable[str]) -> None:
-        expanded = [pat[3:] for pat in exclude_patterns if pat.startswith('**/')]
-        self.patterns = compile_matchers(list(exclude_patterns) + expanded)
+        patterns = list(exclude_patterns)
+        expanded = [pat[3:] for pat in patterns if pat.startswith('**/')]
+        self.patterns = compile_matchers(patterns + expanded)
 
     def __call__(self, string: str) -> bool:
         return self.match(string)

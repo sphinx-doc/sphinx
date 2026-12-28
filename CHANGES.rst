@@ -31,6 +31,8 @@ Bugs fixed
 * #3705: LaTeX: Place figure reference anchors above images in
   topics and sidebars.
   Patch by akoroderdeniteenfeld-sudo
+* Preserve exclusion patterns passed to ``Matcher`` as an iterator.
+  Patch by leofratu.
 
 Testing
 -------
