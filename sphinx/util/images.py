@@ -103,7 +103,7 @@ def parse_data_uri(uri: str) -> DataURI | None:
     uri = uri[5:]
     properties, _, data = uri.partition(',')
     for prop in properties.split(';'):
-        if prop == 'base64':
+        if prop.lower() == 'base64':
             pass  # skip
         elif prop.lower().startswith('charset='):
             charset = prop[8:]
@@ -111,7 +111,7 @@ def parse_data_uri(uri: str) -> DataURI | None:
             mimetype = prop.lower()
 
     image_data = unquote_to_bytes(data)  # data might be percent-encoded
-    if properties.endswith(';base64'):
+    if properties.lower().endswith(';base64'):
         image_data = base64.decodebytes(image_data)
     return DataURI(mimetype, charset, image_data)
 
