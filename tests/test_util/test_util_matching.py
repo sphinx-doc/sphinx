@@ -83,7 +83,7 @@ def test_compile_matchers() -> None:
 
 
 def test_Matcher() -> None:
-    matcher = Matcher(['hello.py', '**/world.py'])
+    matcher = Matcher(iter(['hello.py', '**/world.py']))
     assert matcher('hello.py')
     assert not matcher('subdir/hello.py')
     assert matcher('world.py')
