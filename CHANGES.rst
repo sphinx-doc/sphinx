@@ -13,6 +13,9 @@ Deprecated
 Features added
 --------------
 
+* #5128: linkcheck: Check anchors in relative links to local HTML files.
+  Patch by guirbmuller.
+
 Bugs fixed
 ----------
 

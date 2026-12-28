@@ -253,6 +253,61 @@ def test_too_many_retries(app: SphinxTestApp) -> None:
 
 @pytest.mark.sphinx(
     'linkcheck',
+    testroot='basic',
+    copy_test_root=True,
+    confoverrides={'linkcheck_anchors_ignore_for_url': ['^skip.html$']},
+)
+def test_local_html_anchors(app: SphinxTestApp) -> None:
+    (app.srcdir / 'index.rst').write_text(
+        '* `Query <page.html?lang=en#section>`_\n'
+        '* `Other format <manual.pdf#page=2>`_\n'
+        '* `ID <page.html#section>`_\n'
+        '* `Name <page.html#caf%C3%A9>`_\n'
+        '* `Missing <page.html#missing>`_\n'
+        '* `Ignored fragment <page.html#!ignored>`_\n'
+        '* `Ignored URL <skip.html#missing>`_\n'
+        '* `Missing file <absent.html#section>`_\n',
+        encoding='utf-8',
+    )
+    (app.srcdir / 'page.html').write_text(
+        '<h2 id="section">Section</h2><a name="café"></a>', encoding='utf-8'
+    )
+    (app.srcdir / 'manual.pdf').touch()
+    (app.srcdir / 'skip.html').write_text('<p>Text</p>', encoding='utf-8')
+    app.build()
+
+    output = (app.outdir / 'output.json').read_text(encoding='utf-8')
+    rows = {row['uri']: row for row in map(json.loads, output.splitlines())}
+    assert rows['page.html?lang=en#section']['status'] == 'working'
+    assert rows['manual.pdf#page=2']['status'] == 'working'
+    assert rows['page.html#section']['status'] == 'working'
+    assert rows['page.html#caf%C3%A9']['status'] == 'working'
+    assert rows['page.html#missing']['status'] == 'broken'
+    assert rows['page.html#missing']['info'] == "Anchor 'missing' not found"
+    assert rows['page.html#!ignored']['status'] == 'working'
+    assert rows['skip.html#missing']['status'] == 'working'
+    assert rows['absent.html#section']['status'] == 'broken'
+
+
+@pytest.mark.sphinx(
+    'linkcheck',
+    testroot='basic',
+    copy_test_root=True,
+    confoverrides={'linkcheck_anchors': False},
+)
+def test_local_anchors_disabled(app: SphinxTestApp) -> None:
+    (app.srcdir / 'index.rst').write_text(
+        '`Link <page.html#missing>`_', encoding='utf-8'
+    )
+    (app.srcdir / 'page.html').write_text('<p>Text</p>', encoding='utf-8')
+    app.build()
+
+    output = (app.outdir / 'output.json').read_text(encoding='utf-8')
+    assert json.loads(output)['status'] == 'working'
+
+
+@pytest.mark.sphinx(
+    'linkcheck',
     testroot='linkcheck-raw-node',
     freshenv=True,
     copy_test_root=True,

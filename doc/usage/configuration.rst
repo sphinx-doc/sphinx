@@ -3697,6 +3697,11 @@ and which failures and redirects it ignores.
 
    .. versionadded:: 1.2
 
+   .. versionchanged:: 9.3
+      The *linkcheck* builder also checks anchors in relative links
+      to local ``.html`` and ``.htm`` files, such as ``page.html#section``.
+      For other local files, it only checks that the file exists.
+
 .. confval:: linkcheck_anchors_ignore
    :type: :code-py:`Sequence[str]`
    :default: :code-py:`["^!"]`
