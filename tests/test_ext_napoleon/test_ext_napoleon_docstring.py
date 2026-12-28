@@ -2915,3 +2915,80 @@ int py:class 1 int.html -
         for a, uri in zip(a_, ('list.html', 'int.html'), strict=True):
             assert a.attrib['href'] == f'127.0.0.1:5555/{uri}'
             assert a.attrib['title'] == '(in Intersphinx Test v42)'
+
+
+@pytest.mark.parametrize(
+    ('parser', 'docstring'),
+    [
+        (
+            GoogleDocstring,
+            """Raises:
+    ValueError: First line.
+        Continuation.
+
+        Another paragraph.
+    TypeError: Different exception.
+    RuntimeError
+""",
+        ),
+        (
+            NumpyDocstring,
+            """Raises
+------
+ValueError
+    First line.
+    Continuation.
+
+    Another paragraph.
+TypeError
+    Different exception.
+RuntimeError
+""",
+        ),
+    ],
+)
+def test_raises_multiline_description_lines(parser, docstring):
+    assert parser(docstring).lines() == [
+        ':raises ValueError: First line.',
+        '    Continuation.',
+        '',
+        '    Another paragraph.',
+        ':raises TypeError: Different exception.',
+        ':raises RuntimeError:',
+        '',
+    ]
+
+
+@pytest.mark.parametrize(
+    ('parser', 'docstring'),
+    [
+        (
+            GoogleDocstring,
+            """Raises:
+    ValueError: When either:
+
+        - first case
+        - second case
+""",
+        ),
+        (
+            NumpyDocstring,
+            """Raises
+------
+ValueError
+    When either:
+
+    - first case
+    - second case
+""",
+        ),
+    ],
+)
+def test_raises_multiline_description_with_list(parser, docstring):
+    assert parser(docstring).lines() == [
+        ':raises ValueError: When either:',
+        '',
+        '    - first case',
+        '    - second case',
+        '',
+    ]

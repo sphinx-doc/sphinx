@@ -992,8 +992,10 @@ class GoogleDocstring:
                 _type = _type[pos + 1 : -1]
             _type = ' ' + _type if _type else ''
             _desc = self._strip_empty(_desc)
-            _descs = ' ' + '\n    '.join(_desc) if any(_desc) else ''
-            lines.append(f':raises{_type}:{_descs}')
+            if any(_desc):
+                lines.extend(self._format_block(f':raises{_type}: ', _desc, '    '))
+            else:
+                lines.append(f':raises{_type}:')
         if lines:
             lines.append('')
         return lines
