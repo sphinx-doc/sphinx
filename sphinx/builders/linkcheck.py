@@ -34,7 +34,7 @@ from sphinx.util.http_date import rfc1123_to_epoch
 from sphinx.util.nodes import NodeMatcher, get_node_line
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator, Sequence
+    from collections.abc import Callable, Iterable, Iterator, Sequence
     from typing import Any, Literal
 
     from requests import Response
@@ -473,9 +473,7 @@ class HyperlinkAvailabilityCheckWorker(Thread):
                 # Non-supported URI schemes (ex. ftp)
                 return _Status.UNCHECKED, '', 0
 
-            if (hyperlink.docpath.parent / uri).exists():
-                return _Status.WORKING, '', 0
-            return _Status.BROKEN, '', 0
+            return self._check_local_uri(uri, hyperlink)
 
         # need to actually check the URI
         status: _Status
@@ -496,7 +494,29 @@ class HyperlinkAvailabilityCheckWorker(Thread):
             yield self._session.head, {'allow_redirects': True}
         yield self._session.get, {'stream': True}
 
-    def _check_uri(self, uri: str, hyperlink: Hyperlink) -> _URIProperties:
+    def _check_local_uri(self, uri: str, hyperlink: Hyperlink) -> _URIProperties:
+        req_url, anchor = self._split_anchor(uri)
+        path = hyperlink.docpath.parent / unquote(req_url.partition('?')[0])
+        if not path.exists():
+            return _Status.BROKEN, '', 0
+
+        if (
+            self.check_anchors
+            and anchor
+            and path.suffix.lower() in {'.htm', '.html'}
+            and path.is_file()
+        ):
+            try:
+                with path.open(encoding='utf-8', errors='replace') as stream:
+                    found = _contains_anchor(stream, anchor)
+            except OSError as err:
+                return _Status.BROKEN, str(err), 0
+            if not found:
+                return _Status.BROKEN, __("Anchor '%s' not found") % quote(anchor), 0
+
+        return _Status.WORKING, '', 0
+
+    def _split_anchor(self, uri: str) -> tuple[str, str]:
         req_url, delimiter, anchor = uri.partition('#')
         if delimiter and anchor:
             for rex in self.anchors_ignore:
@@ -509,6 +529,10 @@ class HyperlinkAvailabilityCheckWorker(Thread):
                         anchor = ''
                         break
             anchor = unquote(anchor)
+        return req_url, anchor
+
+    def _check_uri(self, uri: str, hyperlink: Hyperlink) -> _URIProperties:
+        req_url, anchor = self._split_anchor(uri)
 
         # handle non-ASCII URIs
         try:
@@ -719,10 +743,14 @@ def _get_request_headers(
 
 def contains_anchor(response: Response, anchor: str) -> bool:
     """Determine if an anchor is contained within an HTTP response."""
+    chunks = response.iter_content(chunk_size=4096, decode_unicode=True)
+    return _contains_anchor(chunks, anchor)
+
+
+def _contains_anchor(chunks: Iterable[str | bytes], anchor: str) -> bool:
     parser = AnchorCheckParser(anchor)
-    # Read file in chunks. If we find a matching anchor, we break
-    # the loop early in hopes not to have to download the whole thing.
-    for chunk in response.iter_content(chunk_size=4096, decode_unicode=True):
+    # Stop reading as soon as the anchor is found.
+    for chunk in chunks:
         if isinstance(chunk, bytes):
             # requests failed to decode, manually try to decode it
             chunk = chunk.decode()
