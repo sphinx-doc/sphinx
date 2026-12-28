@@ -76,6 +76,26 @@ class EPUBElementTree:
             yield self.__class__(child)
 
 
+@pytest.mark.sphinx(
+    'epub',
+    testroot='basic',
+    confoverrides={
+        'epub_uid': 'book-id',
+        'epub_identifier': 'https://example.org/?book=1&edition=2',
+    },
+)
+def test_epub_publication_identifier(app: SphinxTestApp) -> None:
+    app.build(force_all=True)
+    opf = EPUBElementTree.fromstring((app.outdir / 'content.opf').read_bytes())
+    toc = EPUBElementTree.fromstring((app.outdir / 'toc.ncx').read_bytes())
+
+    identifier = opf.find('./idpf:metadata/dc:identifier')
+    assert opf.get('unique-identifier') == identifier.get('id') == 'book-id'
+    assert identifier.text == app.config.epub_identifier
+    uid = toc.find('./ncx:head/ncx:meta[@name="dtb:uid"]')
+    assert uid.get('content') == identifier.text
+
+
 @pytest.mark.sphinx('epub', testroot='basic')
 def test_build_epub(app: SphinxTestApp) -> None:
     app.build(force_all=True)

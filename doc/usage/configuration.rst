@@ -2602,8 +2602,8 @@ so the HTML options also apply where appropriate.
    :type: :code-py:`str`
    :default: :code-py:`'unknown'`
 
-   An identifier for the document.
-   This is put in the Dublin Core metadata.
+   The publication identifier used in the Dublin Core metadata
+   and in the NCX table of contents.
    For published documents this is the ISBN number,
    but you can also use an alternative scheme, e.g. the project homepage.
 
@@ -2620,8 +2620,9 @@ so the HTML options also apply where appropriate.
    :type: :code-py:`str`
    :default: :code-py:`'unknown'`
 
-   A unique identifier for the document.
-   This is put in the Dublin Core metadata.
+   The XML ID of the Dublin Core element that contains
+   :confval:`epub_identifier`.
+   The package's ``unique-identifier`` attribute refers to this ID.
    You may use a `XML's Name format`_ string.
    You can't use hyphen, period, numbers as a first character.
 
