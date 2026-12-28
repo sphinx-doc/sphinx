@@ -806,28 +806,41 @@ class GoogleDocstring:
         )
 
     def _load_custom_sections(self) -> None:
+        custom_titles: dict[str, str] = {}
         if self._config.napoleon_custom_sections is not None:
             for entry in self._config.napoleon_custom_sections:
                 if isinstance(entry, str):
-                    # if entry is just a label, add to sections list,
-                    # using generic section logic.
-                    self._sections[entry.lower()] = self._parse_custom_generic_section
+                    name = entry
+                    parser = self._parse_custom_generic_section
+                    title: str | None = name
                 else:
-                    # otherwise, assume entry is container;
-                    if entry[1] == 'params_style':
-                        self._sections[entry[0].lower()] = (
-                            self._parse_custom_params_style_section
-                        )
-                    elif entry[1] == 'returns_style':
-                        self._sections[entry[0].lower()] = (
-                            self._parse_custom_returns_style_section
-                        )
+                    name = entry[0]
+                    style = entry[1]
+                    title = name
+                    if style == 'params_style':
+                        parser = self._parse_custom_params_style_section
+                    elif style == 'returns_style':
+                        parser = self._parse_custom_returns_style_section
+                    elif style.lower() in self._sections:
+                        # Preserve the configured title when aliasing a custom
+                        # section, including aliases that target other aliases.
+                        target = style.lower()
+                        parser = self._sections[target]
+                        title = custom_titles.get(target)
                     else:
-                        # [0] is new section, [1] is the section to alias.
-                        # in the case of key mismatch, just handle as generic section.
-                        self._sections[entry[0].lower()] = self._sections.get(
-                            entry[1].lower(), self._parse_custom_generic_section
-                        )
+                        # An unknown target remains a generic custom section.
+                        parser = self._parse_custom_generic_section
+
+                key = name.lower()
+                self._sections[key] = parser
+                if title is None:
+                    custom_titles.pop(key, None)
+                else:
+                    custom_titles[key] = title
+
+        self._custom_section_aliases = {
+            key: title for key, title in custom_titles.items() if key != title.lower()
+        }
 
     def _parse(self) -> None:
         self._parsed_lines = self._consume_empty()
@@ -849,7 +862,10 @@ class GoogleDocstring:
                     if _directive_regex.match(section):
                         lines = [section, *self._consume_to_next_section()]
                     else:
-                        lines = self._sections[section.lower()](section)
+                        key = section.lower()
+                        lines = self._sections[key](
+                            self._custom_section_aliases.get(key, section)
+                        )
                 finally:
                     self._is_in_section = False
                     self._section_indent = 0

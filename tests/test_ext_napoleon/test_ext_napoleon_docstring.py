@@ -2915,3 +2915,86 @@ int py:class 1 int.html -
         for a, uri in zip(a_, ('list.html', 'int.html'), strict=True):
             assert a.attrib['href'] == f'127.0.0.1:5555/{uri}'
             assert a.attrib['title'] == '(in Intersphinx Test v42)'
+
+
+@pytest.mark.parametrize('parser', [GoogleDocstring, NumpyDocstring])
+@pytest.mark.parametrize('style', [None, 'params_style', 'returns_style'])
+@pytest.mark.parametrize('alias', ['HwProps', 'HWPROPS', 'Shorter'])
+def test_custom_section_alias(parser, style, alias):
+    canonical = 'Hardware Properties'
+    entry = canonical if style is None else (canonical, style)
+    config = Config(
+        napoleon_custom_sections=[
+            entry,
+            ('HwProps', 'hardware properties'),
+            ('Shorter', 'HWPROPS'),
+        ]
+    )
+
+    if parser is GoogleDocstring:
+        body = {
+            None: '    Description.',
+            'params_style': '    color (str): The color.',
+            'returns_style': '    str: The color.',
+        }[style]
+        alias_doc = f'{alias}:\n{body}'
+        canonical_doc = f'{canonical}:\n{body}'
+    else:
+        body = {
+            None: 'Description.',
+            'params_style': 'color : str\n    The color.',
+            'returns_style': 'str\n    The color.',
+        }[style]
+        alias_doc = f'{alias}\n{"-" * len(alias)}\n{body}'
+        canonical_doc = f'{canonical}\n{"-" * len(canonical)}\n{body}'
+
+    expected = str(parser(canonical_doc, config))
+    assert canonical in expected
+    assert str(parser(alias_doc, config)) == expected
+    uppercase_doc = canonical_doc.replace(canonical, canonical.upper(), 1)
+    assert canonical.upper() in str(parser(uppercase_doc, config))
+
+
+@pytest.mark.parametrize('parser', [GoogleDocstring, NumpyDocstring])
+def test_custom_section_alias_preserves_other_headers(parser):
+    config = Config(
+        napoleon_custom_sections=[
+            'Custom Details',
+            ('Demos', 'Examples'),
+            ('Demo Alias', 'Demos'),
+            ('Unknown Alias', 'Unknown Target'),
+            ('Another Alias', 'Unknown Alias'),
+            ('Old Alias', 'Custom Details'),
+            ('Old Alias', 'warns'),
+            ('Later Alias', 'Old Alias'),
+            ('Forward', 'Late Section'),
+            ('Late Section', 'params_style'),
+            ('Custom Details', 'warns'),
+            ('Warning Alias', 'Custom Details'),
+            'Original Custom',
+            ('Original Alias', 'Original Custom'),
+            ('Original Alias', 'Examples'),
+            ('Overwritten Alias', 'Original Alias'),
+            ('Original Custom', 'Examples'),
+            ('Examples Alias', 'Original Custom'),
+        ]
+    )
+
+    def parse(header: str) -> str:
+        if parser is GoogleDocstring:
+            doc = f'{header}:\n    Description.'
+        else:
+            doc = f'{header}\n{"-" * len(header)}\nDescription.'
+        return str(parser(doc, config))
+
+    assert '.. rubric:: Demos' in parse('Demos')
+    assert '.. rubric:: Demo Alias' in parse('Demo Alias')
+    assert '.. rubric:: Unknown Alias' in parse('Unknown Alias')
+    assert parse('Another Alias') == parse('Unknown Alias')
+    assert parse('Warning Alias') == parse('Custom Details')
+    assert parse('Later Alias') == parse('Old Alias')
+    assert '.. rubric:: Forward' in parse('Forward')
+    assert '.. rubric:: Original Alias' in parse('Original Alias')
+    assert '.. rubric:: Overwritten Alias' in parse('Overwritten Alias')
+    assert '.. rubric:: Original Custom' in parse('Original Custom')
+    assert '.. rubric:: Examples Alias' in parse('Examples Alias')
