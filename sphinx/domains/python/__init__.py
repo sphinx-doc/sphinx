@@ -8,7 +8,7 @@ import typing
 from types import NoneType
 from typing import TYPE_CHECKING, NamedTuple, cast
 
-from docutils import nodes
+from docutils import nodes, utils
 from docutils.parsers.rst import directives
 
 from sphinx import addnodes
@@ -29,7 +29,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator, Sequence, Set
     from typing import Any, ClassVar
 
-    from docutils.nodes import Element, Node
+    from docutils.nodes import Element, Node, system_message
 
     from sphinx.addnodes import desc_signature, pending_xref
     from sphinx.application import Sphinx
@@ -598,6 +598,11 @@ class _PyDecoXRefRole(PyXRefRole):
             env, refnode, has_explicit_title, title, target
         )
         return f'@{title}', target
+
+    def create_non_xref_node(self) -> tuple[list[Node], list[system_message]]:
+        text = utils.unescape(self.text[1:])
+        node = self.innernodeclass(self.rawtext, f'@{text}', classes=self.classes)
+        return self.result_nodes(self.inliner.document, self.env, node, is_ref=False)
 
 
 def filter_meta_fields(

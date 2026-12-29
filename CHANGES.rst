@@ -31,6 +31,9 @@ Bugs fixed
 * #3705: LaTeX: Place figure reference anchors above images in
   topics and sidebars.
   Patch by akoroderdeniteenfeld-sudo
+* #15047: Fix the ``:py:deco:`` role dropping its ``@`` prefix when link
+  creation is disabled with ``!``.
+  Patch by XIOQIGE
 
 Testing
 -------

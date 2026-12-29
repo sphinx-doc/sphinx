@@ -1814,6 +1814,9 @@ def test_deco_role(app):
     doctree = restructuredtext.parse(app, text + '\n:py:deco:`~foo.bar`')
     assert doctree.astext() == '\n\n\n\n@bar'
 
+    doctree = restructuredtext.parse(app, text + '\n:py:deco:`!foo.bar`')
+    assert doctree.astext() == '\n\n\n\n@foo.bar'
+
 
 def test_pytype_canonical(app):
     text = """\
