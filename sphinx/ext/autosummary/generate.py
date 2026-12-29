@@ -820,13 +820,10 @@ def find_autosummary_in_lines(
             if m:
                 space, toctree = m.groups()
                 if toctree and not space:
+                    source = f'{module} docstring' if module else filename
                     logger.warning(
                         __('autosummary: missing space after :toctree:'),
-                        location=(
-                            f'{module} docstring:{lineno}'
-                            if module
-                            else f'{filename}:{lineno}' if filename else None
-                        ),
+                        location=f'{source}:{lineno}' if source else None,
                         type='autosummary',
                         subtype='toctree',
                     )
