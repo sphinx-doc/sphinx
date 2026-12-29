@@ -21,6 +21,7 @@ from sphinx.ext.autosummary import (
 )
 from sphinx.ext.autosummary.generate import (
     AutosummaryEntry,
+    find_autosummary_in_lines,
     generate_autosummary_content,
     generate_autosummary_docs,
 )
@@ -51,6 +52,22 @@ defaults = {
 @pytest.fixture(autouse=True)
 def _unload_target_module():
     sys.modules.pop('target', None)
+
+
+@pytest.mark.sphinx('dummy')
+def test_autosummary_toctree_missing_space(app):
+    lines = ['.. autosummary::', '   :toctree:generated', '', '   pathlib.Path']
+    find_autosummary_in_lines(lines, filename='api.rst')
+    warning = app._warning.getvalue()
+    assert 'api.rst:2: WARNING: autosummary: missing space after :toctree:' in warning
+
+
+@pytest.mark.sphinx('dummy')
+@pytest.mark.parametrize('option', [':toctree:', ':toctree: generated'])
+def test_autosummary_toctree_spacing(app, option):
+    lines = ['.. autosummary::', f'   {option}', '', '   pathlib.Path']
+    find_autosummary_in_lines(lines, filename='api.rst')
+    assert not app._warning.getvalue()
 
 
 def test_mangle_signature() -> None:

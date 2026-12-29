@@ -797,7 +797,7 @@ def find_autosummary_in_lines(
     module_re = re.compile(r'^\s*\.\.\s+(current)?module::\s*([a-zA-Z0-9_.]+)\s*$')
     autosummary_item_re = re.compile(r'^\s+(~?[_a-zA-Z][a-zA-Z0-9_.]*)\s*.*?')
     recursive_arg_re = re.compile(r'^\s+:recursive:\s*$')
-    toctree_arg_re = re.compile(r'^\s+:toctree:\s*(.*?)\s*$')
+    toctree_arg_re = re.compile(r'^\s+:toctree:(\s*)(.*?)\s*$')
     template_arg_re = re.compile(r'^\s+:template:\s*(.*?)\s*$')
 
     documented: list[AutosummaryEntry] = []
@@ -809,7 +809,7 @@ def find_autosummary_in_lines(
     in_autosummary = False
     base_indent = ''
 
-    for line in lines:
+    for lineno, line in enumerate(lines, 1):
         if in_autosummary:
             m = recursive_arg_re.match(line)
             if m:
@@ -818,7 +818,15 @@ def find_autosummary_in_lines(
 
             m = toctree_arg_re.match(line)
             if m:
-                toctree = m.group(1)
+                space, toctree = m.groups()
+                if toctree and not space:
+                    source = f'{module} docstring' if module else filename
+                    logger.warning(
+                        __('autosummary: missing space after :toctree:'),
+                        location=f'{source}:{lineno}' if source else None,
+                        type='autosummary',
+                        subtype='toctree',
+                    )
                 if filename:
                     toctree = str(Path(filename).parent / toctree)
                 continue
