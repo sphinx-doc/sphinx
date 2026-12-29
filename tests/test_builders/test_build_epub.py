@@ -193,6 +193,20 @@ def test_build_epub(app: SphinxTestApp) -> None:
     )
 
 
+@pytest.mark.sphinx('epub', testroot='basic')
+@pytest.mark.parametrize(
+    ('project', 'basename'),
+    [
+        ('使用指南', '使用指南'),
+        ('Café / 入門-1_2', 'Café入門-1_2'),
+        ('...?!', 'sphinx'),
+    ],
+)
+def test_epub_basename(app: SphinxTestApp, project: str, basename: str) -> None:
+    app.config.project = project
+    assert app.config.epub_basename == basename
+
+
 @pytest.mark.sphinx(
     'epub',
     testroot='footnotes',

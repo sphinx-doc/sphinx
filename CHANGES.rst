@@ -31,6 +31,9 @@ Bugs fixed
 * #3705: LaTeX: Place figure reference anchors above images in
   topics and sidebars.
   Patch by akoroderdeniteenfeld-sudo
+* #9502: EPUB: Preserve non-ASCII letters and numbers in the default
+  output filename.
+  Patch by Polo
 
 Testing
 -------
