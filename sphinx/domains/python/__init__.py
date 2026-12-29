@@ -586,6 +586,12 @@ class PyXRefRole(XRefRole):
 
 
 class _PyDecoXRefRole(PyXRefRole):
+    def create_non_xref_node(self) -> tuple[list[Node], list[system_message]]:
+        nodes_, messages = super().create_non_xref_node()
+        if nodes_:
+            nodes_[0].insert(0, nodes.Text('@'))
+        return nodes_, messages
+
     def process_link(
         self,
         env: BuildEnvironment,
