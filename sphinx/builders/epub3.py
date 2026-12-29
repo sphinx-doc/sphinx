@@ -17,7 +17,6 @@ from sphinx.config import ENUM
 from sphinx.locale import __
 from sphinx.util import logging
 from sphinx.util.fileutil import copy_asset_file
-from sphinx.util.osutil import make_filename
 
 if TYPE_CHECKING:
     from collections.abc import Set
@@ -291,7 +290,7 @@ def setup(app: Sphinx) -> ExtensionMetadata:
     # config values
     app.add_config_value(
         'epub_basename',
-        lambda self: make_filename(self.project),
+        lambda self: re.sub(r'[^\w-]', '', self.project) or 'sphinx',
         '',
         types=frozenset({str}),
     )

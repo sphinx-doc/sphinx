@@ -2510,9 +2510,12 @@ so the HTML options also apply where appropriate.
 
 .. confval:: epub_basename
    :type: :code-py:`str`
-   :default: The value of **project**
+   :default: Derived from :confval:`project`
 
    The basename for the EPUB file.
+   By default, Sphinx keeps letters and numbers from any script,
+   hyphens, and underscores in the project name.
+   If no characters remain, it uses ``sphinx``.
 
 .. confval:: epub_theme
    :type: :code-py:`str`
