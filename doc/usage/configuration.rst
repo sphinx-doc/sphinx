@@ -2510,7 +2510,7 @@ so the HTML options also apply where appropriate.
 
 .. confval:: epub_basename
    :type: :code-py:`str`
-   :default: Derived from :confval:`project`
+   :default: Derived from **project**
 
    The basename for the EPUB file.
    By default, Sphinx keeps letters and numbers from any script,
