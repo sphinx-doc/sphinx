@@ -16,6 +16,9 @@ Features added
 Bugs fixed
 ----------
 
+* #13813: autosummary: Warn when a directory name immediately follows
+  the ``:toctree:`` option without a separating space.
+  Patch by martinnnni.
 * #14797: Add missing hyphen to CVE and CWE role formats.
   Patch by Hugo van Kemenade
 * #14822: LaTeX: duplicate destination warnings for wrapped long
