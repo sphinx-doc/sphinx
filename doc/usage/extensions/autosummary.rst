@@ -277,6 +277,22 @@ also use these config values:
    indistinguishable when case is ignored, on file systems where filenames
    are case-insensitive.
 
+   For example, if you list both ``example.Parser.read`` and
+   ``example.Parser.Read`` in an autosummary table, their default filenames
+   differ only in case. To give the second method a distinct filename,
+   add the following to ``conf.py``:
+
+   .. code-block:: python
+
+      autosummary_filename_map = {
+          'example.Parser.Read': 'example.Parser.read_uppercase',
+      }
+
+   Use the fully qualified object name as the key and omit the file extension
+   from the value. Sphinx generates ``example.Parser.read.rst`` and
+   ``example.Parser.read_uppercase.rst`` in the directory specified by
+   ``:toctree:``.
+
    .. versionadded:: 3.2
 
 .. _autosummary-customizing-templates:
