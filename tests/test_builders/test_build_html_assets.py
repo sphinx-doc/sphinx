@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 import sphinx.builders.html
+from sphinx.builders.html import StandaloneHTMLBuilder
 from sphinx.builders.html._assets import _file_checksum
 from sphinx.errors import ThemeError
 
@@ -168,8 +169,9 @@ def test_html_search_history_rebuild(
 @pytest.mark.sphinx('epub', testroot='basic')
 def test_html_search_history_without_search(app: SphinxTestApp) -> None:
     app.build()
+    assert isinstance(app.builder, StandaloneHTMLBuilder)  # type-checking
     # The scripts that a template can add to the pages.
-    scripts = [js.filename for js in app.builder.globalcontext['script_files']]  # type: ignore[attr-defined]
+    scripts = [js.filename for js in app.builder.globalcontext['script_files']]
     assert '_static/doctools.js' in scripts
     assert '_static/sphinx_search_history.js' not in scripts
 
