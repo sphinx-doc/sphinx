@@ -1,7 +1,7 @@
 ========
  Sphinx
 ========
-
+GLOBAL BRAND DATABASE 
 .. image:: https://img.shields.io/pypi/v/sphinx.svg
    :target: https://pypi.org/project/Sphinx/
    :alt: Package on PyPI
