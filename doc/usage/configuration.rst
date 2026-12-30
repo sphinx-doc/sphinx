@@ -1045,6 +1045,15 @@ Options for object signatures
 
    .. versionadded:: 3.0
 
+.. confval:: toc_multiple_parents_warning
+   :type: :code-py:`bool`
+   :default: :code-py:`False`
+
+   Emit a warning when a document is referenced in multiple toctrees.
+   This lets builds using :option:`-W` treat the message as an
+   error. The warning has type ``toc`` and subtype
+   ``multiple_toc_parents``.
+
 .. confval:: toc_object_entries
    :type: :code-py:`bool`
    :default: :code-py:`True`

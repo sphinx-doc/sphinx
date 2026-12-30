@@ -248,6 +248,7 @@ class Config:
         'add_function_parentheses': _Opt(True, 'env', frozenset((bool,))),
         'add_module_names': _Opt(True, 'env', frozenset((bool,))),
         'toc_object_entries': _Opt(True, 'env', frozenset((bool,))),
+        'toc_multiple_parents_warning': _Opt(False, 'env', frozenset((bool,))),
         'toc_object_entries_show_parents': _Opt(
             'domain', 'env', ENUM('domain', 'all', 'hide')
         ),
