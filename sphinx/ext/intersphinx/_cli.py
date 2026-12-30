@@ -48,7 +48,10 @@ def inspect_main(argv: list[str], /) -> int:
                 display_name = display_name * (display_name != '-')
                 print(f'    {entry:<40} {display_name:<40}: {inv_item.uri}')
     except ValueError as exc:
-        print(exc.args[0] % exc.args[1:], file=sys.stderr)
+        if len(exc.args) > 1 and isinstance(exc.args[0], str):
+            print(exc.args[0] % exc.args[1:], file=sys.stderr)
+        else:
+            print(exc, file=sys.stderr)
         return 1
     except Exception as exc:
         print(f'Unknown error: {exc!r}', file=sys.stderr)
