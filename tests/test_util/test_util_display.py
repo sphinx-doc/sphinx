@@ -21,8 +21,10 @@ if TYPE_CHECKING:
 
 def test_display_chunk() -> None:
     assert display_chunk('hello') == 'hello'
+    assert display_chunk([]) == ''
     assert display_chunk(['hello']) == 'hello'
     assert display_chunk(['hello', 'sphinx', 'world']) == 'hello .. world'
+    assert display_chunk(()) == ''
     assert display_chunk(('hello',)) == 'hello'
     assert display_chunk(('hello', 'sphinx', 'world')) == 'hello .. world'
 
