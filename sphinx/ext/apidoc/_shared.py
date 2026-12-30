@@ -21,7 +21,7 @@ def _remove_old_files(
 ) -> None:
     files_to_keep = frozenset(written_files)
     for existing in dest_dir.rglob(f'*.{suffix}'):
-        if existing not in files_to_keep:
+        if existing not in files_to_keep and not existing.is_dir():
             try:
                 existing.unlink()
             except OSError as exc:
