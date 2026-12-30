@@ -69,9 +69,14 @@ class ExternalLinksChecker(SphinxPostTransform):
         title = refnode.astext()
 
         for alias, (base_uri, _caption) in self.config.extlinks.items():
-            uri_pattern = re.compile(re.escape(base_uri).replace('%s', '(?P<value>.+)'))
+            pattern = re.sub(
+                r'%%|%s',
+                lambda m: '%' if m.group(0) == '%%' else '(?P<value>.+)',
+                re.escape(base_uri),
+            )
+            uri_pattern = re.compile(pattern)
 
-            match = uri_pattern.match(uri)
+            match = uri_pattern.fullmatch(uri)
             if (
                 match
                 and match.groupdict().get('value')
