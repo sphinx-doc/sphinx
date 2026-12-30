@@ -20,6 +20,9 @@ IEND_CHUNK = b'\x00\x00\x00\x00IEND\xae\x42\x60\x82'
 def read_png_depth(filename: str | os.PathLike[str]) -> int | None:
     """Read the special tEXt chunk indicating the depth from a PNG file."""
     with open(filename, 'rb') as f:
+        if f.seek(0, 2) < LEN_IEND + LEN_DEPTH:
+            # file is too short to be a PNG containing the depth chunk
+            return None
         f.seek(-(LEN_IEND + LEN_DEPTH), 2)
         depthchunk = f.read(LEN_DEPTH)
         if not depthchunk.startswith(DEPTH_CHUNK_LEN + DEPTH_CHUNK_START):
