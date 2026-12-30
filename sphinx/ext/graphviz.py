@@ -335,11 +335,14 @@ def render_dot(
         self.builder._graphviz_warned_dot[graphviz_dot] = True  # type: ignore[union-attr]  # ty: ignore[unresolved-attribute]
         return None, None
     except CalledProcessError as exc:
+        outfn.unlink(missing_ok=True)
+        outfn.with_name(f'{outfn.name}.map').unlink(missing_ok=True)
         raise GraphvizError(
             __('dot exited with error:\n[stderr]\n%r\n[stdout]\n%r')
             % (exc.stderr, exc.stdout)
         ) from exc
     if not outfn.is_file():
+        outfn.with_name(f'{outfn.name}.map').unlink(missing_ok=True)
         raise GraphvizError(
             __('dot did not produce an output file:\n[stderr]\n%r\n[stdout]\n%r')
             % (ret.stderr, ret.stdout)

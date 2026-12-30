@@ -4,11 +4,14 @@ from __future__ import annotations
 
 import re
 import sys
+from pathlib import Path
+from subprocess import CalledProcessError, CompletedProcess
+from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
 import pytest
 
-from sphinx.ext.graphviz import ClickableMapDefinition
+from sphinx.ext.graphviz import ClickableMapDefinition, GraphvizError, render_dot
 
 if TYPE_CHECKING:
     from sphinx.testing.util import SphinxTestApp
@@ -218,3 +221,73 @@ def test_graphviz_parse_mapfile() -> None:
     assert cmap.id == 'inheritance66ff5471b9'
     assert len(cmap.clickable) == 0
     assert cmap.generate_clickable_map() == ''
+
+
+def test_render_dot_removes_partial_outputs_on_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    builder = SimpleNamespace(
+        config=SimpleNamespace(graphviz_dot='dot', graphviz_dot_args=[]),
+        imgpath='_images',
+        imagedir='_images',
+        outdir=tmp_path / 'out',
+        srcdir=tmp_path / 'src',
+    )
+    builder.srcdir.mkdir()
+    translator = SimpleNamespace(builder=builder)
+
+    calls = 0
+
+    def fake_run_fail(cmd: list[str], **kwargs: object) -> CompletedProcess[bytes]:
+        nonlocal calls
+        calls += 1
+        out_arg = next(
+            arg for arg in cmd if arg.startswith('-o') and not arg.endswith('.map')
+        )
+        map_arg = next(
+            arg for arg in cmd if arg.startswith('-o') and arg.endswith('.map')
+        )
+        Path(out_arg[2:]).write_bytes(b'partial')
+        Path(map_arg[2:]).write_text('partial map', encoding='utf-8')
+        raise CalledProcessError(1, cmd, output=b'', stderr=b'syntax error')
+
+    monkeypatch.setattr('sphinx.ext.graphviz.subprocess.run', fake_run_fail)
+
+    with pytest.raises(GraphvizError, match='dot exited with error'):
+        render_dot(translator, 'digraph { bad }', {}, 'png')  # type: ignore[arg-type]
+
+    assert not list((builder.outdir / '_images').glob('graphviz-*'))
+
+    # Second call must re-run dot instead of hitting a stale cached output file.
+    with pytest.raises(GraphvizError, match='dot exited with error'):
+        render_dot(translator, 'digraph { bad }', {}, 'png')  # type: ignore[arg-type]
+
+    assert calls == 2
+
+
+def test_render_dot_removes_map_when_output_missing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    builder = SimpleNamespace(
+        config=SimpleNamespace(graphviz_dot='dot', graphviz_dot_args=[]),
+        imgpath='_images',
+        imagedir='_images',
+        outdir=tmp_path / 'out',
+        srcdir=tmp_path / 'src',
+    )
+    builder.srcdir.mkdir()
+    translator = SimpleNamespace(builder=builder)
+
+    def fake_run_no_image(cmd: list[str], **kwargs: object) -> CompletedProcess[bytes]:
+        map_arg = next(
+            arg for arg in cmd if arg.startswith('-o') and arg.endswith('.map')
+        )
+        Path(map_arg[2:]).write_text('orphan map', encoding='utf-8')
+        return CompletedProcess(cmd, 0, stdout=b'', stderr=b'')
+
+    monkeypatch.setattr('sphinx.ext.graphviz.subprocess.run', fake_run_no_image)
+
+    with pytest.raises(GraphvizError, match='dot did not produce an output file'):
+        render_dot(translator, 'digraph { empty }', {}, 'png')  # type: ignore[arg-type]
+
+    assert not list((builder.outdir / '_images').glob('graphviz-*.map'))
