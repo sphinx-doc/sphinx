@@ -44,3 +44,26 @@ def test_no_changes(app: SphinxTestApp) -> None:
 
     assert 'no changes in version 0.7.' in app.status.getvalue()
     assert not (app.outdir / 'changes.html').exists()
+
+
+def test_hl_escapes_version_and_handles_aliases() -> None:
+    from sphinx.builders.changes import ChangesBuilder
+
+    builder = ChangesBuilder.__new__(ChangesBuilder)
+    assert builder.hl('.. version-added:: 1.0', '1.0') == '<b>.. version-added:: 1.0</b>'
+    assert (
+        builder.hl('.. version-changed:: 1.0', '1.0')
+        == '<b>.. version-changed:: 1.0</b>'
+    )
+    assert (
+        builder.hl('.. version-deprecated:: 1.0', '1.0')
+        == '<b>.. version-deprecated:: 1.0</b>'
+    )
+    assert (
+        builder.hl('.. version-removed:: 1.0', '1.0')
+        == '<b>.. version-removed:: 1.0</b>'
+    )
+    assert (
+        builder.hl('.. versionadded:: 1.0 & 2.0', '1.0 & 2.0')
+        == '<b>.. versionadded:: 1.0 &amp; 2.0</b>'
+    )

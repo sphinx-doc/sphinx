@@ -115,16 +115,8 @@ class ChangesBuilder(Builder):
         with open(self.outdir / 'changes.html', 'w', encoding='utf8') as f:
             f.write(self.templates.render('changes/versionchanges.html', ctx))
 
-        hltext = [
-            f'.. version-added:: {version}',
-            f'.. versionadded:: {version}',
-            f'.. version-changed:: {version}',
-            f'.. versionchanged:: {version}',
-            f'.. version-deprecated:: {version}',
-            f'.. deprecated:: {version}',
-            f'.. version-removed:: {version}',
-            f'.. versionremoved:: {version}',
-        ]
+        escaped_version = html.escape(version)
+        hltext = [f'.. {directive}:: {escaped_version}' for directive in self.typemap]
 
         def hl(no: int, line: str) -> str:
             line = '<a name="L%s"> </a>' % no + html.escape(line)
@@ -174,15 +166,10 @@ class ChangesBuilder(Builder):
 
     def hl(self, text: str, version: str) -> str:
         text = html.escape(text)
-        for directive in (
-            'versionchanged',
-            'versionadded',
-            'deprecated',
-            'versionremoved',
-        ):
-            text = text.replace(
-                f'.. {directive}:: {version}', f'<b>.. {directive}:: {version}</b>'
-            )
+        escaped_version = html.escape(version)
+        for directive in self.typemap:
+            target = f'.. {directive}:: {escaped_version}'
+            text = text.replace(target, f'<b>{target}</b>')
         return text
 
     def finish(self) -> None:
