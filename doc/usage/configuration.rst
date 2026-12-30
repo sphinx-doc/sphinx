@@ -2045,6 +2045,34 @@ and also make use of these options.
 
    .. versionadded:: 1.0
 
+.. confval:: html_search_history
+   :type: :code-py:`bool`
+   :default: :code-py:`True`
+
+   Add a list of previous searches to all search fields.
+   The arrow buttons before a field open it,
+   and so do :kbd:`Alt` and the up or down arrow key in the field.
+   The searches are kept in the storage of the browser.
+
+   An extension that has its own list of previous searches
+   can turn this one off, so that readers do not get both.
+   It needs the :event:`config-inited` event for this,
+   as :event:`builder-inited` is too late:
+
+   .. code-block:: python
+
+      def turn_off_search_history(app, config):
+          config.html_search_history = False
+
+
+      def setup(app):
+          app.connect('config-inited', turn_off_search_history)
+
+   This turns the list off for all builders, including ``dirhtml``,
+   because the builder is not known yet in this event.
+
+   .. versionadded:: 9.3
+
 .. confval:: html_search_stemmer
    :type: :code-py:`bool`
    :default: :code-py:`True`

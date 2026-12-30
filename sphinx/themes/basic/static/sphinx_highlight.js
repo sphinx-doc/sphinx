@@ -314,7 +314,7 @@ const SearchMatches = {
         return;
       const action = actions[event.key];
       if (!action || event.defaultPrevented) return;
-      // In a field, these keys move the cursor.
+      // In a field, these keys move the cursor or open the previous searches.
       const isField = (el) => BLACKLISTED_KEY_CONTROL_ELEMENTS.has(el.tagName);
       if (isField(event.target) || isField(document.activeElement)) return;
       // Only on the search page, and on the pages of its results.

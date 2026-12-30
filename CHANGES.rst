@@ -21,6 +21,12 @@ Features added
   Themes with their own :file:`search.html` need to include
   :file:`searchoptions.html` to show the options.
   Patch by Hoang Duy Tran
+* #3301: HTML search: Add a list of previous searches to all search fields.
+  It opens with the arrow buttons before the field, or with :kbd:`Alt` and the up
+  or down arrow key.
+  Add :confval:`html_search_history` to turn it off, for example in an extension
+  that has its own list.
+  Patch by Hoang Duy Tran
 
 Bugs fixed
 ----------

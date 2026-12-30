@@ -295,6 +295,9 @@ class StandaloneHTMLBuilder(Builder):
         self.add_js_file('documentation_options.js', priority=200)
         self.add_js_file('doctools.js', priority=200)
         self.add_js_file('sphinx_highlight.js', priority=200)
+        if self.search and self.config.html_search_history:
+            # The list of previous searches, for the search fields of all pages.
+            self.add_js_file('sphinx_search_history.js', priority=200)
 
         for filename, attrs in self._registry.js_files:
             self.add_js_file(filename or '', **attrs)
@@ -1542,6 +1545,7 @@ def setup(app: Sphinx) -> ExtensionMetadata:
     )
     app.add_config_value('html_compact_lists', True, 'html', types=frozenset({bool}))
     app.add_config_value('html_secnumber_suffix', '. ', 'html', types=frozenset({str}))
+    app.add_config_value('html_search_history', True, 'html', types=frozenset({bool}))
     app.add_config_value('html_search_language', None, 'html', types=frozenset({str}))
     app.add_config_value('html_search_options', {}, 'html', types=frozenset({dict}))
     app.add_config_value('html_search_scorer', '', '', types=frozenset({str}))
