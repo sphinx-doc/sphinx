@@ -70,6 +70,7 @@ def copy_asset_file(
 
         template_content = source.read_text(encoding='utf-8')
         rendered_template = renderer.render_string(template_content, context)
+        destination = _template_basename(destination) or destination
 
         if not force and destination.exists() and template_content != rendered_template:
             msg = __(
@@ -84,8 +85,6 @@ def copy_asset_file(
                 subtype='copy_overwrite',
             )
             return
-
-        destination = _template_basename(destination) or destination
         msg = __('Writing evaluated template result to %s')
         logger.info(
             msg,
