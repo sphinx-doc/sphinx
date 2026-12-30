@@ -93,8 +93,10 @@ class _Session(requests.Session):
 
         This sets up User-Agent header and TLS verification automatically.
         """
-        headers = kwargs.setdefault('headers', {})
-        headers.setdefault('User-Agent', _user_agent or _USER_AGENT)
+        headers = dict(kwargs.get('headers') or {})
+        if not any(k.lower() == 'user-agent' for k in headers):
+            headers['User-Agent'] = _user_agent or _USER_AGENT
+        kwargs['headers'] = headers
         if _tls_info:
             tls_verify, tls_cacerts = _tls_info
             verify = bool(kwargs.get('verify', tls_verify))
