@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 from docutils import nodes
-from docutils.parsers.rst import directives
+from docutils.parsers.rst import DirectiveError, directives
 from docutils.parsers.rst.directives.misc import Class
 from docutils.parsers.rst.directives.misc import Include as BaseInclude
 from docutils.statemachine import StateMachine
@@ -410,10 +410,22 @@ class Include(BaseInclude, SphinxDirective):
         if self.arguments[0].startswith('<') and self.arguments[0].endswith('>'):
             # docutils "standard" includes, do not do path processing
             return super().run()
-        _rel_filename, filename = self.env.relfn2path(self.arguments[0])
+        written_path = self.arguments[0]
+        _rel_filename, filename = self.env.relfn2path(written_path)
         self.arguments[0] = str(filename)
         self.env.note_included(filename)
-        return super().run()
+        try:
+            return super().run()
+        except DirectiveError as exc:
+            # docutils only reports the rewritten path, relative to the current
+            # working directory, which hides how an absolute path was read.
+            is_absolute = Path(written_path).parts[:1] in {('/',), ('\\',)}
+            if is_absolute and not Path(filename).is_file():
+                exc.msg += '\n' + __(
+                    'Absolute paths are relative to the source directory, '
+                    "so '%s' was looked up as '%s'."
+                ) % (written_path, filename)
+            raise
 
 
 def setup(app: Sphinx) -> ExtensionMetadata:
