@@ -172,7 +172,7 @@
 }
 
 .search-submit-icon {
-    --search-icon: var(--icon-search, url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="M21 21l-6-6"/></svg>'));
+    --search-icon: var(--icon-search, url('data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%3E%3Ccircle%20cx=%2210%22%20cy=%2210%22%20r=%227%22/%3E%3Cpath%20d=%22M21%2021l-6-6%22/%3E%3C/svg%3E'));
     display: block;
     width: 1.25rem;
     height: 1.25rem;
@@ -207,7 +207,7 @@
 
 /* The icon: a circle with three dots. */
 .search-more::before {
-    --more-icon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="none" stroke="black" stroke-width="2"/><circle cx="6" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18" cy="12" r="2"/></svg>');
+    --more-icon: url('data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%3E%3Ccircle%20cx=%2212%22%20cy=%2212%22%20r=%2211%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22/%3E%3Ccircle%20cx=%226%22%20cy=%2212%22%20r=%222%22/%3E%3Ccircle%20cx=%2212%22%20cy=%2212%22%20r=%222%22/%3E%3Ccircle%20cx=%2218%22%20cy=%2212%22%20r=%222%22/%3E%3C/svg%3E');
     display: block;
     width: 1.75rem;
     height: 1.75rem;
