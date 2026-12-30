@@ -14,6 +14,9 @@ def import_object(object_name: str, /, source: str = '') -> Any:
     obj_path = object_name.split('.')
     module_name = obj_path.pop(0)
     try:
+        if not module_name:
+            msg = 'Empty module name'
+            raise ImportError(msg)
         obj = import_module(module_name)
         for name in obj_path:
             module_name += '.' + name
