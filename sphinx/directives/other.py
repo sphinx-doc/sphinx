@@ -174,7 +174,8 @@ class TocTree(SphinxDirective):
                 )
 
             toctree['entries'].append((title, docname))
-            toctree['includefiles'].append(docname)
+            if docname not in generated_docnames:
+                toctree['includefiles'].append(docname)
 
         # entries contains all entries (self references, external links etc.)
         if 'reversed' in self.options:

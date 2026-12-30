@@ -166,6 +166,25 @@ def test_toctree_twice(app: SphinxTestApp) -> None:
     )
 
 
+@pytest.mark.sphinx('html', testroot='toctree-glob')
+def test_toctree_virtual_docnames(app: SphinxTestApp) -> None:
+    text = '.. toctree::\n\n   foo\n   genindex\n   modindex\n   search\n'
+
+    app.env.find_files(app.config, app.builder)
+    doctree = restructuredtext.parse(app, text, 'index')
+    assert_node(doctree, [nodes.document, nodes.compound, addnodes.toctree])
+    assert_node(
+        extract_node(doctree, 0, 0),
+        entries=[
+            (None, 'foo'),
+            (None, 'genindex'),
+            (None, 'modindex'),
+            (None, 'search'),
+        ],
+        includefiles=['foo'],
+    )
+
+
 @pytest.mark.sphinx('html', testroot='directive-include')
 def test_include_include_read_event(app: SphinxTestApp) -> None:
     sources_reported = []
