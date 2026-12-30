@@ -5,6 +5,7 @@ Reference: https://www.rfc-editor.org/rfc/rfc7231#section-7.1.1.1
 
 from __future__ import annotations
 
+import calendar
 import time
 from email.utils import parsedate_tz
 
@@ -41,5 +42,4 @@ def rfc1123_to_epoch(rfc1123: str) -> float:
             f'(must be GMT time): {rfc1123!r}'
         )
         raise ValueError(msg)
-    epoch_secs = time.mktime(time.struct_time(t[:9])) + _GMT_OFFSET
-    return epoch_secs
+    return float(calendar.timegm(t[:9]))
