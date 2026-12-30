@@ -27,15 +27,15 @@ class BuildInfo:
         content = filename.read_text(encoding='utf-8')
         lines = content.splitlines()
 
-        version = lines[0].rstrip()
+        version = lines[0].rstrip() if lines else ''
         if version != '# Sphinx build info version 1':
             msg = __('failed to read broken build info file (unknown version)')
             raise ValueError(msg)
 
-        if not lines[2].startswith('config: '):
+        if len(lines) < 3 or not lines[2].startswith('config: '):
             msg = __('failed to read broken build info file (missing config entry)')
             raise ValueError(msg)
-        if not lines[3].startswith('tags: '):
+        if len(lines) < 4 or not lines[3].startswith('tags: '):
             msg = __('failed to read broken build info file (missing tags entry)')
             raise ValueError(msg)
 
