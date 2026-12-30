@@ -22,3 +22,9 @@ def test_parse_line_num_spec() -> None:
         parse_line_num_spec('-', 10)
     with pytest.raises(ValueError, match="invalid line number spec: '3-1'"):
         parse_line_num_spec('3-1', 10)
+    with pytest.raises(ValueError, match="invalid line number spec: '0'"):
+        parse_line_num_spec('0', 10)
+    with pytest.raises(ValueError, match="invalid line number spec: '0-3'"):
+        parse_line_num_spec('0-3', 10)
+    with pytest.raises(ValueError, match="invalid line number spec: '0-'"):
+        parse_line_num_spec('0-', 10)
