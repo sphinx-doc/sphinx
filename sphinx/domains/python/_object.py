@@ -78,11 +78,15 @@ class PyXrefMixin:
         )
         if isinstance(result, pending_xref):
             assert env is not None
-            result['refspecific'] = True
             result['py:module'] = env.ref_context.get('py:module')
             result['py:class'] = env.ref_context.get('py:class')
 
-            reftype, reftarget, reftitle, _ = parse_reftarget(target)
+            reftype, reftarget, reftitle, refspecific = parse_reftarget(target)
+            # Type annotations resolve unqualified names lexically. Other fields
+            # retain the historical fuzzy lookup used by their roles.
+            if rolename != 'class':
+                refspecific = True
+            result['refspecific'] = refspecific
             if reftarget != reftitle:
                 result['reftype'] = reftype
                 result['reftarget'] = reftarget

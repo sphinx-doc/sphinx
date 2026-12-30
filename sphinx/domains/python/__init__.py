@@ -939,7 +939,7 @@ class PythonDomain(Domain):
     ) -> nodes.reference | None:
         modname = node.get('py:module')
         clsname = node.get('py:class')
-        searchmode = 1 if node.hasattr('refspecific') else 0
+        searchmode = 1 if node.get('refspecific') else 0
         matches = self.find_obj(env, modname, clsname, target, type, searchmode)
 
         if not matches and type == 'class':

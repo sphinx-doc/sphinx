@@ -160,6 +160,59 @@ def test_autodoc_typehints_signature() -> None:
     ]
 
 
+@pytest.mark.sphinx('html', testroot='ext-autodoc', copy_test_root=True)
+def test_autodoc_typehints_do_not_fuzzy_match_attributes(app: SphinxTestApp) -> None:
+    with (
+        overwrite_file(
+            app.srcdir / 'target' / 'bug15048_base.py',
+            '''
+from __future__ import annotations
+
+from abc import abstractmethod
+
+from target.bug15048_range import Range
+
+
+class AbstractArray:
+    @property
+    @abstractmethod
+    def range(self) -> Range:
+        """Range of the indexes."""
+''',
+        ),
+        overwrite_file(
+            app.srcdir / 'target' / 'bug15048_range.py',
+            '''
+from __future__ import annotations
+
+
+class Range:
+    @classmethod
+    def from_range(cls, range: range) -> Range:
+        """Convert range to Range."""
+        return cls()
+''',
+        ),
+        overwrite_file(
+            app.srcdir / 'index.rst',
+            """
+.. autoclass:: target.bug15048_range.Range
+   :members:
+
+.. autoclass:: target.bug15048_base.AbstractArray
+   :members:
+""",
+        ),
+    ):
+        app.build()
+
+    content = (app.outdir / 'index.html').read_text(encoding='utf8')
+    assert (
+        'href="#target.bug15048_base.AbstractArray.range" '
+        'title="target.bug15048_base.AbstractArray.range"'
+    ) not in content
+
+
 def test_autodoc_typehints_none() -> None:
     config = _AutodocConfig(autodoc_typehints='none')
 
