@@ -132,7 +132,7 @@ def get_type_comment(obj: Any, bound_method: bool = False) -> Signature | None:
     """
     try:
         source = getsource(obj)
-        if source.startswith((' ', r'\t')):
+        if source.startswith((' ', '\t')):
             # subject is placed inside class or block.  To read its docstring,
             # this adds if-block before the declaration.
             module = ast.parse('if True:\n' + source, type_comments=True)
