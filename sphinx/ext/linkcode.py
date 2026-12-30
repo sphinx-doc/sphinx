@@ -44,7 +44,7 @@ def doctree_read(app: Sphinx, doctree: Node) -> None:
     env = app.env
 
     resolve_target = getattr(env.config, 'linkcode_resolve', None)
-    if not callable(env.config.linkcode_resolve):
+    if not callable(resolve_target):
         msg = 'Function `linkcode_resolve` is not given in conf.py'
         raise LinkcodeError(msg)
     assert resolve_target is not None  # for mypy
