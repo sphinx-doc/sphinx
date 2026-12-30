@@ -127,7 +127,8 @@ def _print_total_duration(durations: Collection[float]) -> None:
 
 def _print_slowest_durations(durations: dict[str, float], n_slowest: int) -> None:
     sorted_durations = sorted(durations.items(), key=itemgetter(1), reverse=True)
-    n_slowest = n_slowest or len(sorted_durations)
+    if n_slowest <= 0:
+        n_slowest = len(sorted_durations)
     n_slowest = min(n_slowest, len(sorted_durations))
 
     logger.info('')

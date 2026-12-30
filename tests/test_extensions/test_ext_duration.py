@@ -72,6 +72,20 @@ def test_n_slowest_all(app: SphinxTestApp) -> None:
 @pytest.mark.sphinx(
     'dummy',
     testroot='basic',
+    confoverrides={'extensions': ['sphinx.ext.duration'], 'duration_n_slowest': -1},
+    freshenv=True,
+)
+def test_n_slowest_negative(app: SphinxTestApp) -> None:
+    app.build()
+
+    assert 'slowest reading durations' in app.status.getvalue()
+    matches = re.findall(r'\d+\.\d{3}s\s+[A-Za-z0-9/]+\n', app.status.getvalue())
+    assert len(matches) > 0
+
+
+@pytest.mark.sphinx(
+    'dummy',
+    testroot='basic',
     confoverrides={
         'extensions': ['sphinx.ext.duration'],
         'duration_print_slowest': False,
