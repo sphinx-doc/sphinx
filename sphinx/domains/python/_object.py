@@ -82,10 +82,14 @@ class PyXrefMixin:
             result['py:class'] = env.ref_context.get('py:class')
 
             reftype, reftarget, reftitle, refspecific = parse_reftarget(target)
-            # Type annotations resolve unqualified names lexically. Other fields
-            # retain the historical fuzzy lookup used by their roles.
-            if rolename != 'class':
+            # Autodoc-generated type hints resolve unqualified names lexically.
+            # Hand-written fields retain the historical fuzzy lookup used by
+            # their roles for backwards compatibility.
+            autodoc_typehint = getattr(contnode, 'autodoc_typehint', False)
+            if not autodoc_typehint:
                 refspecific = True
+            else:
+                result['py:typehint'] = True
             result['refspecific'] = refspecific
             if reftarget != reftitle:
                 result['reftype'] = reftype
