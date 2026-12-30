@@ -58,10 +58,14 @@ class Tags:
         return tag in self._tags
 
     def add(self, tag: str) -> None:
-        self._tags.add(tag)
+        if tag not in self._tags:
+            self._tags.add(tag)
+            self._condition_cache.clear()
 
     def remove(self, tag: str) -> None:
-        self._tags.discard(tag)
+        if tag in self._tags:
+            self._tags.remove(tag)
+            self._condition_cache.clear()
 
     def eval_condition(self, condition: str) -> bool:
         """Evaluate a boolean condition.
