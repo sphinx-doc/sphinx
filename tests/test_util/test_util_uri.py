@@ -21,3 +21,15 @@ def test_encode_uri() -> None:
         'sprint-friendly+user%3Ajupyter&type=Issues&ref=searchresults'
     )
     assert encode_uri(uri) == expected
+
+
+def test_encode_uri_idna_with_userinfo() -> None:
+    assert (
+        encode_uri('https://user:pass@bücher.example/path')
+        == 'https://user:pass@xn--bcher-kva.example/path'
+    )
+    assert (
+        encode_uri('https://user:pass@bücher.example:8080/path')
+        == 'https://user:pass@xn--bcher-kva.example:8080/path'
+    )
+    assert encode_uri('https://bücher.example/path') == 'https://xn--bcher-kva.example/path'
