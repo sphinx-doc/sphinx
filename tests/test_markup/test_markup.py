@@ -763,6 +763,10 @@ def test_compact_refonly_bullet_list(app: SphinxTestApp) -> None:
 
 @pytest.mark.sphinx('dummy', testroot='default_role')
 def test_default_role1(app: SphinxTestApp) -> None:
+    # Read index before foo so a leaked default-role directive affects foo.
+    app.connect(
+        'env-before-read-docs', lambda app, env, docnames: docnames.sort(reverse=True)
+    )
     app.build(force_all=True)
 
     # default-role: pep

@@ -31,6 +31,10 @@ Bugs fixed
 * #3705: LaTeX: Place figure reference anchors above images in
   topics and sidebars.
   Patch by akoroderdeniteenfeld-sudo
+* #13904: Keep the ``default-role`` directive local to its document when
+  :confval:`default_role` is unset. This fixes a build error when a later
+  document uses interpreted text without an explicit role.
+  Patch by buchardexme-spec.
 
 Testing
 -------
