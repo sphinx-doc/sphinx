@@ -13,7 +13,7 @@ def split_index_msg(entry_type: str, value: str) -> list[str]:
     if entry_type == 'triple':
         return _split_into(3, 'triple', value)
     if entry_type in {'see', 'seealso'}:
-        return _split_into(2, 'see', value)
+        return _split_into(2, entry_type, value)
     msg = f'invalid {entry_type} index entry {value!r}'
     raise ValueError(msg)
 
