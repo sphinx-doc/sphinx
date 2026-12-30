@@ -15,6 +15,8 @@ from sphinx.testing.util import assert_node
 from tests.utils import extract_node
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from sphinx.application import Sphinx
     from sphinx.testing.util import SphinxTestApp
 
@@ -217,3 +219,53 @@ def test_include_include_read_event_nested_includes(app: SphinxTestApp) -> None:
     assert len(doctree.children) == 3
     assert isinstance(doctree.children[1], nodes.paragraph)
     assert doctree.children[1].rawsource == 'The amazing foo.'
+
+
+@pytest.mark.parametrize(
+    ('text', 'failed', 'explained'),
+    [
+        ('.. include:: /missing.txt\n', True, True),
+        # relative paths are not rewritten from the source directory
+        ('.. include:: missing.txt\n', True, False),
+        # "//" skips the source directory
+        ('.. include:: //no-such-dir/missing.txt\n', True, False),
+        # a directory cannot be included
+        ('.. include:: /subdir\n', True, True),
+        # options that change how the file is read
+        ('.. include:: /missing.txt\n   :literal:\n', True, True),
+        ('.. include:: /missing.txt\n   :code: python\n', True, True),
+        # "%" in the file name is not treated as a format string
+        ('.. include:: /100%s.txt\n', True, True),
+        # reported once when the failing include is inside an included file
+        ('.. include:: /outer.txt\n', True, True),
+        # the file exists, so the failure has nothing to do with the path
+        ('.. include:: /text.txt\n   :start-after: no-such-text\n', True, False),
+        ('.. include:: /text.txt\n', False, False),
+        # docutils' own include files
+        ('.. include:: <isonum.txt>\n', False, False),
+    ],
+)
+def test_include_failure_explains_absolute_path(
+    make_app: Callable[..., SphinxTestApp],
+    tmp_path: Path,
+    text: str,
+    failed: bool,
+    explained: bool,
+) -> None:
+    tmp_path.joinpath('conf.py').touch()
+    tmp_path.joinpath('subdir').mkdir()
+    tmp_path.joinpath('text.txt').write_text('Text.\n', encoding='utf-8')
+    tmp_path.joinpath('outer.txt').write_text(
+        '.. include:: /missing.txt\n', encoding='utf-8'
+    )
+    tmp_path.joinpath('index.rst').write_text(f'Test\n====\n\n{text}', encoding='utf-8')
+
+    app = make_app('dummy', srcdir=tmp_path)
+    app.build()
+
+    warnings = app.warning.getvalue()
+    assert ('include" directive' in warnings) is failed
+    assert warnings.count('Absolute paths are relative') == int(explained)
+    if explained:
+        assert "so '/" in warnings
+        assert f"was looked up as '{app.srcdir}" in warnings

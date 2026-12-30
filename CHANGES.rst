@@ -16,6 +16,8 @@ Features added
 Bugs fixed
 ----------
 
+* #11755: Show the path as written, and where it was looked up, when an
+  :rst:dir:`include` directive cannot find an absolute path.
 * #14797: Add missing hyphen to CVE and CWE role formats.
   Patch by Hugo van Kemenade
 * #14822: LaTeX: duplicate destination warnings for wrapped long
