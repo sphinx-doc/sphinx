@@ -77,7 +77,11 @@ class UserTheme(Theme):
     def __init__(self, name: str, filename: Path) -> None:
         super().__init__(name)
         self.config = configparser.RawConfigParser()
-        self.config.read(filename, encoding='utf-8')
+        try:
+            self.config.read(filename, encoding='utf-8')
+        except (configparser.Error, UnicodeDecodeError) as exc:
+            msg = __('failed to read theme config %r: %s') % (filename, exc)
+            raise ThemeError(msg) from exc
 
         for key in self.REQUIRED_CONFIG_KEYS:
             try:
