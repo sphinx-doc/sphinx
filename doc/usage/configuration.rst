@@ -432,6 +432,40 @@ Options for highlighting
    If not set, either the theme's default style
    or :code-py:`'sphinx'` is selected for HTML output.
 
+   To use a custom style, set this option to the fully qualified name
+   of a ``pygments.style.Style`` subclass as a string.
+   In this example, :file:`_ext/my_style.py` defines the style
+   and the :file:`_ext` directory sits alongside :file:`conf.py`.
+
+   .. code-block:: python
+
+      from pygments.style import Style
+      from pygments.token import Comment, Keyword, String
+
+
+      class MyStyle(Style):
+          styles = {
+              Comment: 'italic #666666',
+              Keyword: 'bold #005a9c',
+              String: '#8b4513',
+          }
+
+   In :file:`conf.py`, add :file:`_ext` to :data:`sys.path`
+   so Python can import the module, then select the style.
+
+   .. code-block:: python
+
+      import sys
+      from pathlib import Path
+
+      sys.path.append(str(Path('_ext').resolve()))
+
+      pygments_style = 'my_style.MyStyle'
+
+   Token types without an explicit style inherit their parent's style.
+   See the `Pygments guide to writing styles
+   <https://pygments.org/docs/styledevelopment/>`_ for the available options.
+
    .. versionchanged:: 0.3
       If the value is a fully-qualified name of a custom Pygments style class,
       this is then used as custom style.
