@@ -307,12 +307,18 @@ class TypedField(GroupedField):
                 fieldtype = types.pop(fieldarg)
                 if len(fieldtype) == 1 and isinstance(fieldtype[0], nodes.Text):
                     typename = fieldtype[0].astext()
+                    contnode = (
+                        fieldtype[0]
+                        if getattr(fieldtype[0], 'autodoc_typehint', False)
+                        else None
+                    )
                     par.extend(
                         self.make_xrefs(
                             self.typerolename,
                             domain,
                             typename,
                             addnodes.literal_emphasis,
+                            contnode=contnode,
                             env=env,
                             inliner=inliner,
                             location=location,

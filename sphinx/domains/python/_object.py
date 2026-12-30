@@ -78,11 +78,19 @@ class PyXrefMixin:
         )
         if isinstance(result, pending_xref):
             assert env is not None
-            result['refspecific'] = True
             result['py:module'] = env.ref_context.get('py:module')
             result['py:class'] = env.ref_context.get('py:class')
 
-            reftype, reftarget, reftitle, _ = parse_reftarget(target)
+            reftype, reftarget, reftitle, refspecific = parse_reftarget(target)
+            # Autodoc-generated type hints resolve unqualified names lexically.
+            # Hand-written fields retain the historical fuzzy lookup used by
+            # their roles for backwards compatibility.
+            autodoc_typehint = getattr(contnode, 'autodoc_typehint', False)
+            if not autodoc_typehint:
+                refspecific = True
+            else:
+                result['py:typehint'] = True
+            result['refspecific'] = refspecific
             if reftarget != reftitle:
                 result['reftype'] = reftype
                 result['reftarget'] = reftarget

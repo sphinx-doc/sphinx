@@ -63,9 +63,10 @@ def type_to_xref(
         kwargs = {
             'py:module': env.ref_context.get('py:module'),
             'py:class': env.ref_context.get('py:class'),
+            'py:typehint': True,
         }
     else:
-        kwargs = {}
+        kwargs = {'py:typehint': True}
 
     reftype, target, title, refspecific = parse_reftarget(target, suppress_prefix)
 

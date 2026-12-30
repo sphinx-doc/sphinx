@@ -21,6 +21,12 @@ if TYPE_CHECKING:
     from sphinx.ext.autodoc._property_types import _AutodocObjType
 
 
+class _AutodocTypeHintText(nodes.Text):
+    """Text node used to identify fields synthesized from annotations."""
+
+    autodoc_typehint = True
+
+
 # Retained: legacy class-based
 def record_typehints(
     app: Sphinx,
@@ -140,7 +146,7 @@ def modify_field_list(
         if not arg.get('type'):
             field = nodes.field()
             field += nodes.field_name('', 'type ' + name)
-            field += nodes.field_body('', nodes.paragraph('', annotation))
+            field += nodes.field_body('', _typehint_paragraph(annotation))
             node += field
         if not arg.get('param'):
             field = nodes.field()
@@ -155,7 +161,7 @@ def modify_field_list(
 
         field = nodes.field()
         field += nodes.field_name('', 'rtype')
-        field += nodes.field_body('', nodes.paragraph('', annotation))
+        field += nodes.field_body('', _typehint_paragraph(annotation))
         node += field
 
 
@@ -200,7 +206,7 @@ def augment_descriptions_with_types(
         if name in has_description and name not in has_type:
             field = nodes.field()
             field += nodes.field_name('', 'type ' + name)
-            field += nodes.field_body('', nodes.paragraph('', annotation))
+            field += nodes.field_body('', _typehint_paragraph(annotation))
             node += field
 
     # Add 'rtype' if 'return' is present and 'rtype' isn't.
@@ -211,5 +217,15 @@ def augment_descriptions_with_types(
         ):
             field = nodes.field()
             field += nodes.field_name('', 'rtype')
-            field += nodes.field_body('', nodes.paragraph('', rtype))
+            field += nodes.field_body('', _typehint_paragraph(rtype))
             node += field
+
+
+def _typehint_paragraph(annotation: str) -> nodes.paragraph:
+    """Build a paragraph that identifies an autodoc-generated type hint.
+
+    The marker is consumed by the Python doc-field transformer.  It lets type
+    hints use lexical lookup without changing the long-standing fuzzy lookup
+    behavior of hand-written ``:type:`` and ``:rtype:`` fields.
+    """
+    return nodes.paragraph('', _AutodocTypeHintText(annotation))

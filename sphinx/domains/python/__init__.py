@@ -939,8 +939,15 @@ class PythonDomain(Domain):
     ) -> nodes.reference | None:
         modname = node.get('py:module')
         clsname = node.get('py:class')
-        searchmode = 1 if node.hasattr('refspecific') else 0
+        searchmode = 1 if node.get('refspecific') else 0
         matches = self.find_obj(env, modname, clsname, target, type, searchmode)
+
+        # Autodoc-generated type hints use lexical lookup first.  If the
+        # annotation names a class imported from another module, retain the
+        # historical fuzzy class lookup without widening the search to
+        # attributes (which can have the same name as the annotation).
+        if not matches and node.get('py:typehint') and type == 'class':
+            matches = self.find_obj(env, modname, clsname, target, type, 1)
 
         if not matches and type == 'class':
             # fallback to data/attr (for type aliases)

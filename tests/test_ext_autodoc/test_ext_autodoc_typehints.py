@@ -160,6 +160,30 @@ def test_autodoc_typehints_signature() -> None:
     ]
 
 
+@pytest.mark.sphinx('html', testroot='ext-autodoc', copy_test_root=True)
+def test_autodoc_typehints_do_not_fuzzy_match_attributes(app: SphinxTestApp) -> None:
+    with (
+        overwrite_file(
+            app.srcdir / 'index.rst',
+            """
+.. autoclass:: target.bug15048_range.Range
+   :members:
+
+.. autoclass:: target.bug15048_base.AbstractArray
+   :members:
+""",
+        ),
+    ):
+        app.build()
+
+    content = (app.outdir / 'index.html').read_text(encoding='utf8')
+    assert 'href="#target.bug15048_range.Range"' in content
+    assert (
+        'href="#target.bug15048_base.AbstractArray.range" '
+        'title="target.bug15048_base.AbstractArray.range"'
+    ) not in content
+
+
 def test_autodoc_typehints_none() -> None:
     config = _AutodocConfig(autodoc_typehints='none')
 
