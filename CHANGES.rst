@@ -13,6 +13,15 @@ Deprecated
 Features added
 --------------
 
+* #3301: HTML search: Add an exact text search, which readers can use by turning
+  off the stemmer on the search page. It can match the case, find whole words
+  only, or use a regular expression, and also searches the original text of
+  translations. Results open at the match, and keys go to the next one.
+  Add :confval:`html_search_stemmer` to change the default.
+  Themes with their own :file:`search.html` need to include
+  :file:`searchoptions.html` to show the options.
+  Patch by Hoang Duy Tran
+
 Bugs fixed
 ----------
 

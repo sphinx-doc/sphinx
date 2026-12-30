@@ -15,6 +15,7 @@ from sphinx.domains.std import make_glossary_term, split_term_classifiers
 from sphinx.errors import ConfigError
 from sphinx.locale import __
 from sphinx.locale import init as init_locale
+from sphinx.search import _original_text
 from sphinx.transforms import SphinxTransform
 from sphinx.util import get_filetype, logging
 from sphinx.util.docutils import LoggingReporter
@@ -443,6 +444,10 @@ class Locale(SphinxTransform):
                 # identical source and translated messages
                 node['translated'] = True
                 continue
+
+            # The exact search of HTML pages also finds the text before translation.
+            if isinstance(node, nodes.TextElement):
+                node['original_text'] = _original_text(node, self.document)
 
             # Avoid "Literal block expected; none found." warnings.
             # If msgstr ends with '::' then it cause warning message at

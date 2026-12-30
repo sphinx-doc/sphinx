@@ -126,6 +126,8 @@ class StandaloneHTMLBuilder(Builder):
     supported_remote_images = True
     supported_data_uri_images = True
     searchindex_filename = 'searchindex.js'
+    # the full text of all documents, for searches without the stemmer
+    searchtext_filename = 'searchtext.js'
     add_permalinks = True
     allow_sharp_as_current_path = True
     embedded = False  # for things like HTML help or Qt help: suppresses sidebar
@@ -270,6 +272,8 @@ class StandaloneHTMLBuilder(Builder):
 
         for filename in self._get_style_filenames():
             self.add_css_file(filename, priority=200)
+        if self.search:
+            self.add_css_file('sphinx_search.css', priority=200)
 
         for filename, attrs in self._registry.css_files:
             self.add_css_file(filename, **attrs)
@@ -529,6 +533,10 @@ class StandaloneHTMLBuilder(Builder):
             'shorttitle': self.config.html_short_title,
             'show_copyright': self.config.html_show_copyright,
             'show_search_summary': self.config.html_show_search_summary,
+            # if a new search uses the stemmer, for documentation_options.js
+            'search_stemmer': self.config.html_search_stemmer,
+            # if the search page can offer searches without the stemmer
+            'search_full_text': self._has_full_text,
             'show_sphinx': self.config.html_show_sphinx,
             'has_source': self.config.html_copy_source,
             'show_source': self.config.html_show_sourcelink,
@@ -986,6 +994,15 @@ class StandaloneHTMLBuilder(Builder):
                 node.replace_self(reference)
                 reference.append(node)
 
+    @property
+    def _has_full_text(self) -> bool:
+        """Check if this build has the full text for searches without the stemmer.
+
+        Other builders, such as json, do not write it. An extension can also replace
+        the indexer with one that does not collect it.
+        """
+        return self.indexer_format is js_index and hasattr(self.indexer, 'feed_text')
+
     def load_indexer(self, docnames: Set[str]) -> None:
         assert self.indexer is not None
         keep = set(self.env.all_docs).difference(docnames)
@@ -994,6 +1011,11 @@ class StandaloneHTMLBuilder(Builder):
             if self.indexer_dumps_unicode:
                 with open(search_index_path, encoding='utf-8') as ft:
                     self.indexer.load(ft, self.indexer_format)
+                if self._has_full_text:
+                    search_text_path = self.outdir / self.searchtext_filename
+                    # read the full text of the documents that are not built again
+                    with open(search_text_path, encoding='utf-8') as ft:
+                        self.indexer.load_text(ft)
             else:
                 with open(search_index_path, 'rb') as fb:
                     self.indexer.load(fb, self.indexer_format)
@@ -1015,9 +1037,10 @@ class StandaloneHTMLBuilder(Builder):
             filename = self.env.doc2path(pagename, base=False)
             metadata = self.env.metadata.get(pagename, {})
             if 'no-search' in metadata or 'nosearch' in metadata:
-                self.indexer.feed(pagename, filename, '', new_document(''))
-            else:
-                self.indexer.feed(pagename, filename, title, doctree)
+                title, doctree = '', new_document('')
+            self.indexer.feed(pagename, filename, title, doctree)
+            if self._has_full_text:
+                self.indexer.feed_text(pagename, doctree)
 
     def _get_local_toctree(
         self, docname: str, collapse: bool = True, **kwargs: Any
@@ -1286,6 +1309,13 @@ class StandaloneHTMLBuilder(Builder):
                 with open(search_index_tmp, 'wb') as fb:
                     self.indexer.dump(fb, self.indexer_format)
             Path(search_index_tmp).replace(search_index_path)
+            if self._has_full_text:
+                search_text_path = self.outdir / self.searchtext_filename
+                search_text_tmp = self.outdir / f'{self.searchtext_filename}.tmp'
+                # also use a temporary file here, and rename it when it is complete
+                with open(search_text_tmp, 'w', encoding='utf-8') as ft:
+                    self.indexer.dump_text(ft)
+                Path(search_text_tmp).replace(search_text_path)
 
 
 def _has_wildcard(pattern: str, /) -> bool:
@@ -1515,6 +1545,7 @@ def setup(app: Sphinx) -> ExtensionMetadata:
     app.add_config_value('html_search_language', None, 'html', types=frozenset({str}))
     app.add_config_value('html_search_options', {}, 'html', types=frozenset({dict}))
     app.add_config_value('html_search_scorer', '', '', types=frozenset({str}))
+    app.add_config_value('html_search_stemmer', True, 'html', types=frozenset({bool}))
     app.add_config_value(
         'html_scaled_image_link', True, 'html', types=frozenset({bool})
     )

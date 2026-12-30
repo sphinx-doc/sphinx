@@ -172,6 +172,7 @@ def test_dark_style(app: SphinxTestApp, monkeypatch: pytest.MonkeyPatch) -> None
         '_static/classic.css',
         '_static/pygments.css',
         '_static/pygments_dark.css',
+        '_static/sphinx_search.css',
     ]
 
     result = (app.outdir / 'index.html').read_text(encoding='utf8')

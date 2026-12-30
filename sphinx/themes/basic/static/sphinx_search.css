@@ -1,0 +1,10 @@
+/*
+ * The search styles that all pages need.
+ * The colors are those of the theme if it defines them, or else of the browser.
+ */
+
+/* The match that the keyboard has gone to, if others are highlighted too. */
+span.highlighted.current-match {
+    outline: 2px solid currentColor;
+    outline-offset: 1px;
+}

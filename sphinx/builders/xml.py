@@ -64,6 +64,8 @@ class XMLBuilder(Builder):
         for domain in self.env.domains.sorted():
             doctree[f'xmlns:{domain.name}'] = 'https://www.sphinx-doc.org/'
         for node in doctree.findall(nodes.Element):
+            # only for the exact search of HTML pages, see the Locale transform
+            node.attributes.pop('original_text', None)
             for att, value in node.attributes.items():
                 if isinstance(value, tuple):
                     node.attributes[att] = list(value)
