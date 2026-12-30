@@ -74,3 +74,5 @@ class InventoryFileReader:
                 yield buf[:pos].decode()
                 buf = buf[pos + 1 :]
                 pos = buf.find(b'\n')
+        if buf:
+            yield buf.decode()

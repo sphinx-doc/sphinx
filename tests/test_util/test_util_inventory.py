@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import io
+import zlib
 from typing import TYPE_CHECKING
 
 import pytest
 
 import sphinx.locale
 from sphinx.testing.util import SphinxTestApp
+from sphinx.util._inventory_file_reader import InventoryFileReader
 from sphinx.util.inventory import InventoryFile, _InventoryItem
 
 from tests.test_util.intersphinx_data import (
@@ -118,3 +121,9 @@ def test_inventory_localization(tmp_path: Path) -> None:
 
     # Ensure that the inventory contents differ
     assert inventory_et.read_bytes() != inventory_en.read_bytes()
+
+
+def test_read_compressed_lines_without_trailing_newline() -> None:
+    data = zlib.compress(b'line1\nline2')
+    reader = InventoryFileReader(io.BytesIO(data))
+    assert list(reader.read_compressed_lines()) == ['line1', 'line2']
