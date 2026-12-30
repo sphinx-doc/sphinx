@@ -39,8 +39,8 @@ def stable_str(obj: Any, *, indent: int | None = None) -> str:
 def _stable_str_prep(obj: Any) -> dict[str, Any] | list[Any] | str:
     if isinstance(obj, dict):
         # Convert to a sorted dict
-        lst: list[tuple[Any, Any]] = [
-            (_stable_str_prep(k), _stable_str_prep(v)) for k, v in obj.items()
+        lst: list[tuple[str, Any]] = [
+            (str(_stable_str_prep(k)), _stable_str_prep(v)) for k, v in obj.items()
         ]
         lst.sort()
         return dict(lst)
