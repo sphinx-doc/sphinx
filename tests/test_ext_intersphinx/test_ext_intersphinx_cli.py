@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, NoReturn
+from typing import TYPE_CHECKING
 
 from sphinx.ext.intersphinx._cli import inspect_main
 
 if TYPE_CHECKING:
     from pathlib import Path
+    from typing import Any, NoReturn
 
     import pytest
 
