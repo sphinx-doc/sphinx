@@ -416,6 +416,14 @@ These events are emitted by specific builders.
    .. versionchanged:: 1.3
       The return value can now specify a template name.
 
+.. event:: html-page-written (app, pagename, doctree)
+
+   The standard HTML builder emits this event after it writes a page
+   successfully. Unlike :event:`html-page-context`, this event does not
+   fire if rendering or writing fails. The arguments have the same meaning
+   as for :event:`html-page-context`. In a parallel build, the handler may
+   run in a worker process.
+
 .. event:: linkcheck-process-uri (app, uri)
 
    :param app: :class:`.Sphinx`

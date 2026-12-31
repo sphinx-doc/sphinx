@@ -47,6 +47,7 @@ Contributors
 * Daniel Pizetta -- inheritance diagram improvements
 * Dave Hoese -- ``sphinx.ext.viewcode`` and ``sphinx.ext.apidoc`` bug fixes
 * Dave Kuhlman -- original LaTeX writer
+* DEMIGOD -- retry failed Graphviz renders on incremental builds
 * Dimitri Papadopoulos Orfanos -- linting and spelling
 * Dmitry Shachnev -- modernisation and reproducibility
 * Doug Hellmann -- graphviz improvements

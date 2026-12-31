@@ -31,6 +31,9 @@ Bugs fixed
 * #3705: LaTeX: Place figure reference anchors above images in
   topics and sidebars.
   Patch by akoroderdeniteenfeld-sudo
+* #14361: Graphviz: Do not cache images or maps produced by a failed
+  Graphviz invocation, and retry documents with failed graphs during incremental
+  HTML builds.
 
 Testing
 -------

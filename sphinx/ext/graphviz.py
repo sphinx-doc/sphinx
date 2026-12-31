@@ -8,7 +8,9 @@ import subprocess
 import xml.etree.ElementTree as ET
 from hashlib import sha1
 from itertools import chain
+from pathlib import Path
 from subprocess import CalledProcessError
+from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit, urlunsplit
 
@@ -16,6 +18,7 @@ from docutils import nodes
 from docutils.parsers.rst import directives
 
 import sphinx
+from sphinx.builders.html import StandaloneHTMLBuilder
 from sphinx.errors import SphinxError
 from sphinx.locale import _, __
 from sphinx.util import logging
@@ -30,7 +33,9 @@ if TYPE_CHECKING:
     from docutils.nodes import Node
 
     from sphinx.application import Sphinx
+    from sphinx.builders import Builder
     from sphinx.config import Config
+    from sphinx.environment import BuildEnvironment
     from sphinx.util.typing import ExtensionMetadata, OptionSpec
     from sphinx.writers.html5 import HTML5Translator
     from sphinx.writers.latex import LaTeXTranslator
@@ -287,6 +292,7 @@ def render_dot(
             __('graphviz_dot executable path must be set! %r') % graphviz_dot,
         )
     hashkey = ''.join((
+        '2:',
         code,
         str(options),
         str(graphviz_dot),
@@ -296,8 +302,9 @@ def render_dot(
     fname = f'{prefix}-{sha1(hashkey, usedforsecurity=False).hexdigest()}.{format}'
     relfn = _StrPath(self.builder.imgpath, fname)
     outfn = self.builder.outdir / self.builder.imagedir / fname
+    mapfn = outfn.with_name(f'{fname}.map')
 
-    if outfn.is_file():
+    if outfn.is_file() and (format != 'png' or mapfn.is_file()):
         return relfn, outfn
 
     if getattr(self.builder, '_graphviz_warned_dot', {}).get(graphviz_dot):
@@ -305,50 +312,121 @@ def render_dot(
 
     outfn.parent.mkdir(parents=True, exist_ok=True)
 
-    dot_args = [graphviz_dot]
-    dot_args.extend(self.builder.config.graphviz_dot_args)
-    dot_args.extend([f'-T{format}', f'-o{outfn}'])
-
     docname = options.get('docname', 'index')
     if filename:
         cwd = (self.builder.srcdir / filename).parent
     else:
         cwd = (self.builder.srcdir / docname).parent
 
-    if format == 'png':
-        dot_args.extend(['-Tcmapx', f'-o{outfn}.map'])
+    with TemporaryDirectory(dir=outfn.parent) as tempdir:
+        tempfn = Path(tempdir) / fname
+        tempmap = tempfn.with_name(f'{fname}.map')
+        dot_args = [graphviz_dot]
+        dot_args.extend(self.builder.config.graphviz_dot_args)
+        dot_args.extend([f'-T{format}', f'-o{tempfn}'])
+        if format == 'png':
+            dot_args.extend(['-Tcmapx', f'-o{tempmap}'])
 
-    try:
-        ret = subprocess.run(
-            dot_args, input=code.encode(), capture_output=True, cwd=cwd, check=True
-        )
-    except OSError:
-        logger.warning(
-            __(
-                'dot command %r cannot be run (needed for graphviz '
-                'output), check the graphviz_dot setting'
-            ),
-            graphviz_dot,
-        )
-        if not hasattr(self.builder, '_graphviz_warned_dot'):
-            self.builder._graphviz_warned_dot = {}  # type: ignore[union-attr]
-        self.builder._graphviz_warned_dot[graphviz_dot] = True  # type: ignore[union-attr]  # ty: ignore[unresolved-attribute]
-        return None, None
-    except CalledProcessError as exc:
-        raise GraphvizError(
-            __('dot exited with error:\n[stderr]\n%r\n[stdout]\n%r')
-            % (exc.stderr, exc.stdout)
-        ) from exc
-    if not outfn.is_file():
-        raise GraphvizError(
-            __('dot did not produce an output file:\n[stderr]\n%r\n[stdout]\n%r')
-            % (ret.stderr, ret.stdout)
-        )
+        try:
+            ret = subprocess.run(
+                dot_args, input=code.encode(), capture_output=True, cwd=cwd, check=True
+            )
+        except OSError:
+            logger.warning(
+                __(
+                    'dot command %r cannot be run (needed for graphviz '
+                    'output), check the graphviz_dot setting'
+                ),
+                graphviz_dot,
+            )
+            if not hasattr(self.builder, '_graphviz_warned_dot'):
+                self.builder._graphviz_warned_dot = {}  # type: ignore[union-attr]
+            self.builder._graphviz_warned_dot[graphviz_dot] = True  # type: ignore[union-attr]  # ty: ignore[unresolved-attribute]
+            return None, None
+        except CalledProcessError as exc:
+            raise GraphvizError(
+                __('dot exited with error:\n[stderr]\n%r\n[stdout]\n%r')
+                % (exc.stderr, exc.stdout)
+            ) from exc
+        if not tempfn.is_file() or (format == 'png' and not tempmap.is_file()):
+            raise GraphvizError(
+                __('dot did not produce an output file:\n[stderr]\n%r\n[stdout]\n%r')
+                % (ret.stderr, ret.stdout)
+            )
 
-    if format == 'svg':
-        fix_svg_relative_paths(self, outfn)
+        if format == 'svg':
+            fix_svg_relative_paths(self, tempfn)
+        if format == 'png':
+            if not mapfn.is_file():
+                outfn.unlink(missing_ok=True)
+            tempmap.replace(mapfn)
+        tempfn.replace(outfn)
 
     return relfn, outfn
+
+
+def _retry_dir(builder: Builder) -> Path:
+    key = os.fsencode(f'{builder.name}\0{builder.outdir}')
+    return (
+        builder.doctreedir
+        / 'graphviz-retry'
+        / sha1(key, usedforsecurity=False).hexdigest()
+    )
+
+
+def _retry_marker_name(docname: str) -> str:
+    digest = sha1(os.fsencode(docname), usedforsecurity=False).hexdigest()
+    return f'{digest}.failed'
+
+
+def _record_failed_render(self: HTML5Translator) -> None:
+    self.document['_graphviz_failed'] = True
+    docname = self.builder.current_docname
+    marker = _retry_dir(self.builder) / _retry_marker_name(docname)
+    marker.parent.mkdir(parents=True, exist_ok=True)
+    marker.touch()
+    message = self.encode(_('Graphviz diagram could not be rendered.'))
+    self.body.append(f'<span class="graphviz warning">{message}</span>')
+
+
+def _get_failed_documents(app: Sphinx, env: BuildEnvironment) -> list[str]:
+    if not isinstance(app.builder, StandaloneHTMLBuilder):
+        return []
+    directory = _retry_dir(app.builder)
+    stamp = directory / 'cache-v2'
+    if not stamp.is_file():
+        directory.mkdir(parents=True, exist_ok=True)
+        for docname in env.found_docs:
+            if app.builder.get_output_path(docname).is_file():
+                (directory / _retry_marker_name(docname)).touch()
+        stamp.touch()
+
+    markers = {
+        marker.name
+        for marker in directory.glob('*.failed')
+        if re.fullmatch(r'[0-9a-f]{40}\.failed', marker.name)
+    }
+    if not markers:
+        return []
+    docnames = []
+    for docname in env.found_docs:
+        name = _retry_marker_name(docname)
+        if name in markers:
+            docnames.append(docname)
+            markers.remove(name)
+    for name in markers:
+        (directory / name).unlink(missing_ok=True)
+    return docnames
+
+
+def _on_html_page_written(
+    app: Sphinx,
+    pagename: str,
+    doctree: nodes.document | None,
+) -> None:
+    if isinstance(doctree, nodes.document) and not doctree.get('_graphviz_failed'):
+        marker = _retry_dir(app.builder) / _retry_marker_name(pagename)
+        marker.unlink(missing_ok=True)
 
 
 def render_dot_html(
@@ -370,6 +448,7 @@ def render_dot_html(
     try:
         fname, outfn = render_dot(self, code, options, format, prefix, filename)
     except GraphvizError as exc:
+        _record_failed_render(self)
         logger.warning(__('dot code %r: %s'), code, exc)
         raise nodes.SkipNode from exc
 
@@ -377,6 +456,7 @@ def render_dot_html(
     imgcls = ' '.join(filter(None, classes))
 
     if fname is None:
+        _record_failed_render(self)
         self.body.append(self.encode(code))
     else:
         src = fname.as_posix()
@@ -530,6 +610,8 @@ def setup(app: Sphinx) -> ExtensionMetadata:
     )
     app.add_css_file('graphviz.css')
     app.connect('config-inited', on_config_inited)
+    app.connect('env-get-updated', _get_failed_documents)
+    app.connect('html-page-written', _on_html_page_written)
     return {
         'version': sphinx.__display_version__,
         'parallel_read_safe': True,

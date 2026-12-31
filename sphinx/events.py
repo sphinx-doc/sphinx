@@ -266,6 +266,14 @@ class EventManager:
     @overload
     def connect(
         self,
+        name: Literal['html-page-written'],
+        callback: Callable[[Sphinx, str, nodes.document | None], None],
+        priority: int,
+    ) -> int: ...
+
+    @overload
+    def connect(
+        self,
         name: Literal['linkcheck-process-uri'],
         callback: Callable[[Sphinx, str], str | None],
         priority: int,
