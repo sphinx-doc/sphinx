@@ -1865,6 +1865,16 @@ class LaTeXTranslator(SphinxTranslator):
         while isinstance(next_node, nodes.target):
             next_node = next_node.next_node(ascend=True)
 
+        # Docutils 0.23 can move a transition between a target and its
+        # section. Only defer to the section if it owns this label.
+        if isinstance(next_node, nodes.transition):
+            following = next_node.next_node(ascend=True)
+            if (
+                isinstance(following, nodes.section)
+                and node.get('refid') in following['ids']
+            ):
+                return
+
         domain = self._domains.standard_domain
         if isinstance(next_node, HYPERLINK_SUPPORT_NODES):
             return

@@ -31,6 +31,9 @@ Bugs fixed
 * #3705: LaTeX: Place figure reference anchors above images in
   topics and sidebars.
   Patch by akoroderdeniteenfeld-sudo
+* #15082: LaTeX: Avoid duplicate labels for sections following a transition
+  with Docutils 0.23.
+  Patch by Honorllq
 
 Testing
 -------

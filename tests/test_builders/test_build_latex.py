@@ -1982,6 +1982,9 @@ def test_latex_labels(app: SphinxTestApp) -> None:
     assert r'\sphinxcaption{table caption}\label{\detokenize{index:table3}}' in result
 
     # sections
+    # The transition and the following section each have their own targets.
+    assert result.count(r'\label{\detokenize{index:rule}}') == 1
+    assert result.count(r'\label{\detokenize{index:section2}}') == 1
     assert (
         '\\chapter{subsection}\n'
         r'\label{\detokenize{index:subsection}}'
