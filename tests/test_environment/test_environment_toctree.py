@@ -726,6 +726,38 @@ def test_global_toctree_for_doc(app):
 
 @pytest.mark.sphinx('xml', testroot='toctree')
 @pytest.mark.test_params(shared_result='test_environment_toctree_basic')
+def test_global_toctree_for_doc_titles_only(app):
+    app.build()
+    toctree = global_toctree_for_doc(
+        app.env, 'bar', app.builder, tags=app.tags, collapse=False, titles_only=True
+    )
+
+    # sections (foo.1, foo.1-1, foo.2) are left out, but documents in
+    # sub-toctrees (quux) are kept
+    assert [ref.astext() for ref in toctree.findall(reference)] == [
+        'foo',
+        'quux',
+        'bar',
+        'https://sphinx-doc.org/',
+        'Welcome to Sphinx Tests’s documentation!',
+        'baz',
+        'Latest reference',
+        'Python',
+    ]
+    assert_node(
+        extract_node(toctree, 1, 0),
+        [
+            list_item,
+            (
+                [compact_paragraph, reference, 'foo'],
+                [bullet_list, list_item, compact_paragraph, reference, 'quux'],
+            ),
+        ],
+    )
+
+
+@pytest.mark.sphinx('xml', testroot='toctree')
+@pytest.mark.test_params(shared_result='test_environment_toctree_basic')
 def test_global_toctree_for_doc_collapse(app):
     app.build()
     toctree = global_toctree_for_doc(
@@ -1102,3 +1134,48 @@ def test_toctree_copy_only():
     assert isinstance(extract_node(toc, 0, 0, 0), nodes.reference)
     assert isinstance(extract_node(toc, 0, 0, 0, 0), nodes.literal)
     assert extract_node(toc, 0, 0, 0, 0, 0) == nodes.Text('lobster!')
+
+
+def test_toctree_copy_titles_only():
+    def entry(name: str, *children: nodes.Node) -> nodes.list_item:
+        ref = nodes.reference('', name, anchorname='', internal=True, refuri=name)
+        item = nodes.list_item('', addnodes.compact_paragraph('', '', ref))
+        if children:
+            item += nodes.bullet_list('', *children)
+        return item
+
+    def sub_toctree(name: str) -> addnodes.toctree:
+        return addnodes.toctree('', entries=[(None, name)])
+
+    toc = nodes.bullet_list(
+        '',
+        entry(
+            'title',
+            sub_toctree('a'),
+            entry('section', entry('subsection', sub_toctree('b'))),
+            addnodes.only('', entry('kept', sub_toctree('c')), expr='lobster'),
+            addnodes.only('', entry('dropped', sub_toctree('d')), expr='spam'),
+        ),
+        entry('second title', entry('section without a toctree')),
+    )
+
+    def copy(maxdepth: int) -> tuple[list[str], list[str]]:
+        copied = _toctree_copy(
+            toc, 2, maxdepth, False, Tags({'lobster'}), titles_only=True
+        )
+        titles = [ref.astext() for ref in copied.findall(nodes.reference)]
+        toctrees = [node['entries'][0][1] for node in copied.findall(addnodes.toctree)]
+        return titles, toctrees
+
+    # only the top-level titles are copied, with the sub-toctrees below them
+    titles = ['title', 'second title']
+    assert copy(0) == (titles, ['a', 'b', 'c'])
+
+    # sub-toctrees deeper than *maxdepth* are left out
+    assert copy(3) == (titles, ['a', 'c'])
+    assert copy(2) == (titles, ['a'])
+    assert copy(1) == (titles, [])
+
+    # the original is not modified
+    assert len(list(toc.findall(nodes.reference))) == 7
+    assert len(list(toc.findall(addnodes.toctree))) == 4
