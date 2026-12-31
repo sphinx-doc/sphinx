@@ -67,3 +67,19 @@ def test_exported_attributes() -> None:
     assert sphinx.util.make_filename is make_filename
     assert sphinx.util.os_path is os_path
     assert sphinx.util.relative_uri is relative_uri
+
+
+@pytest.mark.parametrize('assets_type', [FilenameUniqDict, DownloadFiles])
+def test_merge_asset_references[Assets: (FilenameUniqDict, DownloadFiles)](
+    assets_type: type[Assets],
+) -> None:
+    other = assets_type()
+    other.add_file('index', 'shared.png')
+    other.add_file('other', 'shared.png')
+    other.add_file('other', 'other.png')
+
+    assets = assets_type()
+    assets.merge_other(frozenset({'index'}), other)
+    assert [(str(name), docs) for name, (docs, _) in assets.items()] == [
+        ('shared.png', {'index'})
+    ]

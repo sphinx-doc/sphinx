@@ -13,6 +13,9 @@ Deprecated
 Features added
 --------------
 
+* Speed up merging image and download references in parallel builds.
+  Patch by Rodrigo Siboldi.
+
 Bugs fixed
 ----------
 
