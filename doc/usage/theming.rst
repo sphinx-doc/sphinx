@@ -170,6 +170,8 @@ basic
 
   - **enable_search_shortcuts** (true or false): Allow jumping to the search box
     with :kbd:`/` and allow removal of search highlighting with :kbd:`Esc`.
+    Also allow going through the matches of a search with :kbd:`Ctrl` or
+    :kbd:`Alt` and the up and down arrow keys, :kbd:`Home` or :kbd:`End`.
 
     Defaults to ``True``.
 

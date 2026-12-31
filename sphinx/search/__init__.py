@@ -16,6 +16,7 @@ from docutils import nodes
 from docutils.nodes import Element
 
 from sphinx import addnodes, package_dir
+from sphinx.util import docname_join
 from sphinx.util._pathlib import _StrPath
 from sphinx.util.index_entries import split_index_msg
 
@@ -188,6 +189,26 @@ class _JavaScriptIndex:
 js_index = _JavaScriptIndex()
 
 
+class _JavaScriptText(_JavaScriptIndex):
+    """The full text of all documents, in the same kind of file as the index."""
+
+    # The file is a call of this JavaScript function, with the text as its argument.
+    PREFIX = 'Search.setText('
+
+    def dumps(self, data: Any) -> str:
+        # ensure_ascii=False: write accented letters as they are, not as \u01b0.
+        # separators: leave out the spaces after commas and colons.
+        # sort_keys: keep the documents in the same order in every build.
+        data_json = json.dumps(
+            data, ensure_ascii=False, separators=(',', ':'), sort_keys=True
+        )
+        return self.PREFIX + data_json + self.SUFFIX
+
+
+# The one object that reads and writes searchtext.js.
+js_text = _JavaScriptText()
+
+
 def _is_meta_keywords(
     node: nodes.meta,
     lang: str | None,
@@ -294,6 +315,8 @@ class IndexBuilder:
         self._objtypes: dict[tuple[str, str], int] = env._search_index_objtypes
         # objtype index -> (domain, type, objname (localized))
         self._objnames: dict[int, tuple[str, str, str]] = env._search_index_objnames
+        # docname -> full text of its sections, see _collect_sections()
+        self._text: dict[str, list[_Section]] = {}
         # add language-specific SearchLanguage instance
         lang_class = languages.get(lang)
 
@@ -361,6 +384,52 @@ class IndexBuilder:
         if isinstance(format, str):
             format = self.formats[format]
         format.dump(self.freeze(), stream)
+
+    def load_text(self, stream: _ReadableStream[str]) -> None:
+        """Read the full text of the documents from the previous build."""
+        # Documents that did not change are not read again, so keep their text.
+        self._text = js_text.load(stream)
+
+    def dump_text(self, stream: _WritableStream[str]) -> None:
+        """Write the full text of the documents."""
+        # Now the titles of all documents are known.
+        self._add_original_titles()
+        # Convert the text to JavaScript, and write it to the open file.
+        js_text.dump(self._text, stream)
+
+    def _add_original_titles(self) -> None:
+        """Replace the marks for links in the original text by the original titles.
+
+        See ``_original_text()`` for the marks.
+        """
+        labels = self._domains.standard_domain.labels
+        # docname -> translated text -> original text
+        originals: dict[str, dict[str, str]] = {}
+
+        def original_title(mark: re.Match[str]) -> str:
+            """Return the original title of the target of a link."""
+            reftype, target = mark.groups()
+            # Find the page of the target, and the title that it shows.
+            if reftype == 'doc':
+                docname, title = target, self._titles.get(target)
+            else:
+                docname, _, title = labels.get(target, ('', '', ''))
+            if docname not in originals:
+                originals[docname] = {
+                    block[0]: block[1]
+                    for section in self._text.get(docname, ())
+                    for block in section
+                    if not isinstance(block, str)
+                }
+            title = _one_line(title or target)
+            # A title that is not translated has no original text.
+            return originals[docname].get(title, title)
+
+        for sections in self._text.values():
+            for section in sections:
+                for block in section:
+                    if not isinstance(block, str):
+                        block[1] = _LINK_MARK.sub(original_title, block[1])
 
     def get_objects(
         self, fn2index: dict[str, int]
@@ -479,6 +548,12 @@ class IndexBuilder:
         self._titles = new_titles
         self._filenames = new_filenames
         self._all_titles = new_alltitles
+        # Keep only the text of the documents in the list.
+        self._text = {
+            docname: self._text[docname]
+            for docname in docnames
+            if docname in self._text
+        }
         for wordnames in self._mapping.values():
             wordnames.intersection_update(docnames)
         for wordnames in self._title_mapping.values():
@@ -542,6 +617,10 @@ class IndexBuilder:
 
         self._index_entries[docname] = sorted(_index_entries)
 
+    def feed_text(self, docname: str, doctree: nodes.document) -> None:
+        """Keep the full text of a document, for builders that write it."""
+        self._text[docname] = _collect_sections(doctree)
+
     def _word_collector(self, doctree: nodes.document) -> WordStore:
         word_store = WordStore()
         split = self.lang.split
@@ -601,6 +680,128 @@ class IndexBuilder:
             language_js_path.read_text(encoding='utf-8'),
             f'window.Stemmer = {stemmer_class};',
         ))
+
+
+# The full text of a document is a list of sections. A section is
+# [anchor, heading, block, ...]. The heading and the blocks are text, or the pair
+# [translated text, original text] if they are translated.
+type _Section = list[str | list[str]]
+
+# The mark for the title of a link, see _original_text(). It is between two
+# characters for private use.
+_LINK_MARK = re.compile('\ue000(doc|ref):(.*?)\ue001')
+
+
+def _is_table_of_contents(node: nodes.Node) -> bool:
+    """Return whether a node is the list of links of a contents directive."""
+    # toctree: Sphinx has replaced it by a list of links, marked with 'toctree'.
+    if isinstance(node, addnodes.compact_paragraph):
+        return node.get('toctree', False)
+    # contents: docutils makes a box with the class 'contents'.
+    return isinstance(node, nodes.topic) and 'contents' in node['classes']
+
+
+def _is_hidden(node: nodes.Node) -> bool:
+    """Return whether a node must not be searched: raw code, or class 'no-search'."""
+    return isinstance(node, nodes.raw) or (
+        isinstance(node, nodes.Element) and 'no-search' in node['classes']
+    )
+
+
+def _visible_text(node: nodes.Element) -> str:
+    """Return the text of a node on one line, without the hidden nodes inside it."""
+    if any(map(_is_hidden, node.findall())):
+        # Remove them from a copy, because the page itself still shows them.
+        node = node.deepcopy()
+        for hidden in list(node.findall(_is_hidden)):
+            hidden.parent.remove(hidden)
+    return _one_line(node.astext())
+
+
+def _original_text(node: nodes.Node, document: nodes.document) -> str:
+    """Return the source-language text of a node, without markup.
+
+    This is called before the translation, when links do not have their titles yet.
+    """
+    if _is_hidden(node):
+        return ''
+    if isinstance(node, nodes.substitution_reference):
+        # Its text is inserted later, so take it from the definition. Names without
+        # one, such as |version|, stay as they are.
+        definition = document.substitution_defs.get(node['refname'])
+        return definition.astext() if definition else node.astext()
+    if (
+        isinstance(node, addnodes.pending_xref)
+        and node['reftype'] in {'doc', 'ref'}
+        and not node['refexplicit']
+    ):
+        # The page shows the title of the target, but it may not be read yet. So
+        # leave a mark, which IndexBuilder replaces when all titles are known.
+        target = node['reftarget']
+        if node['reftype'] == 'doc':
+            # Extensions can leave out refdoc. Then only an absolute path is found.
+            target = docname_join(node.get('refdoc', ''), target)
+        return f'\ue000{node["reftype"]}:{target}\ue001'
+    if not node.children:
+        return node.astext()
+    return ''.join(_original_text(child, document) for child in node.children)
+
+
+def _one_line(text: str) -> str:
+    """Return a text on one line. Its characters are not changed."""
+    # A browser also shows line breaks and repeated spaces as single spaces.
+    return ' '.join(text.split())
+
+
+def _collect_sections(doctree: nodes.document) -> list[_Section]:
+    """Return the full text of a document, as ``[anchor, heading, block, ...]`` per section.
+
+    A block is the text of a paragraph, or of another element that contains text.
+    If it is translated, it is a pair of the translated and the original text.
+    Text before the first heading is part of the first section, which is the page.
+    The anchor and the heading are empty if the page has no headings.
+    """
+    # The sections that were found so far. The last one is being filled.
+    sections: list[_Section] = []
+    # The text before the first heading, which has no section yet.
+    early_blocks: _Section = []
+
+    def visit(node: nodes.Node) -> None:
+        """Collect the text of one node, and of everything inside it."""
+        # Skip what readers do not see, such as comments, and what is not searched.
+        if isinstance(node, nodes.Invisible) or _is_hidden(node):
+            return
+        # Skip tables of contents, which only repeat the headings of other places.
+        if _is_table_of_contents(node):
+            return
+        # Start a new section with its anchor. Its heading is the next text.
+        if isinstance(node, nodes.section):
+            sections.append([node['ids'][0] if node['ids'] else ''])
+        # A heading, a paragraph or another node that contains text itself.
+        if isinstance(node, nodes.TextElement):
+            text = _visible_text(node)
+            # Leave out empty text, but not a heading, which has a fixed place.
+            if text or isinstance(node, nodes.title):
+                # Add it to the last section, or keep it until there is one.
+                blocks = sections[-1] if sections else early_blocks
+                # The Locale transform keeps the original text in this attribute.
+                original = _one_line(node.get('original_text', ''))
+                blocks.append([text, original] if original not in {'', text} else text)
+            # The text includes that of bold words and links, so do not visit them.
+            return
+        # Any other node, such as a list or a table, only contains other nodes.
+        for child in node.children:
+            visit(child)
+
+    # Start with the whole document.
+    visit(doctree)
+    if early_blocks:
+        # A page without headings gets one section for its text.
+        if not sections:
+            sections.append(['', ''])
+        # Insert the early text after the anchor and the heading.
+        sections[0][2:2] = early_blocks
+    return sections
 
 
 def _feed_visit_nodes(

@@ -9,10 +9,13 @@ from typing import TYPE_CHECKING
 import pytest
 
 import sphinx.builders.html
+from sphinx.builders.html import StandaloneHTMLBuilder
 from sphinx.builders.html._assets import _file_checksum
 from sphinx.errors import ThemeError
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from sphinx.testing.util import SphinxTestApp
 
 
@@ -101,6 +104,7 @@ def test_assets_order(app: SphinxTestApp, monkeypatch: pytest.MonkeyPatch) -> No
         '_static/early.js',
         '_static/doctools.js',
         '_static/sphinx_highlight.js',
+        '_static/sphinx_search_history.js',
         'https://example.com/script.js',
         '_static/normal.js',
         '_static/late.js',
@@ -109,6 +113,70 @@ def test_assets_order(app: SphinxTestApp, monkeypatch: pytest.MonkeyPatch) -> No
     ]
     pattern = '.*'.join(f'src="{re.escape(f)}"' for f in expected)
     assert re.search(pattern, content, re.DOTALL), content
+
+
+@pytest.mark.parametrize('turned_off_by', ['nobody', 'conf.py', 'extension'])
+def test_html_search_history(
+    make_app: Callable[..., SphinxTestApp], tmp_path: Path, turned_off_by: str
+) -> None:
+    # An extension with its own list of previous searches.
+    conf = """
+html_static_path = ['static']
+
+def turn_off(app, config):
+    config.html_search_history = False
+
+def setup(app):
+    app.add_js_file('own_history.js')
+"""
+    if turned_off_by == 'conf.py':
+        conf += '\nhtml_search_history = False\n'
+    elif turned_off_by == 'extension':
+        conf += "    app.connect('config-inited', turn_off)\n"
+    (tmp_path / 'conf.py').write_text(conf, encoding='utf8')
+    (tmp_path / 'index.rst').write_text('Test\n====\n', encoding='utf8')
+    (tmp_path / 'static').mkdir()
+    (tmp_path / 'static' / 'own_history.js').write_text('// own', encoding='utf8')
+    app = make_app('html', srcdir=tmp_path)
+    app.build()
+
+    for page in 'index.html', 'search.html':
+        content = (app.outdir / page).read_text(encoding='utf8')
+        is_on = 'src="_static/sphinx_search_history.js' in content
+        assert is_on is (turned_off_by == 'nobody')
+        assert content.count('src="_static/own_history.js') == 1
+
+    # The search does not need the list.
+    assert 'src="_static/searchtools.js' in content
+    assert (app.outdir / 'searchindex.js').is_file()
+
+
+def test_html_search_history_rebuild(
+    make_app: Callable[..., SphinxTestApp], tmp_path: Path
+) -> None:
+    (tmp_path / 'conf.py').touch()
+    (tmp_path / 'index.rst').write_text('Test\n====\n', encoding='utf8')
+
+    # The pages of the previous build are written again if the option changes.
+    for is_on in True, False, True:
+        overrides = {'html_search_history': is_on}
+        app = make_app('html', srcdir=tmp_path, confoverrides=overrides)
+        app.build()
+        content = (app.outdir / 'index.html').read_text(encoding='utf8')
+        assert ('_static/sphinx_search_history.js' in content) is is_on
+
+
+@pytest.mark.sphinx('epub', testroot='basic')
+def test_html_search_history_without_search(app: SphinxTestApp) -> None:
+    app.build()
+    assert isinstance(app.builder, StandaloneHTMLBuilder)  # type-checking
+    # The scripts that a template can add to the pages.
+    scripts = [js.filename for js in app.builder.globalcontext['script_files']]
+    assert '_static/doctools.js' in scripts
+    assert '_static/sphinx_search_history.js' not in scripts
+
+    content = (app.outdir / 'index.xhtml').read_text(encoding='utf8')
+    assert 'sphinx_search_history.js' not in content
 
 
 @pytest.mark.sphinx('html', testroot='html_file_checksum')

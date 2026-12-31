@@ -3,14 +3,18 @@
 from __future__ import annotations
 
 import json
+import re
 from io import BytesIO
 from typing import TYPE_CHECKING
 
 import pytest
-from docutils import frontend, utils
+from babel.messages.catalog import Catalog
+from babel.messages.mofile import write_mo
+from docutils import frontend, nodes, utils
 from docutils.parsers import rst
 
-from sphinx.search import IndexBuilder
+from sphinx import addnodes
+from sphinx.search import IndexBuilder, _collect_sections, _original_text, js_text
 
 from tests.utils import TESTS_ROOT
 
@@ -514,3 +518,379 @@ def test_check_js_search_indexes(make_app, sphinx_test_tempdir, directory):
         f'Search index fixture {existing_searchindex} does not match regenerated copy.'
     )
     assert fresh_searchindex.read_bytes() == existing_searchindex.read_bytes(), msg
+
+
+@pytest.mark.sphinx('html', testroot='search', srcdir='search_stemmer_on')
+def test_html_search_stemmer_default(app: SphinxTestApp) -> None:
+    app.build(force_all=True)
+    options = app.outdir / '_static' / 'documentation_options.js'
+    assert 'SEARCH_STEMMER: true,' in options.read_text(encoding='utf8')
+
+
+@pytest.mark.sphinx(
+    'html',
+    testroot='search',
+    srcdir='search_stemmer_off',
+    confoverrides={'html_search_stemmer': False},
+)
+def test_html_search_stemmer_off(app: SphinxTestApp) -> None:
+    app.build(force_all=True)
+    options = app.outdir / '_static' / 'documentation_options.js'
+    assert 'SEARCH_STEMMER: false,' in options.read_text(encoding='utf8')
+
+
+@pytest.mark.sphinx('html', testroot='_blank', srcdir='search_text_contents')
+def test_search_text_without_tables_of_contents(make_app, app_params):
+    args, kwargs = app_params
+    srcdir = kwargs['srcdir']
+    srcdir.joinpath('index.rst').write_text(
+        'Main\n====\n\nBefore.\n\n'
+        '.. toctree::\n   :caption: Pages\n\n   other\n\n'
+        'After, see :doc:`other`.\n',
+        encoding='utf-8',
+    )
+    srcdir.joinpath('other.rst').write_text(
+        'Other Page\n==========\n\n.. contents:: Local List\n\n'
+        'First Part\n----------\n\n* :doc:`index`\n* Item\n\n'
+        '.. topic:: A Topic\n\n   Topic text.\n',
+        encoding='utf-8',
+    )
+    app = make_app(*args, **kwargs)
+    app.build(force_all=True)
+
+    text = js_text.loads((app.outdir / 'searchtext.js').read_text(encoding='utf-8'))
+    # Links in lists and paragraphs stay, only the tables of contents are left out.
+    assert text == {
+        'index': [['main', 'Main', 'Before.', 'After, see Other Page.']],
+        'other': [
+            ['other-page', 'Other Page'],
+            ['first-part', 'First Part', 'Main', 'Item', 'A Topic', 'Topic text.'],
+        ],
+    }
+
+
+@pytest.mark.sphinx('html', testroot='_blank', srcdir='search_text_early')
+def test_search_text_before_first_heading(make_app, app_params):
+    args, kwargs = app_params
+    srcdir = kwargs['srcdir']
+    srcdir.joinpath('index.rst').write_text(
+        'Early text.\n\n.. a comment\n\n.. note:: Early note.\n\n'
+        'Main\n====\n\nLater text.\n\nPart\n----\n\nPart text.\n',
+        encoding='utf-8',
+    )
+    srcdir.joinpath('plain.rst').write_text(
+        ':orphan:\n\nOnly text.\n\n* Item\n', encoding='utf-8'
+    )
+    srcdir.joinpath('empty.rst').write_text(':orphan:\n', encoding='utf-8')
+    app = make_app(*args, **kwargs)
+    app.build(force_all=True)
+
+    text = js_text.loads((app.outdir / 'searchtext.js').read_text(encoding='utf-8'))
+    assert text == {
+        # The early text belongs to the page, and follows its heading.
+        'index': [
+            ['main', 'Main', 'Early text.', 'Early note.', 'Later text.'],
+            ['part', 'Part', 'Part text.'],
+        ],
+        # A page without headings is one section without an anchor and heading.
+        'plain': [['', '', 'Only text.', 'Item']],
+        'empty': [],
+    }
+
+
+@pytest.mark.sphinx('html', testroot='_blank', srcdir='search_text_no_search')
+def test_search_text_without_hidden_text(make_app, app_params):
+    args, kwargs = app_params
+    srcdir = kwargs['srcdir']
+    srcdir.joinpath('index.rst').write_text(
+        '.. role:: no-search\n'
+        '.. role:: raw-html(raw)\n   :format: html\n\n'
+        'Main\n====\n\n'
+        'One :no-search:`hidden` two :raw-html:`<br>` three _`target`.\n\n'
+        '.. container:: no-search\n\n   Hidden block.\n\n'
+        '.. py:function:: spam(a, b)\n\n'
+        '.. rst-class:: no-search\n\n'
+        'Hidden Part\n-----------\n\nHidden text.\n\n'
+        'Open Part\n---------\n\nOpen text.\n',
+        encoding='utf-8',
+    )
+    srcdir.joinpath('page.rst').write_text(
+        ':orphan:\n:no-search:\n\nHidden Page\n===========\n\nHidden text.\n',
+        encoding='utf-8',
+    )
+    app = make_app(*args, **kwargs)
+    app.build(force_all=True)
+
+    text = js_text.loads((app.outdir / 'searchtext.js').read_text(encoding='utf-8'))
+    assert text == {
+        'index': [
+            ['main', 'Main', 'One two three target.', 'spam(a, b)'],
+            ['open-part', 'Open Part', 'Open text.'],
+        ],
+        'page': [],
+    }
+    # The page still has the hidden text.
+    assert 'hidden' in (app.outdir / 'index.html').read_text(encoding='utf-8')
+
+
+def test_search_text_is_not_changed() -> None:
+    # Accents can be separate characters, and quotes have many forms. Keep them.
+    text = 'Bie\u0302n Biên एफ़ 网格 “cat” doesn’t "dog" isn\'t – … --'
+    document = utils.new_document('test')
+    section = nodes.section('', nodes.title(text=text), ids=['id1'])
+    section += nodes.paragraph(text=f'1 {text}\n2')
+    document += section
+    # Only the line break is a space, as in a browser.
+    assert _collect_sections(document) == [['id1', text, f'1 {text} 2']]
+
+
+@pytest.mark.sphinx('html', testroot='_blank', srcdir='search_text_original')
+def test_search_text_of_translations_has_original_text(make_app, app_params):
+    args, kwargs = app_params
+    srcdir = kwargs['srcdir']
+    srcdir.joinpath('index.rst').write_text(
+        '.. role:: no-search\n'
+        '.. role:: raw-html(raw)\n   :format: html\n\n'
+        'Main\n====\n\n'
+        'Use **Edit Mode**, see :doc:`other` and :ref:`part`.\n\n'
+        'Look at :doc:`my page <other>` for |thing|.\n\n'
+        'One :no-search:`hidden` two :raw-html:`<br>` three.\n\n'
+        'Not translated.\n\nSame text.\n\n'
+        '.. |thing| replace:: Blender\n\n'
+        '.. toctree::\n\n   other\n',
+        encoding='utf-8',
+    )
+    srcdir.joinpath('other.rst').write_text(
+        'Edit Mode\n=========\n\n.. _part:\n\nFace\n----\n\nText.\n',
+        encoding='utf-8',
+    )
+    locale_dir = srcdir / 'locale' / 'zh_CN' / 'LC_MESSAGES'
+    locale_dir.mkdir(parents=True)
+    catalog = Catalog(locale='zh_CN')
+    for message, translation in {
+        'Main': '主页',
+        'Use **Edit Mode**, see :doc:`other` and :ref:`part`.': (
+            '使用 **编辑模式**，见 :doc:`other` 和 :ref:`part`。'
+        ),
+        'Look at :doc:`my page <other>` for |thing|.': (
+            '看 :doc:`我的页面 <other>` |thing|'
+        ),
+        'One :no-search:`hidden` two :raw-html:`<br>` three.': '一二三。',
+        'Same text.': 'Same text.',
+        'Edit Mode': '编辑模式',
+        'Face': '面',
+    }.items():
+        catalog.add(message, translation)
+    for domain in ('index', 'other'):
+        with open(locale_dir / f'{domain}.mo', 'wb') as f:
+            write_mo(f, catalog)
+    kwargs['confoverrides'] = {
+        'language': 'zh_CN',
+        'locale_dirs': ['locale'],
+        'gettext_autobuild': False,
+    }
+    app = make_app(*args, **kwargs)
+    app.build(force_all=True)
+
+    path = app.outdir / 'searchtext.js'
+    text = js_text.loads(path.read_text(encoding='utf-8'))
+    # A translated block is a pair: the translated text and the original text.
+    # Both are as readers would see them, with the titles of links and no markup.
+    expected = {
+        'index': [
+            [
+                'main',
+                ['主页', 'Main'],
+                [
+                    '使用 编辑模式，见 编辑模式 和 面。',
+                    'Use Edit Mode, see Edit Mode and Face.',
+                ],
+                ['看 我的页面 Blender', 'Look at my page for Blender.'],
+                # What is hidden from the search is not in the original text either.
+                ['一二三。', 'One two three.'],
+                'Not translated.',
+                'Same text.',
+            ]
+        ],
+        'other': [
+            ['edit-mode', ['编辑模式', 'Edit Mode']],
+            ['face', ['面', 'Face'], 'Text.'],
+        ],
+    }
+    assert text == expected
+
+    # A later build of one page keeps the original text of the others.
+    srcdir.joinpath('index.rst').write_text(
+        srcdir.joinpath('index.rst').read_text(encoding='utf-8') + '\nNew.\n',
+        encoding='utf-8',
+    )
+    app = make_app(*args, **kwargs)
+    app.build()
+    text = js_text.loads(path.read_text(encoding='utf-8'))
+    expected['index'][0].append('New.')
+    assert text == expected
+
+
+@pytest.mark.parametrize('builder', ['xml', 'pseudoxml'])
+def test_xml_has_no_original_text(make_app, tmp_path, builder):
+    (tmp_path / 'conf.py').touch()
+    source = 'Main\n====\n\nSee :doc:`index`.\n'
+    (tmp_path / 'index.rst').write_text(source, encoding='utf-8')
+    locale_dir = tmp_path / 'locale' / 'de' / 'LC_MESSAGES'
+    locale_dir.mkdir(parents=True)
+    catalog = Catalog(locale='de')
+    catalog.add('Main', 'Start')
+    catalog.add('See :doc:`index`.', 'Siehe :doc:`index`.')
+    with open(locale_dir / 'index.mo', 'wb') as f:
+        write_mo(f, catalog)
+    app = make_app(
+        builder,
+        srcdir=tmp_path,
+        confoverrides={
+            'language': 'de',
+            'locale_dirs': ['locale'],
+            'gettext_autobuild': False,
+        },
+    )
+    app.build(force_all=True)
+    output = (app.outdir / f'index.{builder}').read_text(encoding='utf-8')
+    assert 'Siehe' in output
+    assert 'original_text=' not in output
+    assert '\ue000' not in output
+    # The text is still there for HTML pages, which can use the same environment.
+    paragraph = next(app.env.get_doctree('index').findall(nodes.paragraph))
+    assert paragraph['original_text'] == 'See \ue000doc:index\ue001.'
+
+
+def test_original_text_of_link_without_refdoc() -> None:
+    # The roles of extensions can make links without the attribute 'refdoc'.
+    document = utils.new_document('test')
+    link = addnodes.pending_xref(
+        '', nodes.inline(text='x'), reftype='doc', reftarget='/page', refexplicit=False
+    )
+    assert _original_text(link, document) == '\ue000doc:page\ue001'
+
+
+@pytest.mark.parametrize('builder', ['html', 'json', 'pickle'])
+def test_only_html_builders_collect_full_text(
+    make_app, rootdir, sphinx_test_tempdir, builder
+):
+    app = make_app(
+        builder,
+        srcdir=rootdir / 'test-search',
+        builddir=sphinx_test_tempdir / f'search_text_{builder}',
+    )
+    app.build(force_all=True)
+    has_text = builder == 'html'
+    assert bool(app.builder.indexer._text) is has_text
+    assert (app.outdir / 'searchtext.js').exists() is has_text
+
+
+@pytest.mark.parametrize('builder', ['html', 'dirhtml'])
+@pytest.mark.parametrize(
+    ('content', 'has_options', 'headings'),
+    [
+        ('<div id="search-results"></div>', True, ['Search']),
+        ("<ul class=x id='search-results'></ul>", True, ['Search']),
+        # The theme has its own heading.
+        ('<h1 class="x">Find</h1><div id="search-results"></div>', True, ['Find']),
+        # The theme puts the options in another place.
+        (
+            '{% include "searchoptions.html" %}<hr><div id="search-results"></div>',
+            True,
+            [],
+        ),
+        # A theme with another search does not have the element for the results.
+        ('<div id="search-results-own"></div>', False, []),
+    ],
+)
+def test_search_options_in_own_search_page(
+    make_app, tmp_path, builder, content, has_options, headings
+):
+    # The sidebars of the theme have a heading with the name of the project.
+    (tmp_path / 'conf.py').write_text(
+        "templates_path = ['templates']\nhtml_sidebars = {'**': []}\n", 'utf-8'
+    )
+    (tmp_path / 'index.rst').write_text('Test\n====\n', encoding='utf-8')
+    (tmp_path / 'templates').mkdir()
+    (tmp_path / 'templates' / 'search.html').write_text(
+        '{% extends "layout.html" %}{% block body %}' + content + '{% endblock %}',
+        encoding='utf-8',
+    )
+    app = make_app(builder, srcdir=tmp_path)
+    app.build()
+
+    is_dirhtml = builder == 'dirhtml'
+    page = app.outdir / ('search/index.html' if is_dirhtml else 'search.html')
+    html = page.read_text(encoding='utf-8')
+    # The options are there once, before the results.
+    assert html.count('name="stemmer"') == int(has_options)
+    if has_options:
+        assert html.index('name="stemmer"') < html.index('search-results')
+        root = '../' if is_dirhtml else ''
+        assert f'href="{root}_static/searchoptions.css"' in html
+    # The page has one heading, which is before the options.
+    assert re.findall(r'<h1[^>]*>(.*?)</h1>', html) == headings
+    if headings and has_options:
+        assert html.index('<h1') < html.index('name="stemmer"')
+    # Other pages do not get them.
+    assert 'name="stemmer"' not in (app.outdir / 'index.html').read_text('utf-8')
+
+
+class ReplacedIndex:
+    """An index of an extension, with only the methods that Sphinx 9.1 uses."""
+
+    def __init__(self, index: IndexBuilder) -> None:
+        for name in (
+            'context_for_searchtool',
+            'dump',
+            'feed',
+            'get_js_stemmer_rawcodes',
+            'label',
+            'load',
+            'prune',
+        ):
+            setattr(self, name, getattr(index, name))
+
+
+def test_extension_can_replace_the_index(make_app, rootdir, tmp_path):
+    def build(outdir, replace_index):
+        app = make_app(
+            srcdir=rootdir / 'test-search',
+            builddir=tmp_path / outdir,
+            confoverrides={'html_search_stemmer': False},
+        )
+        load_indexer = app.builder.load_indexer
+
+        def load_replaced_indexer(docnames):
+            app.builder.indexer = ReplacedIndex(app.builder.indexer)
+            load_indexer(docnames)
+
+        if replace_index:
+            app.builder.load_indexer = load_replaced_indexer
+        app.build(force_all=True)
+        # A later build also reads the index of the one before.
+        app.build(filenames=[app.srcdir / 'index.rst'])
+        assert "couldn't be loaded" not in app.warning.getvalue()
+        return {
+            name: (app.outdir / name).read_text(encoding='utf-8')
+            for name in (
+                'searchindex.js',
+                'search.html',
+                '_static/documentation_options.js',
+            )
+        }, (app.outdir / 'searchtext.js').exists()
+
+    stock, stock_has_text = build('stock', replace_index=False)
+    replaced, replaced_has_text = build('replaced', replace_index=True)
+
+    # The normal search is the same.
+    assert replaced['searchindex.js'] == stock['searchindex.js']
+    assert 'name="q"' in replaced['search.html']
+    # The exact search is only there with its own index.
+    for files, has_text in ((stock, stock_has_text), (replaced, replaced_has_text)):
+        is_stock = files is stock
+        assert has_text is is_stock
+        assert ('name="stemmer"' in files['search.html']) is is_stock
+        value = f'SEARCH_FULL_TEXT: {str(is_stock).lower()}'
+        assert value in files['_static/documentation_options.js']

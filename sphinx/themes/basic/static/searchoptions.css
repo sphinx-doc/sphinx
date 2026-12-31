@@ -1,0 +1,259 @@
+/*
+ * The search field of the search page, see searchoptions.html.
+ * The colors are those of the theme if it defines them, or else the second value.
+ */
+
+#search-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+/* The box around the text and the icons. */
+
+.search-field {
+    position: relative;
+    display: flex;
+    flex: 1;
+    align-items: center;
+    min-width: 15rem;
+    background: var(--color-background-secondary, #f8f8f8);
+    border: 1px solid var(--color-background-border, #ccc);
+    border-radius: 0.25rem;
+}
+
+.search-field:focus-within {
+    border-color: var(--color-brand-primary, #265787);
+}
+
+.search-field input[type="search"] {
+    flex: 1;
+    min-width: 0;
+    padding: 0.5rem 0.75rem;
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    outline: none;
+    /* Some themes have a shadow, which would be a line before the icons. */
+    box-shadow: none;
+}
+
+/* The thin bar below the box. It has no place of its own, so nothing moves. */
+
+#search-progress-bar {
+    position: absolute;
+    top: calc(100% + 0.25rem);
+    /* as wide as the box with its border of 1px on both sides */
+    left: -1px;
+    width: calc(100% + 2px);
+    height: 0.1875rem;
+    overflow: hidden;
+    appearance: none;
+    background: var(--color-background-border, #ccc);
+    border: 0;
+    border-radius: 0.125rem;
+}
+
+/* The done part of the bar. Browsers have different names for it. */
+#search-progress-bar::-webkit-progress-bar {
+    background: none;
+}
+
+#search-progress-bar::-webkit-progress-value {
+    background: var(--color-brand-primary, #265787);
+}
+
+#search-progress-bar::-moz-progress-bar {
+    background: var(--color-brand-primary, #265787);
+}
+
+/* Firefox fills the bar while nothing is known yet. Show it empty. */
+#search-progress-bar:indeterminate::-moz-progress-bar {
+    width: 0;
+}
+
+/* The icons. An unseen checkbox lies over each one, so the keyboard works too. */
+
+.search-options {
+    display: flex;
+    gap: 0.125rem;
+    padding-right: 0.375rem;
+}
+
+.search-options label {
+    position: relative;
+}
+
+.search-options input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    cursor: pointer;
+    opacity: 0;
+}
+
+.search-option-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.75rem;
+    height: 1.75rem;
+    box-sizing: border-box;
+    font-size: 0.9375rem;
+    line-height: 1;
+    color: var(--color-foreground-secondary, #555);
+    border: 1px solid transparent;
+    border-radius: 0.25rem;
+}
+
+.search-option-regex {
+    font-size: 1.375rem;
+}
+
+.search-option-stemmer {
+    padding: 0 0.25rem;
+}
+
+/* A bracket under the letters, for the limits of the word. */
+.search-option-word::after {
+    position: absolute;
+    bottom: 0.3125rem;
+    width: 1.125rem;
+    height: 0.1875rem;
+    content: "";
+    border: 1px solid currentcolor;
+    border-top: 0;
+}
+
+.search-options input:enabled:hover + .search-option-icon {
+    background: var(--color-background-hover, #e8eef4);
+}
+
+.search-options input:enabled:checked + .search-option-icon {
+    color: var(--color-brand-primary, #265787);
+    background: var(--color-background-hover, #e8eef4);
+    border-color: currentcolor;
+}
+
+/* An option that has no effect, because the stemmer is on. */
+.search-options input:disabled {
+    cursor: not-allowed;
+}
+
+.search-options input:disabled + .search-option-icon {
+    opacity: 0.35;
+}
+
+.search-options input:focus-visible + .search-option-icon {
+    outline: 2px solid var(--color-brand-primary, #265787);
+    outline-offset: 1px;
+}
+
+/* The search button, with the magnifying glass of the theme or else the one here. */
+
+#search-form button[type="submit"] {
+    position: relative;
+    padding: 0.5rem 0.75rem;
+    color: var(--color-background-primary, #fff);
+    cursor: pointer;
+    background: var(--color-brand-primary, #265787);
+    border: 0;
+    border-radius: 0.25rem;
+}
+
+#search-form button[type="submit"]:focus-visible {
+    outline: 2px solid var(--color-brand-primary, #265787);
+    outline-offset: 2px;
+}
+
+.search-submit-icon {
+    --search-icon: var(--icon-search, url('data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%3E%3Ccircle%20cx=%2210%22%20cy=%2210%22%20r=%227%22/%3E%3Cpath%20d=%22M21%2021l-6-6%22/%3E%3C/svg%3E'));
+    display: block;
+    width: 1.25rem;
+    height: 1.25rem;
+    background: currentcolor;
+    -webkit-mask: var(--search-icon) center / contain no-repeat;
+    mask: var(--search-icon) center / contain no-repeat;
+}
+
+/* High contrast modes replace background colors, which would hide the icon. */
+@media (forced-colors: active) {
+    .search-submit-icon,
+    .search-more::before {
+        background: ButtonText;
+        forced-color-adjust: none;
+    }
+}
+
+/* The button below a long list of results. */
+
+.search-more {
+    position: relative;
+    display: block;
+    margin: 1rem auto 3rem;
+    padding: 0.375rem;
+    font: inherit;
+    color: var(--color-brand-primary, #265787);
+    cursor: pointer;
+    background: none;
+    border: 0;
+    border-radius: 50%;
+}
+
+/* The icon: a circle with three dots. */
+.search-more::before {
+    --more-icon: url('data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%3E%3Ccircle%20cx=%2212%22%20cy=%2212%22%20r=%2211%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22/%3E%3Ccircle%20cx=%226%22%20cy=%2212%22%20r=%222%22/%3E%3Ccircle%20cx=%2212%22%20cy=%2212%22%20r=%222%22/%3E%3Ccircle%20cx=%2218%22%20cy=%2212%22%20r=%222%22/%3E%3C/svg%3E');
+    display: block;
+    width: 1.75rem;
+    height: 1.75rem;
+    content: "";
+    background: currentcolor;
+    -webkit-mask: var(--more-icon) center / contain no-repeat;
+    mask: var(--more-icon) center / contain no-repeat;
+}
+
+.search-more:hover {
+    background: var(--color-background-hover, #e8eef4);
+}
+
+.search-more:focus-visible {
+    outline: 2px solid var(--color-brand-primary, #265787);
+    outline-offset: 2px;
+}
+
+/* The name of an icon, shown below it by the pointer or the keyboard. */
+
+.search-option-name {
+    position: absolute;
+    top: calc(100% + 0.5rem);
+    right: 0;
+    z-index: 1;
+    width: max-content;
+    padding: 0.25rem 0.5rem;
+    font-size: 0.8125rem;
+    color: var(--color-background-primary, #fff);
+    pointer-events: none;
+    background: var(--color-foreground-primary, #000);
+    border-radius: 0.25rem;
+    opacity: 0;
+}
+
+/* This button is in the middle of the page, and so is its name. */
+.search-more .search-option-name {
+    right: 50%;
+    transform: translateX(50%);
+}
+
+.search-more:hover .search-option-name,
+.search-more:focus-visible .search-option-name,
+.search-options label:hover .search-option-name,
+#search-form button[type="submit"]:hover .search-option-name,
+#search-form button[type="submit"]:focus-visible .search-option-name,
+.search-options input:focus-visible ~ .search-option-name {
+    opacity: 1;
+}

@@ -2045,6 +2045,95 @@ and also make use of these options.
 
    .. versionadded:: 1.0
 
+.. confval:: html_search_history
+   :type: :code-py:`bool`
+   :default: :code-py:`True`
+
+   Add a list of previous searches to all search fields.
+   The arrow buttons before a field open it,
+   and so do :kbd:`Alt` and the up or down arrow key in the field.
+   The searches are kept in the storage of the browser.
+
+   An extension that has its own list of previous searches
+   can turn this one off, so that readers do not get both.
+   It needs the :event:`config-inited` event for this,
+   as :event:`builder-inited` is too late:
+
+   .. code-block:: python
+
+      def turn_off_search_history(app, config):
+          config.html_search_history = False
+
+
+      def setup(app):
+          app.connect('config-inited', turn_off_search_history)
+
+   This turns the list off for all builders, including ``dirhtml``,
+   because the builder is not known yet in this event.
+
+   .. versionadded:: 9.3
+
+.. confval:: html_search_stemmer
+   :type: :code-py:`bool`
+   :default: :code-py:`True`
+
+   Use the stemmer for a new search.
+   Readers can turn it on and off on the search page.
+   The options that they set are kept until they close the browser tab.
+
+   With the stemmer, a search finds pages with all of the words,
+   also in other forms: "edited" finds "editing".
+   Without it, a search finds the text exactly as it is typed,
+   and readers can match the case, find whole words only,
+   or use a regular expression.
+   In a translation, it searches the translated text and the original text.
+
+   With and without the stemmer, :kbd:`Ctrl` or :kbd:`Alt`
+   and the up or down arrow key go to the previous or next match,
+   also on other pages.
+   With :kbd:`Home` and :kbd:`End`, they go to the first and last match.
+
+   Languages without a stemmer in Sphinx use the English one,
+   so turning it off can give better results for them.
+
+   If a theme has its own search page without the icons for these options,
+   Sphinx adds a search field with the icons above the results,
+   and a heading if the page has none.
+   To show it in another place, create a :file:`search.html` file
+   in a folder of :confval:`templates_path`:
+
+   .. code-block:: html+jinja
+
+      {% extends "!search.html" %}
+      {% block body %}
+      {% include "searchoptions.html" %}
+      {{ super() }}
+      {% endblock %}
+
+   The name of the block depends on the theme.
+   It is ``body`` in many themes, and ``content`` in Furo, for example.
+
+   Without the stemmer, the search runs in a web worker
+   that the page creates from a ``blob:`` address.
+   Only a website with a strict Content Security Policy needs to allow this,
+   by adding ``blob:`` to the ``worker-src`` directive:
+
+   .. code-block:: text
+
+      worker-src 'self' blob:
+
+   ``script-src`` does not need to be changed.
+   Two icons of the search page need ``data:`` in ``img-src``.
+   If the policy does not allow the worker,
+   the search with the stemmer still works.
+
+   If an extension replaces the search index of Sphinx,
+   only the search with the stemmer is available.
+
+   A match inside a formula is not highlighted on the page if MathJax shows it.
+
+   .. versionadded:: 9.3
+
 .. confval:: html_search_language
    :type: :code-py:`str`
    :default: The value of **language**

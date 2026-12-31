@@ -1,0 +1,44 @@
+{#- The search field of the search page, with an icon for each search option.
+
+It is a separate file, so that themes with their own search.html can include it.
+Otherwise the builder adds it before the results, see _add_search_options.
+The name of an input is also its name in the address of the page.
+#}
+<link rel="stylesheet" type="text/css" href="{{ pathto('_static/searchoptions.css', 1) }}" />
+<form id="search-form" action="" method="get" role="search" autocomplete="off">
+  <div class="search-field">
+    <input type="search" name="q" aria-label="{{ _('Search')|e }}" value="" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"/>
+    {#- An extension can replace the search index with one without the full text. #}
+    {%- if search_full_text %}
+    <div class="search-options" role="group" aria-label="{{ _('Search options')|e }}">
+      <label>
+        <input type="checkbox" name="case" value="1" />
+        <span class="search-option-icon" aria-hidden="true">Aa</span>
+        <span class="search-option-name">{{ _('Case Sensitive') }}</span>
+      </label>
+      <label>
+        <input type="checkbox" name="word" value="1" />
+        <span class="search-option-icon search-option-word" aria-hidden="true">ab</span>
+        <span class="search-option-name">{{ _('Whole Word') }}</span>
+      </label>
+      <label>
+        <input type="checkbox" name="regex" value="1" />
+        <span class="search-option-icon search-option-regex" aria-hidden="true">.*</span>
+        <span class="search-option-name">{{ _('Regular Expression') }}</span>
+      </label>
+      <label>
+        <input type="checkbox" name="stemmer" value="1" checked="checked" />
+        <span class="search-option-icon search-option-stemmer" aria-hidden="true">-ing</span>
+        <span class="search-option-name">{{ _('Stemmer') }}</span>
+      </label>
+    </div>
+    {%- endif %}
+    {#- Only shown during a search, see Search.showProgress. #}
+    <progress id="search-progress-bar" max="1" aria-label="{{ _('Search progress')|e }}" hidden="hidden"></progress>
+  </div>
+  <button type="submit">
+    <span class="search-submit-icon" aria-hidden="true"></span>
+    <span class="search-option-name">{{ _('Search') }}</span>
+  </button>
+  <span id="search-progress"></span>
+</form>

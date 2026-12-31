@@ -1,0 +1,121 @@
+/*
+ * The search styles that all pages need.
+ * The colors are those of the theme if it defines them, or else of the browser.
+ */
+
+/* The match that the keyboard has gone to, if others are highlighted too. */
+span.highlighted.current-match {
+    outline: 2px solid currentColor;
+    outline-offset: 1px;
+}
+
+/*
+ * The list of previous searches of a search field, and the buttons that open it,
+ * see sphinx_search_history.js.
+ */
+
+/* Themes have styles for all lists of the sidebar. [role] makes these stronger. */
+ul.search-history[role] {
+    /* The place below the field and the width are set by the script. */
+    position: fixed;
+    inset: auto;
+    z-index: 100;
+    box-sizing: border-box;
+    min-width: 10rem;
+    margin: 0.125rem 0 0;
+    padding: 0.25rem 0;
+    overflow-y: auto;
+    font-size: 0.9375rem;
+    color: var(--color-foreground-primary, CanvasText);
+    text-align: left;
+    list-style: none;
+    background: var(--color-background-primary, Canvas);
+    border: 1px solid var(--color-background-border, #ccc);
+    border-radius: 0.25rem;
+    box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 20%);
+}
+
+.search-history[hidden] {
+    display: none;
+}
+
+ul.search-history[role] li {
+    margin: 0;
+    padding: 0.25rem 0.75rem;
+    overflow: hidden;
+    line-height: 1.5;
+    text-overflow: ellipsis;
+    white-space: pre;
+    cursor: pointer;
+}
+
+ul.search-history[role] li:hover {
+    background: var(--color-background-hover, rgb(128 128 128 / 20%));
+}
+
+ul.search-history[role] li[aria-selected="true"] {
+    color: var(--color-background-primary, HighlightText);
+    background: var(--color-brand-primary, Highlight);
+}
+
+ul.search-history[role] li[aria-disabled="true"] {
+    font-style: italic;
+    cursor: default;
+    background: none;
+    opacity: 0.7;
+}
+
+/* The form of the sidebar, with the buttons before it. */
+
+.search-history-row {
+    display: flex;
+    /* Forms can have space above the field, so the bottom is the same place. */
+    align-items: flex-end;
+}
+
+.search-history-row > form {
+    flex: 1;
+    min-width: 0;
+}
+
+/* The up and down buttons, one above the other. */
+
+.search-history-spinner {
+    display: inline-flex;
+    flex: none;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.search-history-spinner button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.25rem;
+    height: 0.875rem;
+    margin: 0;
+    padding: 0;
+    /* Without the colors of the theme, look like the buttons of the browser. */
+    color: var(--color-foreground-secondary, ButtonText);
+    cursor: pointer;
+    background: var(--color-background-secondary, ButtonFace);
+    border: 0;
+    border-radius: 0.125rem;
+}
+
+.search-history-spinner button:hover {
+    color: var(--color-brand-primary, HighlightText);
+    background: var(--color-background-hover, Highlight);
+}
+
+/* A triangle that points up, or down in the second button. */
+.search-history-spinner button::before {
+    border: 0.3125rem solid transparent;
+    border-top: 0;
+    border-bottom: 0.375rem solid currentcolor;
+    content: "";
+}
+
+.search-history-spinner button + button::before {
+    transform: rotate(180deg);
+}
