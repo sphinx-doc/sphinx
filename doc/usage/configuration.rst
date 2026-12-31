@@ -2097,7 +2097,8 @@ and also make use of these options.
    so turning it off can give better results for them.
 
    If a theme has its own search page without the icons for these options,
-   Sphinx adds a search field with the icons above the results.
+   Sphinx adds a search field with the icons above the results,
+   and a heading if the page has none.
    To show it in another place, create a :file:`search.html` file
    in a folder of :confval:`templates_path`:
 

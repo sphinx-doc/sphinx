@@ -1293,7 +1293,8 @@ class StandaloneHTMLBuilder(Builder):
 
         Many themes have their own search.html, without searchoptions.html.
         The options are placed before the results, which searchtools.js needs,
-        so all themes have an element for them.
+        so all themes have an element for them. If the page has no main heading,
+        it gets the one of the basic theme, because the options start the page.
         """
         if _SEARCH_OPTIONS_RE.search(output):
             return output
@@ -1305,6 +1306,9 @@ class StandaloneHTMLBuilder(Builder):
         except jinja2.exceptions.TemplateNotFound:
             # The theme does not inherit from the basic theme.
             return output
+        if '<h1' not in output:
+            heading = html.escape(_('Search'))
+            options = f'<h1 id="search-documentation">{heading}</h1>\n{options}'
         return f'{output[: results.start()]}{options}\n{output[results.start() :]}'
 
     def update_page_context(

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from io import BytesIO
 from typing import TYPE_CHECKING
 
@@ -787,23 +788,29 @@ def test_only_html_builders_collect_full_text(
 
 @pytest.mark.parametrize('builder', ['html', 'dirhtml'])
 @pytest.mark.parametrize(
-    ('content', 'has_options'),
+    ('content', 'has_options', 'headings'),
     [
-        ('<div id="search-results"></div>', True),
-        ("<ul class=x id='search-results'></ul>", True),
+        ('<div id="search-results"></div>', True, ['Search']),
+        ("<ul class=x id='search-results'></ul>", True, ['Search']),
+        # The theme has its own heading.
+        ('<h1 class="x">Find</h1><div id="search-results"></div>', True, ['Find']),
         # The theme puts the options in another place.
         (
             '{% include "searchoptions.html" %}<hr><div id="search-results"></div>',
             True,
+            [],
         ),
         # A theme with another search does not have the element for the results.
-        ('<div id="search-results-own"></div>', False),
+        ('<div id="search-results-own"></div>', False, []),
     ],
 )
 def test_search_options_in_own_search_page(
-    make_app, tmp_path, builder, content, has_options
+    make_app, tmp_path, builder, content, has_options, headings
 ):
-    (tmp_path / 'conf.py').write_text("templates_path = ['templates']\n", 'utf-8')
+    # The sidebars of the theme have a heading with the name of the project.
+    (tmp_path / 'conf.py').write_text(
+        "templates_path = ['templates']\nhtml_sidebars = {'**': []}\n", 'utf-8'
+    )
     (tmp_path / 'index.rst').write_text('Test\n====\n', encoding='utf-8')
     (tmp_path / 'templates').mkdir()
     (tmp_path / 'templates' / 'search.html').write_text(
@@ -822,6 +829,10 @@ def test_search_options_in_own_search_page(
         assert html.index('name="stemmer"') < html.index('search-results')
         root = '../' if is_dirhtml else ''
         assert f'href="{root}_static/searchoptions.css"' in html
+    # The page has one heading, which is before the options.
+    assert re.findall(r'<h1[^>]*>(.*?)</h1>', html) == headings
+    if headings and has_options:
+        assert html.index('<h1') < html.index('name="stemmer"')
     # Other pages do not get them.
     assert 'name="stemmer"' not in (app.outdir / 'index.html').read_text('utf-8')
 
