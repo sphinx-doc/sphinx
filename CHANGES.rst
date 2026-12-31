@@ -13,7 +13,7 @@ Deprecated
 Features added
 --------------
 
-* Speed up merging image and download references in parallel builds.
+* Speed up merging image and download references in parallel builds (#15091).
   Patch by Rodrigo Siboldi.
 
 Bugs fixed

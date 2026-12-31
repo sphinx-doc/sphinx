@@ -89,3 +89,9 @@ def test_merge_asset_references() -> None:
     assert {str(name): docs for name, (docs, _) in downloads.items()} == {
         'shared.png': {'index'}
     }
+
+    docnames = frozenset({'other'})
+    images.merge_other(docnames, other_images)
+    downloads.merge_other(docnames, other_downloads)
+    assert images == other_images
+    assert downloads == other_downloads
