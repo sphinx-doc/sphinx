@@ -731,6 +731,7 @@ def test_global_toctree_for_doc_titles_only(app):
     toctree = global_toctree_for_doc(
         app.env, 'bar', app.builder, tags=app.tags, collapse=False, titles_only=True
     )
+    assert toctree is not None
 
     # sections (foo.1, foo.1-1, foo.2) are left out, but documents in
     # sub-toctrees (quux) are kept
