@@ -1,6 +1,7 @@
 {#- The search field of the search page, with an icon for each search option.
 
 It is a separate file, so that themes with their own search.html can include it.
+Otherwise the builder adds it before the results, see _add_search_options.
 The name of an input is also its name in the address of the page.
 #}
 <link rel="stylesheet" type="text/css" href="{{ pathto('_static/searchoptions.css', 1) }}" />

@@ -78,6 +78,10 @@ INVENTORY_FILENAME = 'objects.inv'
 
 logger = logging.getLogger(__name__)
 return_codes_re = re.compile('[\r\n]+')
+# A checkbox of searchoptions.html, see Search.optionsForm in searchtools.js.
+_SEARCH_OPTIONS_RE = re.compile(r'<input\b[^>]*\sname=["\']?stemmer\b')
+# The element for the results. searchtools.js finds it by this id in all themes.
+_SEARCH_RESULTS_RE = re.compile(r'<\w+\b[^>]*\sid=["\']?search-results(?=["\'\s>])')
 
 type DOMAIN_INDEX_TYPE = tuple[
     # Index name (e.g. py-modindex)
@@ -1233,6 +1237,8 @@ class StandaloneHTMLBuilder(Builder):
 
         try:
             output = self.templates.render(templatename, ctx)
+            if pagename == 'search' and self._has_full_text:
+                output = self._add_search_options(output, ctx)
         except UnicodeError:
             logger.warning(
                 __(
@@ -1281,6 +1287,25 @@ class StandaloneHTMLBuilder(Builder):
             source_file_path = self._sources_dir / sourcename
             source_file_path.parent.mkdir(parents=True, exist_ok=True)
             copyfile(self.env.doc2path(pagename), source_file_path, force=True)
+
+    def _add_search_options(self, output: str, ctx: dict[str, Any]) -> str:
+        """Add the search options to the search page if its template has none.
+
+        Many themes have their own search.html, without searchoptions.html.
+        The options are placed before the results, which searchtools.js needs,
+        so all themes have an element for them.
+        """
+        if _SEARCH_OPTIONS_RE.search(output):
+            return output
+        results = _SEARCH_RESULTS_RE.search(output)
+        if results is None:
+            return output
+        try:
+            options = self.templates.render('searchoptions.html', ctx)
+        except jinja2.exceptions.TemplateNotFound:
+            # The theme does not inherit from the basic theme.
+            return output
+        return f'{output[: results.start()]}{options}\n{output[results.start() :]}'
 
     def update_page_context(
         self, pagename: str, templatename: str, ctx: dict[str, Any], event_arg: Any

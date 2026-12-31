@@ -2096,9 +2096,9 @@ and also make use of these options.
    Languages without a stemmer in Sphinx use the English one,
    so turning it off can give better results for them.
 
-   Some themes have their own search page without the icons for these options.
-   Readers can then not change this setting.
-   To add the icons, create a :file:`search.html` file
+   If a theme has its own search page without the icons for these options,
+   Sphinx adds a search field with the icons above the results.
+   To show it in another place, create a :file:`search.html` file
    in a folder of :confval:`templates_path`:
 
    .. code-block:: html+jinja

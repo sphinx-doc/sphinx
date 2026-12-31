@@ -785,6 +785,47 @@ def test_only_html_builders_collect_full_text(
     assert (app.outdir / 'searchtext.js').exists() is has_text
 
 
+@pytest.mark.parametrize('builder', ['html', 'dirhtml'])
+@pytest.mark.parametrize(
+    ('content', 'has_options'),
+    [
+        ('<div id="search-results"></div>', True),
+        ("<ul class=x id='search-results'></ul>", True),
+        # The theme puts the options in another place.
+        (
+            '{% include "searchoptions.html" %}<hr><div id="search-results"></div>',
+            True,
+        ),
+        # A theme with another search does not have the element for the results.
+        ('<div id="search-results-own"></div>', False),
+    ],
+)
+def test_search_options_in_own_search_page(
+    make_app, tmp_path, builder, content, has_options
+):
+    (tmp_path / 'conf.py').write_text("templates_path = ['templates']\n", 'utf-8')
+    (tmp_path / 'index.rst').write_text('Test\n====\n', encoding='utf-8')
+    (tmp_path / 'templates').mkdir()
+    (tmp_path / 'templates' / 'search.html').write_text(
+        '{% extends "layout.html" %}{% block body %}' + content + '{% endblock %}',
+        encoding='utf-8',
+    )
+    app = make_app(builder, srcdir=tmp_path)
+    app.build()
+
+    is_dirhtml = builder == 'dirhtml'
+    page = app.outdir / ('search/index.html' if is_dirhtml else 'search.html')
+    html = page.read_text(encoding='utf-8')
+    # The options are there once, before the results.
+    assert html.count('name="stemmer"') == int(has_options)
+    if has_options:
+        assert html.index('name="stemmer"') < html.index('search-results')
+        root = '../' if is_dirhtml else ''
+        assert f'href="{root}_static/searchoptions.css"' in html
+    # Other pages do not get them.
+    assert 'name="stemmer"' not in (app.outdir / 'index.html').read_text('utf-8')
+
+
 class ReplacedIndex:
     """An index of an extension, with only the methods that Sphinx 9.1 uses."""
 

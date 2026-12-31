@@ -632,8 +632,8 @@ const Search = {
   /**
    * return the form with the search options, or undefined if there is none
    *
-   * Some themes don't have the options, or use the id "search-form" for something
-   * else. So look for a checkbox, and not for the id.
+   * There are no options without the full text, and some themes use the id
+   * "search-form" for something else. So look for a checkbox, and not for the id.
    */
   optionsForm: () => document.querySelector('input[name="stemmer"]')?.form,
 

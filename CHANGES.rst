@@ -18,8 +18,8 @@ Features added
   only, or use a regular expression, and also searches the original text of
   translations. Results open at the match, and keys go to the next one.
   Add :confval:`html_search_stemmer` to change the default.
-  Themes with their own :file:`search.html` need to include
-  :file:`searchoptions.html` to show the options.
+  Themes with their own :file:`search.html` get the options above the results,
+  or can include :file:`searchoptions.html` in another place.
   Patch by Hoang Duy Tran
 * #3301: HTML search: Add a list of previous searches to all search fields.
   It opens with the arrow buttons before the field, or with :kbd:`Alt` and the up
