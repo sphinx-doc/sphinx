@@ -320,9 +320,10 @@ class GoogleDocstring:
 
     """
 
+    # Combining Diacritical Marks also occur in decomposed names.
     _name_rgx = re.compile(
-        r'^\s*((?::(?P<role>\S+):)?`(?P<name>~?[a-zA-Z0-9_.-]+)`|'
-        r' (?P<name2>~?[a-zA-Z0-9_.-]+))\s*',
+        r'^\s*((?::(?P<role>\S+):)?`(?P<name>~?[\w.\u0300-\u036f-]+)`|'
+        r' (?P<name2>~?[\w.\u0300-\u036f-]+))\s*',
         re.VERBOSE,
     )
 
@@ -1373,7 +1374,7 @@ class NumpyDocstring(GoogleDocstring):
                 return func, description, role
 
             translated = translations.get(func, func)
-            match = self._name_rgx.match(translated)
+            match = self._name_rgx.fullmatch(translated)
             if not match:
                 return translated, description, role
 

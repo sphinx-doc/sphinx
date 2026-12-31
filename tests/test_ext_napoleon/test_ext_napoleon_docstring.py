@@ -1804,6 +1804,38 @@ numpy.multivariate_normal(mean, cov, shape=None, spam=None)
 """
         assert str(actual) == expected
 
+    def test_see_also_unicode_refs(self):
+        docstring = """\
+See Also
+--------
+café, thé, :func:`~boissons.infuser`
+boissons.café : Prépare le café.
+"""
+        expected = """\
+.. seealso::
+
+   :py:obj:`café`, :py:obj:`thé`, :func:`~boissons.infuser`
+   \n\
+   :py:obj:`boissons.café`
+       Prépare le café.
+"""
+        assert str(NumpyDocstring(docstring)) == expected
+
+    def test_see_also_reference_with_combining_accent(self):
+        name = 'boissons.cafe\u0301'
+        docstring = f'See Also\n--------\n{name} : Prépare le café.'
+        expected = f'.. seealso::\n\n   :py:obj:`{name}`\n       Prépare le café.\n'
+
+        assert str(NumpyDocstring(docstring)) == expected
+
+    def test_see_also_alias_with_unicode_label(self):
+        config = Config(napoleon_type_aliases={'fonction': 'Étiquette <boissons.café>'})
+        docstring = 'See Also\n--------\nfonction'
+
+        assert str(NumpyDocstring(docstring, config)) == (
+            '.. seealso:: :py:obj:`Étiquette <boissons.café>`\n'
+        )
+
     def test_colon_in_return_type(self):
         docstring = """
 Summary
