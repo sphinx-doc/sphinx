@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, NamedTuple
 
+from babel.core import UnknownLocaleError
+from babel.lists import format_list
 from docutils import nodes
 
 from sphinx import addnodes
@@ -35,6 +37,13 @@ versionlabels = {
     'versionremoved': _('Removed in version %s'),
 }
 
+versionlabels_plural = {
+    'versionadded': _('Added in versions %s'),
+    'versionchanged': _('Changed in versions %s'),
+    'deprecated': _('Deprecated since versions %s'),
+    'versionremoved': _('Removed in versions %s'),
+}
+
 versionlabel_classes = {
     'versionadded': 'added',
     'versionchanged': 'changed',
@@ -52,14 +61,22 @@ class ChangeSet(NamedTuple):
     content: str
 
 
+def _other_versions(argument: str | None) -> list[str]:
+    versions = [version.strip() for version in (argument or '').split(',')]
+    if not all(versions):
+        msg = 'expected a comma-separated list of versions'
+        raise ValueError(msg)
+    return versions
+
+
 class VersionChange(SphinxDirective):
-    """Directive to describe a change/addition/deprecation in a specific version."""
+    """Describe a change in one or more versions."""
 
     has_content = True
     required_arguments = 1
     optional_arguments = 1
     final_argument_whitespace = True
-    option_spec: ClassVar[OptionSpec] = {}
+    option_spec: ClassVar[OptionSpec] = {'others': _other_versions}
 
     def run(self) -> list[Node]:
         name = name_aliases.get(self.name, self.name)
@@ -68,7 +85,19 @@ class VersionChange(SphinxDirective):
         self.set_source_info(node)
         node['type'] = name
         node['version'] = self.arguments[0]
-        text = versionlabels[name] % self.arguments[0]
+        versions = [self.arguments[0]]
+        if 'others' in self.options:
+            versions = list(dict.fromkeys([*versions, *self.options['others']]))
+        if len(versions) > 1:
+            node['versions'] = versions
+            locale = self.config.language.replace('-', '_')
+            try:
+                names = format_list(versions, locale=locale)
+            except (ValueError, UnknownLocaleError):
+                names = format_list(versions, locale='en')
+            text = versionlabels_plural[name] % names
+        else:
+            text = versionlabels[name] % self.arguments[0]
         if len(self.arguments) == 2:
             inodes, messages = self.parse_inline(
                 self.arguments[1], lineno=self.lineno + 1
@@ -137,7 +166,6 @@ class ChangeSetDomain(Domain):
         return self.data.setdefault('changes', {})  # version -> list of ChangeSet
 
     def note_changeset(self, node: addnodes.versionmodified) -> None:
-        version = node['version']
         module = self.env.ref_context.get('py:module')
         objname = self.env.current_document.obj_desc_name
         changeset = ChangeSet(
@@ -148,7 +176,8 @@ class ChangeSetDomain(Domain):
             objname,
             node.astext(),
         )
-        self.changesets.setdefault(version, []).append(changeset)
+        for version in node.get('versions', (node['version'],)):
+            self.changesets.setdefault(version, []).append(changeset)
 
     def clear_doc(self, docname: str) -> None:
         for changes in self.changesets.values():

@@ -36,3 +36,13 @@ Version markup
 
 .. deprecated:: 0.6
    Deprecated alias
+
+.. version-changed:: 1.4
+   :others: 1.3.1, 1.2.5
+
+   Preserve the **original** timestamp.
+
+.. version-changed:: 1.2.50
+   Unrelated change.
+
+.. include:: included.inc
