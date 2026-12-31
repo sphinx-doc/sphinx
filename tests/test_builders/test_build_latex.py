@@ -27,6 +27,8 @@ from sphinx.writers.latex import LaTeXTranslator
 from tests.utils import TEST_ROOTS_DIR, http_server
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from sphinx.testing.util import SphinxTestApp
 
 STYLEFILES = [
@@ -2329,7 +2331,9 @@ def test_latex_contents_topic_sidebar(app: SphinxTestApp) -> None:
     ) in result
 
 
-def test_latex_section_label_after_transition(make_app_with_empty_project, tmp_path):
+def test_latex_section_label_after_transition(
+    make_app_with_empty_project: Callable[..., SphinxTestApp], tmp_path: Path
+) -> None:
     (tmp_path / 'index.rst').write_text(
         'Title\n=====\n\n'
         'Section A\n---------\n\n'
