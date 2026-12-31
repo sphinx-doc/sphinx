@@ -694,6 +694,14 @@ class Sphinx:
     @overload
     def connect(
         self,
+        event: Literal['html-page-written'],
+        callback: Callable[[Sphinx, str, nodes.document | None], None],
+        priority: int = 500,
+    ) -> int: ...
+
+    @overload
+    def connect(
+        self,
         event: Literal['linkcheck-process-uri'],
         callback: Callable[[Sphinx, str], str | None],
         priority: int = 500,

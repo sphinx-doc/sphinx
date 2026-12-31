@@ -662,7 +662,8 @@ class StandaloneHTMLBuilder(Builder):
 
         ctx = self.get_doc_context(docname, body, clean_meta)
         ctx['has_maths_elements'] = getattr(visitor, '_has_maths_elements', False)
-        self.handle_page(docname, ctx, event_arg=doctree)
+        if self.handle_page(docname, ctx, event_arg=doctree) is not False:
+            self.events.emit('html-page-written', docname, doctree)
 
     def write_doc_serialized(self, docname: str, doctree: nodes.document) -> None:
         self.imgpath = relative_uri(self.get_target_uri(docname), self.imagedir)
@@ -1075,7 +1076,7 @@ class StandaloneHTMLBuilder(Builder):
         *,
         outfilename: Path | None = None,
         event_arg: Any = None,
-    ) -> None:
+    ) -> bool | None:
         ctx = self.globalcontext.copy()
         # current_page_name is backwards compatibility
         ctx['pagename'] = ctx['current_page_name'] = pagename
@@ -1216,7 +1217,7 @@ class StandaloneHTMLBuilder(Builder):
                 ),
                 pagename,
             )
-            return
+            return False
         except Exception as exc:
             if (
                 isinstance(exc, jinja2.exceptions.UndefinedError)
@@ -1249,12 +1250,16 @@ class StandaloneHTMLBuilder(Builder):
             )
         except OSError as err:
             logger.warning(__('error writing file %s: %s'), output_path, err)
+            written = False
+        else:
+            written = True
         if self.copysource and ctx.get('sourcename'):
             # copy the source file for the "show source" link
             sourcename: str = ctx['sourcename']
             source_file_path = self._sources_dir / sourcename
             source_file_path.parent.mkdir(parents=True, exist_ok=True)
             copyfile(self.env.doc2path(pagename), source_file_path, force=True)
+        return written
 
     def update_page_context(
         self, pagename: str, templatename: str, ctx: dict[str, Any], event_arg: Any
@@ -1532,6 +1537,7 @@ def setup(app: Sphinx) -> ExtensionMetadata:
     # events
     app.add_event('html-collect-pages')
     app.add_event('html-page-context')
+    app.add_event('html-page-written')
 
     # event handlers
     app.connect('config-inited', convert_html_css_files, priority=800)
