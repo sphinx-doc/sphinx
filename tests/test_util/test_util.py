@@ -67,3 +67,31 @@ def test_exported_attributes() -> None:
     assert sphinx.util.make_filename is make_filename
     assert sphinx.util.os_path is os_path
     assert sphinx.util.relative_uri is relative_uri
+
+
+def test_merge_asset_references() -> None:
+    other_images = FilenameUniqDict()
+    other_downloads = DownloadFiles()
+    for docname, filename in [
+        ('index', 'shared.png'),
+        ('other', 'shared.png'),
+        ('other', 'other.png'),
+    ]:
+        other_images.add_file(docname, filename)
+        other_downloads.add_file(docname, filename)
+
+    docnames = frozenset({'index'})
+    images = FilenameUniqDict()
+    downloads = DownloadFiles()
+    images.merge_other(docnames, other_images)
+    downloads.merge_other(docnames, other_downloads)
+    assert images == {'shared.png': ({'index'}, 'shared.png')}
+    assert {str(name): docs for name, (docs, _) in downloads.items()} == {
+        'shared.png': {'index'}
+    }
+
+    docnames = frozenset({'other'})
+    images.merge_other(docnames, other_images)
+    downloads.merge_other(docnames, other_downloads)
+    assert images == other_images
+    assert downloads == other_downloads

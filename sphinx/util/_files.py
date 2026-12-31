@@ -51,7 +51,7 @@ class FilenameUniqDict(dict[str, tuple[set[str], str]]):  # ruff: ignore[subclas
         self, docnames: Set[str], other: dict[str, tuple[set[str], str]]
     ) -> None:
         for filename, (docs, _unique) in other.items():
-            for doc in docs & set(docnames):
+            for doc in docs.intersection(docnames):
                 self.add_file(doc, filename)
 
     def __getstate__(self) -> set[str]:
@@ -92,5 +92,5 @@ class DownloadFiles(dict[Path, tuple[set[str], _StrPath]]):  # ruff: ignore[subc
         self, docnames: Set[str], other: dict[Path, tuple[set[str], _StrPath]]
     ) -> None:
         for filename, (docs, _dest) in other.items():
-            for docname in docs & set(docnames):
+            for docname in docs.intersection(docnames):
                 self.add_file(docname, filename)
