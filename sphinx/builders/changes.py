@@ -115,24 +115,15 @@ class ChangesBuilder(Builder):
         with open(self.outdir / 'changes.html', 'w', encoding='utf8') as f:
             f.write(self.templates.render('changes/versionchanges.html', ctx))
 
-        hltext = [
-            f'.. version-added:: {version}',
-            f'.. versionadded:: {version}',
-            f'.. version-changed:: {version}',
-            f'.. versionchanged:: {version}',
-            f'.. version-deprecated:: {version}',
-            f'.. deprecated:: {version}',
-            f'.. version-removed:: {version}',
-            f'.. versionremoved:: {version}',
-        ]
+        highlights = {(change.docname, change.lineno) for change in changesets}
+        directives = tuple(f'.. {name}::' for name in self.typemap)
 
-        def hl(no: int, line: str) -> str:
-            line = '<a name="L%s"> </a>' % no + html.escape(line)
-            for x in hltext:
-                if x in line:
-                    line = '<span class="hl">%s</span>' % line
-                    break
-            return line
+        def hl(docname: str, no: int, line: str) -> str:
+            result = f'<a name="L{no}"> </a>' + html.escape(line)
+            # An included file's line number can point into unrelated prose.
+            if (docname, no) in highlights and line.lstrip().startswith(directives):
+                return f'<span class="hl">{result}</span>'
+            return result
 
         logger.info(bold(__('copying source files...')))
         for docname in self.env.all_docs:
@@ -146,7 +137,7 @@ class ChangesBuilder(Builder):
                         __('could not read %r for changelog creation'), docname
                     )
                     continue
-            text = ''.join(hl(i + 1, line) for (i, line) in enumerate(lines))
+            text = ''.join(hl(docname, i + 1, line) for (i, line) in enumerate(lines))
             ctx = {
                 'filename': str(self.env.doc2path(docname, False)),
                 'text': text,

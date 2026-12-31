@@ -36,6 +36,28 @@ def test_build(app: SphinxTestApp) -> None:
 @pytest.mark.sphinx(
     'changes',
     testroot='changes',
+    srcdir='changes-backport',
+    confoverrides={'version': '1.2.5', 'root_doc': 'contents'},
+)
+def test_build_backport(app: SphinxTestApp) -> None:
+    app.build()
+
+    report = (app.outdir / 'changes.html').read_text(encoding='utf8')
+    assert (
+        'Changed in versions 1.4, 1.3.1, and 1.2.5: Preserve the original timestamp.'
+        in report
+    )
+    assert 'Unrelated change' not in report
+    assert 'An included change.' in report
+    source = (app.outdir / 'rst' / 'base.html').read_text(encoding='utf8')
+    highlighted = [line for line in source.splitlines() if '<span class="hl">' in line]
+    assert len(highlighted) == 1
+    assert '.. version-changed:: 1.4' in highlighted[0]
+
+
+@pytest.mark.sphinx(
+    'changes',
+    testroot='changes',
     srcdir='changes-none',
     confoverrides={'version': '0.7', 'release': '0.7b1'},
 )

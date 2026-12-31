@@ -13,6 +13,10 @@ Deprecated
 Features added
 --------------
 
+* #11694: Add the ``:others:`` option to version directives so a single
+  entry can describe a change in multiple releases.
+  Patch by nateEc.
+
 Bugs fixed
 ----------
 

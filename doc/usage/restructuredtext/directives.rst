@@ -562,6 +562,29 @@ Describing changes between versions
    Further paragraphs in the body should be aligned with the
    "Added in version ..." label, rather than indented as a nested block.
 
+   .. rst:directive:option:: others: additional versions
+
+      List other releases that received the same change, separated by commas.
+      This option also works with :rst:dir:`version-changed`,
+      :rst:dir:`version-deprecated`, :rst:dir:`version-removed` and their aliases.
+      Sphinx displays each version once, in the order given.
+      The :class:`~sphinx.builders.changes.ChangesBuilder` includes the entry
+      in the report for each listed version.
+
+      For example, a fix released in 3.2 was backported to two older branches::
+
+         .. version-changed:: 3.2
+            :others: 3.1.4, 3.0.8
+
+            Preserve the original timestamp when copying a file.
+
+      .. version-changed:: 3.2
+         :others: 3.1.4, 3.0.8
+
+         Preserve the original timestamp when copying a file.
+
+      .. version-added:: 9.3
+
    .. version-changed:: 9.0
       The :rst:dir:`versionadded` directive was renamed to :rst:dir:`version-added`.
       The previous name is retained as an alias.
