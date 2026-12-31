@@ -31,6 +31,9 @@ Bugs fixed
 * #3705: LaTeX: Place figure reference anchors above images in
   topics and sidebars.
   Patch by akoroderdeniteenfeld-sudo
+* #14277: Speed up ``titles_only`` toctrees by no longer copying
+  the section entries that are removed afterwards.
+  Patch by Ahtisham Shahid
 
 Testing
 -------

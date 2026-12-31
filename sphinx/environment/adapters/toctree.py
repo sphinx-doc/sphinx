@@ -16,7 +16,7 @@ from sphinx.util.matching import Matcher
 from sphinx.util.nodes import _only_node_keep_children, clean_astext
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Set
+    from collections.abc import Iterable, Iterator, Set
     from typing import Any
 
     from docutils.nodes import Node
@@ -243,6 +243,7 @@ def _entries_from_toctree(
                 ref,
                 env,
                 prune,
+                titles_only,
                 collapse,
                 tags,
                 toctree_ancestors,
@@ -311,6 +312,7 @@ def _toctree_entry(
     ref: str,
     env: BuildEnvironment,
     prune: bool,
+    titles_only: bool,
     collapse: bool,
     tags: Tags,
     toctree_ancestors: Set[str],
@@ -349,6 +351,7 @@ def _toctree_entry(
                 env.tocs[ref],
                 toctree_ancestors,
                 prune,
+                titles_only,
                 collapse,
                 tags,
             )
@@ -435,6 +438,7 @@ def _toctree_standard_entry(
     toc: nodes.bullet_list,
     toctree_ancestors: Set[str],
     prune: bool,
+    titles_only: bool,
     collapse: bool,
     tags: Tags,
 ) -> tuple[nodes.bullet_list, str]:
@@ -442,7 +446,7 @@ def _toctree_standard_entry(
     if ref in toctree_ancestors and (not prune or maxdepth <= 0):
         toc = toc.deepcopy()
     else:
-        toc = _toctree_copy(toc, 2, maxdepth, collapse, tags)
+        toc = _toctree_copy(toc, 2, maxdepth, collapse, tags, titles_only=titles_only)
 
     if title and toc.children and len(toc.children) == 1:
         child = toc.children[0]
@@ -483,12 +487,30 @@ def _toctree_add_classes(node: Element, depth: int, docname: str) -> None:
 
 
 def _toctree_copy[ET: Element](
-    node: ET, depth: int, maxdepth: int, collapse: bool, tags: Tags
+    node: ET,
+    depth: int,
+    maxdepth: int,
+    collapse: bool,
+    tags: Tags,
+    *,
+    titles_only: bool = False,
 ) -> ET:
-    """Utility: Cut and deep-copy a TOC at a specified depth."""
+    """Utility: Cut and deep-copy a TOC at a specified depth.
+
+    If *titles_only* is True, only the top-level titles and the sub-toctrees
+    are copied.
+    """
     assert not isinstance(node, addnodes.only)
     depth = max(depth - 1, 1)
-    copied = _toctree_copy_seq(node, depth, maxdepth, collapse, tags, initial_call=True)
+    copied = _toctree_copy_seq(
+        node,
+        depth,
+        maxdepth,
+        collapse,
+        tags,
+        titles_only=titles_only,
+        initial_call=True,
+    )
     assert len(copied) == 1
     return copied[0]  # type: ignore[return-value]  # ty: ignore[invalid-return-type]
 
@@ -500,6 +522,7 @@ def _toctree_copy_seq(
     collapse: bool,
     tags: Tags,
     *,
+    titles_only: bool = False,
     initial_call: bool = False,
     is_current: bool = False,
 ) -> list[Element]:
@@ -509,7 +532,13 @@ def _toctree_copy_seq(
         copy = node.copy()
         for subnode in node.children:
             copy += _toctree_copy_seq(  # type: ignore[assignment,operator]
-                subnode, depth, maxdepth, collapse, tags, is_current='iscurrent' in node
+                subnode,
+                depth,
+                maxdepth,
+                collapse,
+                tags,
+                titles_only=titles_only,
+                is_current='iscurrent' in node,
             )
         return [copy]
 
@@ -524,11 +553,29 @@ def _toctree_copy_seq(
         )
         if not keep_bullet_list_sub_nodes and not initial_call:
             return []
+        if titles_only and not initial_call:
+            # Everything here is below a top-level title. Large documents can
+            # have thousands of entries, so don't copy the ones we don't need.
+            toctrees = [
+                toctree.copy()
+                for toctree in _find_sub_toctrees(node, depth, maxdepth, tags)
+            ]
+            if not toctrees:
+                return []
+            copy = node.copy()
+            copy += toctrees
+            return [copy]
         depth += 1
         copy = node.copy()
         for subnode in node.children:
             copy += _toctree_copy_seq(
-                subnode, depth, maxdepth, collapse, tags, is_current='iscurrent' in node
+                subnode,
+                depth,
+                maxdepth,
+                collapse,
+                tags,
+                titles_only=titles_only,
+                is_current='iscurrent' in node,
             )
         return [copy]
 
@@ -543,7 +590,13 @@ def _toctree_copy_seq(
         copied: list[Element] = []
         for subnode in node.children:
             copied += _toctree_copy_seq(
-                subnode, depth, maxdepth, collapse, tags, is_current='iscurrent' in node
+                subnode,
+                depth,
+                maxdepth,
+                collapse,
+                tags,
+                titles_only=titles_only,
+                is_current='iscurrent' in node,
             )
         return copied
 
@@ -557,6 +610,23 @@ def _toctree_copy_seq(
 
     msg = f'Unexpected node type {node.__class__.__name__!r}!'
     raise ValueError(msg)
+
+
+def _find_sub_toctrees(
+    node: Element, depth: int, maxdepth: int, tags: Tags
+) -> Iterator[addnodes.toctree]:
+    """Find the toctree nodes that ``_toctree_copy_seq()`` keeps below *node*."""
+    for subnode in node.children:
+        if isinstance(subnode, addnodes.toctree):
+            yield subnode
+        elif isinstance(subnode, nodes.bullet_list):
+            if depth < maxdepth or maxdepth <= 0:
+                yield from _find_sub_toctrees(subnode, depth + 1, maxdepth, tags)
+        elif isinstance(subnode, nodes.list_item) or (
+            isinstance(subnode, addnodes.only)
+            and _only_node_keep_children(subnode, tags)
+        ):
+            yield from _find_sub_toctrees(subnode, depth, maxdepth, tags)
 
 
 def _get_toctree_ancestors(
