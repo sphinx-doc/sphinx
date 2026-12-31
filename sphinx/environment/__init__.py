@@ -25,7 +25,7 @@ from sphinx.locale import __
 from sphinx.transforms import SphinxTransformer
 from sphinx.util import logging
 from sphinx.util._files import DownloadFiles, FilenameUniqDict
-from sphinx.util._pathlib import _StrPathProperty
+from sphinx.util._pathlib import _StrPath, _StrPathProperty
 from sphinx.util._serialise import stable_str
 from sphinx.util._timestamps import _format_rfc3339_microseconds
 from sphinx.util.docutils import LoggingReporter
@@ -51,7 +51,6 @@ if TYPE_CHECKING:
     from sphinx.extension import Extension
     from sphinx.project import Project
     from sphinx.registry import SphinxComponentRegistry
-    from sphinx.util._pathlib import _StrPath
     from sphinx.util.tags import Tags
 
 logger = logging.getLogger(__name__)
@@ -76,7 +75,7 @@ default_settings: dict[str, Any] = {
 
 # This is increased every time an environment attribute is added
 # or changed to properly invalidate pickle files.
-ENV_VERSION = 66
+ENV_VERSION = 67
 
 # config status
 CONFIG_UNSET = -1
@@ -543,6 +542,7 @@ class BuildEnvironment:
             if _has_doc_changed(
                 docname,
                 filename=self.doc2path(docname),
+                srcdir=self.srcdir,
                 reread_always=self.reread_always,
                 doctreedir=self.doctreedir,
                 all_docs=self.all_docs,
@@ -613,9 +613,7 @@ class BuildEnvironment:
         """
         if docname is None:
             docname = self.docname
-        # this will do the right thing when *filename* is absolute too
-        filename = self.srcdir / filename
-        self.dependencies.setdefault(docname, set()).add(filename)
+        self.dependencies.setdefault(docname, set()).add(_StrPath(filename))
 
     def note_included(self, filename: str | os.PathLike[str]) -> None:
         """Add *filename* as a included from other document.
@@ -850,6 +848,7 @@ def _has_doc_changed(
     docname: str,
     *,
     filename: Path,
+    srcdir: Path,
     reread_always: Set[str],
     doctreedir: Path,
     all_docs: Mapping[str, int],
@@ -881,7 +880,9 @@ def _has_doc_changed(
     # finally, check the mtime of dependencies
     if docname not in dependencies:
         return False
-    for dep_path in dependencies[docname]:
+    for dep in dependencies[docname]:
+        # this will do the right thing when *dep* is absolute too
+        dep_path = srcdir / dep
         try:
             dep_path_is_file = dep_path.is_file()
         except OSError:

@@ -31,6 +31,8 @@ Bugs fixed
 * #3705: LaTeX: Place figure reference anchors above images in
   topics and sidebars.
   Patch by akoroderdeniteenfeld-sudo
+* #14196: Store the paths in ``BuildEnvironment.dependencies`` relative to
+  the source directory again, as they were before Sphinx 9.0.
 
 Testing
 -------
