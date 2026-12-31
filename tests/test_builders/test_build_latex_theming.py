@@ -21,7 +21,9 @@ if TYPE_CHECKING:
         b'[theme]\ndocclass = \xff\xfe\n',
     ],
 )
-def test_user_theme_malformed_or_undecodable_config(tmp_path: Path, data: bytes) -> None:
+def test_user_theme_malformed_or_undecodable_config(
+    tmp_path: Path, data: bytes
+) -> None:
     conf = tmp_path / 'theme.conf'
     conf.write_bytes(data)
 
