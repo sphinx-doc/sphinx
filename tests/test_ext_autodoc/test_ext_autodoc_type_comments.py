@@ -9,11 +9,7 @@ from sphinx.ext.autodoc._dynamic._type_comments import get_type_comment
 
 
 def test_get_type_comment_tab_indented() -> None:
-    tab_source = (
-        '\tdef foo(self, x):\n'
-        '\t\t# type: (int) -> str\n'
-        '\t\treturn str(x)\n'
-    )
+    tab_source = '\tdef foo(self, x):\n\t\t# type: (int) -> str\n\t\treturn str(x)\n'
     with patch(
         'sphinx.ext.autodoc._dynamic._type_comments.getsource',
         return_value=tab_source,
@@ -29,9 +25,7 @@ def test_get_type_comment_tab_indented() -> None:
 
 def test_get_type_comment_space_indented() -> None:
     space_source = (
-        '    def foo(self, x):\n'
-        '        # type: (int) -> str\n'
-        '        return str(x)\n'
+        '    def foo(self, x):\n        # type: (int) -> str\n        return str(x)\n'
     )
     with patch(
         'sphinx.ext.autodoc._dynamic._type_comments.getsource',
@@ -47,11 +41,7 @@ def test_get_type_comment_space_indented() -> None:
 
 
 def test_get_type_comment_top_level() -> None:
-    top_source = (
-        'def bar(x):\n'
-        '    # type: (int) -> str\n'
-        '    return str(x)\n'
-    )
+    top_source = 'def bar(x):\n    # type: (int) -> str\n    return str(x)\n'
     with patch(
         'sphinx.ext.autodoc._dynamic._type_comments.getsource',
         return_value=top_source,
