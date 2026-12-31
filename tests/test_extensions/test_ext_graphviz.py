@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from sphinx.builders.html import StandaloneHTMLBuilder
 from sphinx.ext import graphviz
 from sphinx.ext.graphviz import ClickableMapDefinition
 
@@ -111,6 +112,7 @@ def test_graphviz_failed_document_is_retried(
 
     app = build()
     assert 'dot exited with error' in app.warning.getvalue()
+    assert isinstance(app.builder, StandaloneHTMLBuilder)
     broken_page = app.builder.get_output_path('broken')
     assert 'Graphviz diagram could not be rendered.' in broken_page.read_text(
         encoding='utf8'
