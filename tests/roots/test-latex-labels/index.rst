@@ -54,6 +54,10 @@ tables
    cell cell
    ==== ====
 
+.. _rule:
+
+----------
+
 .. _section1:
 .. _section2:
 
