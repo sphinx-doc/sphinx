@@ -27,6 +27,8 @@ from sphinx.writers.latex import LaTeXTranslator
 from tests.utils import TEST_ROOTS_DIR, http_server
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from sphinx.testing.util import SphinxTestApp
 
 STYLEFILES = [
@@ -2327,3 +2329,31 @@ def test_latex_contents_topic_sidebar(app: SphinxTestApp) -> None:
         'text of sidebar\n'
         '\\end{sphinxsidebar}\n'
     ) in result
+
+
+def test_latex_section_label_after_transition(
+    make_app_with_empty_project: Callable[..., SphinxTestApp], tmp_path: Path
+) -> None:
+    (tmp_path / 'index.rst').write_text(
+        'Title\n=====\n\n'
+        'Section A\n---------\n\n'
+        'See :ref:`my-label`.\n\n'
+        '----------\n\n'
+        '.. _my-label:\n\n'
+        'Section B\n---------\n\n'
+        'Text.\n',
+        encoding='utf-8',
+    )
+    app = make_app_with_empty_project(
+        buildername='latex',
+        confoverrides={
+            'latex_documents': [('index', 'test.tex', 'Title', '', 'manual')]
+        },
+    )
+    app.build()
+
+    output = (app.outdir / 'test.tex').read_text(encoding='utf-8')
+    label = r'\label{\detokenize{index:my-label}}'
+    assert output.count(label) == 1
+    section_heading = '\\chapter{Section B}\n\\label{\\detokenize{index:section-b}}'
+    assert section_heading + label in output
