@@ -31,6 +31,9 @@ Bugs fixed
 * #3705: LaTeX: Place figure reference anchors above images in
   topics and sidebars.
   Patch by akoroderdeniteenfeld-sudo
+* #13095: viewcode: Fix a crash when the ``__module__`` attribute of
+  a documented object is not a string.
+  Patch by AI-Harbi
 
 Testing
 -------
