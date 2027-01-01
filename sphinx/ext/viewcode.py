@@ -87,7 +87,9 @@ def _get_full_modname(modname: str, attribute: str) -> str | None:
             if attr:
                 value = getattr(value, attr)
 
-        return getattr(value, '__module__', None)
+        # Some objects, such as proxies, return arbitrary values for any attribute
+        value_modname = getattr(value, '__module__', None)
+        return value_modname if isinstance(value_modname, str) else None
     except AttributeError:
         # sphinx.ext.viewcode can't follow class instance attribute
         # then AttributeError logging output only debug mode.

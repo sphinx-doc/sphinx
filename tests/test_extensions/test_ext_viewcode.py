@@ -192,3 +192,14 @@ def test_find_local_package_import_path(app: Sphinx) -> None:
         'href="_modules/main_package/subpackage/_subpackage2/submodule.html#Class3"'
     )
     assert count_class3 == 1
+
+
+@pytest.mark.sphinx('html', testroot='ext-viewcode-non-string-module', freshenv=True)
+@pytest.mark.usefixtures('rollback_sysmodules')
+def test_non_string_module_attribute(app: SphinxTestApp) -> None:
+    app.build(force_all=True)
+
+    result = (app.outdir / 'index.html').read_text(encoding='utf8')
+    assert 'A proxy object.' in result
+    assert result.count('href="_modules/proxy_module.html#func"') == 1
+    assert 'href="_modules/proxy_module.html#proxy"' not in result
