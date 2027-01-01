@@ -16,6 +16,9 @@ Features added
 Bugs fixed
 ----------
 
+* #11986: autodoc: Avoid a build failure when a metaclass prevents
+  assignment to ``__annotations__``.
+  Patch by qwe75983.
 * #14797: Add missing hyphen to CVE and CWE role formats.
   Patch by Hugo van Kemenade
 * #14822: LaTeX: duplicate destination warnings for wrapped long
