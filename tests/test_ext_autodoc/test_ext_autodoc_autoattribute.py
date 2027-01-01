@@ -50,6 +50,14 @@ def test_autoattribute_typed_variable() -> None:
     ]
 
 
+def test_autoattribute_frozen_class() -> None:
+    frozen = do_autodoc('attribute', 'target.frozen_class.Frozen.value')
+    assert '   :type: int' in frozen
+
+    regular = do_autodoc('attribute', 'target.frozen_class.Regular.value')
+    assert '   :type: int' in regular
+
+
 def test_autoattribute_typed_variable_in_alias() -> None:
     actual = do_autodoc('attribute', 'target.typed_vars.Alias.attr2')
     assert actual == [

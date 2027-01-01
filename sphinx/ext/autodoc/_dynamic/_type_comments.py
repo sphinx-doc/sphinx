@@ -89,8 +89,8 @@ def _update_module_annotations_from_type_comments(mod: ModuleType) -> None:
                         for part in classname.split('.'):
                             cls = safe_getattr(cls, part)
                         annotations = dict(inspect.getannotations(cls))
-                        # Ignore errors setting __annotations__
-                        with contextlib.suppress(TypeError, AttributeError):
+                        # A metaclass can reject writes with an arbitrary exception.
+                        with contextlib.suppress(Exception):
                             cls.__annotations__ = annotations
                     except AttributeError:
                         annotations = {}
