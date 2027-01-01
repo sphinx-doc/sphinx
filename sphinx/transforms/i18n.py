@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from operator import attrgetter
+from os.path import abspath
 from re import DOTALL, match
 from textwrap import indent
 from typing import TYPE_CHECKING, Any
@@ -50,8 +51,8 @@ EXCLUDED_PENDING_XREF_ATTRIBUTES = ('refexplicit',)
 
 def _publish_msgstr(
     source: str,
-    source_path: str,
-    source_line: int,
+    document_path: str,
+    node: nodes.Element,
     *,
     config: Config,
     env: BuildEnvironment,
@@ -61,8 +62,8 @@ def _publish_msgstr(
     """Publish msgstr (single line) into docutils document
 
     :param str source: source text
-    :param str source_path: source path for warning indication
-    :param source_line: source line for warning indication
+    :param str document_path: source path of the containing document
+    :param node: original node providing the warning location
     :param sphinx.util.docutils._DocutilsSettings settings: docutils settings
     :param sphinx.config.Config config: sphinx config
     :param sphinx.environment.BuildEnvironment env: sphinx environment
@@ -70,9 +71,10 @@ def _publish_msgstr(
     :return: document
     :rtype: docutils.nodes.document
     """
-    filetype = get_filetype(config.source_suffix, source_path)
+    filetype = get_filetype(config.source_suffix, document_path)
+    source_path = abspath(node.source) if node.source else document_path
     doc = docutils.utils.new_document(
-        f'{source_path}:{source_line}:<translated>', settings
+        f'{source_path}:{node.line}:<translated>', settings
     )
     doc.reporter = LoggingReporter.from_reporter(doc.reporter)
 
@@ -460,7 +462,7 @@ class Locale(SphinxTransform):
             patch = _publish_msgstr(
                 msgstr,
                 source,
-                node.line,  # type: ignore[arg-type]
+                node,
                 config=self.config,
                 env=self.env,
                 registry=self.env._registry,
@@ -481,7 +483,7 @@ class Locale(SphinxTransform):
                     patch = _publish_msgstr(
                         term or '',
                         source,
-                        node.line,  # type: ignore[arg-type]
+                        node,
                         config=self.config,
                         env=self.env,
                         registry=self.env._registry,
@@ -559,7 +561,7 @@ class Locale(SphinxTransform):
             patch = _publish_msgstr(
                 msgstr,
                 source,
-                node.line,  # type: ignore[arg-type]
+                node,
                 config=self.config,
                 env=self.env,
                 registry=self.env._registry,
