@@ -16,6 +16,7 @@ Features added
 Bugs fixed
 ----------
 
+* #11175: Report translation warnings at the included file's location.
 * #14797: Add missing hyphen to CVE and CWE role formats.
   Patch by Hugo van Kemenade
 * #14822: LaTeX: duplicate destination warnings for wrapped long

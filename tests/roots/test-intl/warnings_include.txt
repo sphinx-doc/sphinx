@@ -1,0 +1,6 @@
+:orphan:
+
+Warnings in included translations
+=================================
+
+.. include:: warnings_include.inc

@@ -128,6 +128,20 @@ def test_text_emit_warnings(app: SphinxTestApp) -> None:
 @sphinx_intl
 @pytest.mark.sphinx('text', testroot='intl')
 @pytest.mark.test_params(shared_result='test_intl_basic')
+def test_text_emit_warning_in_include(app: SphinxTestApp) -> None:
+    app.build()
+    warnings = getwarning(app.warning)
+    included_path = (app.srcdir / 'warnings_include.inc').as_posix()
+    assert (
+        f'{included_path}:3:<translated>:1: '
+        'WARNING: Inline emphasis start-string without end-string. [docutils]\n'
+    ) in warnings
+    assert '/warnings_include.txt:3:<translated>:' not in warnings
+
+
+@sphinx_intl
+@pytest.mark.sphinx('text', testroot='intl')
+@pytest.mark.test_params(shared_result='test_intl_basic')
 def test_text_warning_node(app: SphinxTestApp) -> None:
     app.build()
     # test warnings in translation
