@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sys
 from contextlib import chdir
+from enum import Enum, StrEnum
 from io import StringIO
 from typing import TYPE_CHECKING
 from unittest.mock import Mock, patch
@@ -998,3 +999,315 @@ def test_autogen_remove_old(rootdir, tmp_path):
         assert set(tmp_path.iterdir()) == {
             tmp_path / 'sphinx.application.TemplateBridge.rst'
         }
+
+
+_STR_PUBLIC_METHODS = frozenset(
+    name
+    for name in dir(str)
+    if not name.startswith('_') and callable(getattr(str, name))
+)
+
+
+def _autosummary_class_context(app, cls, default_options):
+    app.config.autodoc_default_options = default_options
+    template = Mock()
+    generate_autosummary_content(
+        cls.__name__,
+        cls,
+        None,
+        template,
+        None,
+        False,
+        False,
+        {},
+        modname=__name__,
+        qualname=cls.__name__,
+        config=app.config,
+        events=app.events,
+    )
+    return template.render.call_args[0][1]
+
+
+@pytest.mark.parametrize(
+    ('strenum', 'inherited_members'),
+    [(False, 'str'), (True, 'str, Enum')],
+)
+@pytest.mark.sphinx('dummy', testroot='ext-autosummary')
+def test_autosummary_inherited_members_str_enum(app, strenum, inherited_members):
+    if strenum:
+
+        class TmpEnum(StrEnum):
+            FOO = 'foo'
+            BAR = 'bar'
+
+            def upper(self):
+                return 'local'
+
+    else:
+
+        class TmpEnum(str, Enum):  # ruff: ignore[replace-str-enum]
+            FOO = 'foo'
+            BAR = 'bar'
+
+            def upper(self):
+                return 'local'
+
+    unfiltered = _autosummary_class_context(app, TmpEnum, {'members': True})
+    assert {'upper', 'lower'} <= set(unfiltered['methods'])
+
+    context = _autosummary_class_context(
+        app,
+        TmpEnum,
+        {'members': True, 'inherited-members': inherited_members},
+    )
+    assert set(context['methods']) & _STR_PUBLIC_METHODS == {'upper'}
+    assert set(context['all_methods']) & _STR_PUBLIC_METHODS == {'upper'}
+    assert {'FOO', 'BAR'} <= set(context['attributes'])
+    assert {'FOO', 'BAR'} <= set(context['all_attributes'])
+    assert context['members'] == unfiltered['members']
+    assert context['inherited_members'] == unfiltered['inherited_members']
+
+
+@pytest.mark.sphinx('dummy', testroot='ext-autosummary')
+def test_autosummary_inherited_members_classes(app):
+    class BaseA:
+        __annotations__ = {}
+        attr_a = 1
+
+        def hidden_a(self):
+            pass
+
+        def override(self):
+            pass
+
+    class BaseB:
+        __annotations__ = {}
+        attr_b = 2
+
+        def hidden_b(self):
+            pass
+
+        def override(self):
+            pass
+
+    class Child(BaseA, BaseB):
+        __annotations__ = {}
+
+        def local(self):
+            pass
+
+        def override(self):
+            pass
+
+    class MyStr(str):  # ruff: ignore[subclass-builtin, no-slots-in-str-subclass]
+        def custom(self):
+            pass
+
+    unfiltered = _autosummary_class_context(app, Child, {})
+    assert {'hidden_a', 'hidden_b', 'local', 'override'} <= set(unfiltered['methods'])
+    assert {'attr_a', 'attr_b'} <= set(unfiltered['attributes'])
+
+    only_base_a = _autosummary_class_context(app, Child, {'inherited-members': 'BaseA'})
+    assert 'hidden_a' not in only_base_a['methods']
+    assert 'attr_a' not in only_base_a['attributes']
+    assert {'hidden_b', 'local', 'override'} <= set(only_base_a['methods'])
+    assert 'attr_b' in only_base_a['attributes']
+
+    both = _autosummary_class_context(
+        app, Child, {'inherited-members': ' BaseA , BaseB '}
+    )
+    assert {'hidden_a', 'hidden_b', 'attr_a', 'attr_b'}.isdisjoint(
+        set(both['methods']) | set(both['attributes'])
+    )
+    assert {'local', 'override'} <= set(both['methods'])
+    assert both['members'] == unfiltered['members']
+    assert both['inherited_members'] == unfiltered['inherited_members']
+
+    mystr = _autosummary_class_context(app, MyStr, {'inherited-members': 'str'})
+    assert 'custom' in mystr['methods']
+    assert set(mystr['methods']) & _STR_PUBLIC_METHODS == set()
+    assert set(mystr['all_methods']) & _STR_PUBLIC_METHODS == set()
+
+
+@pytest.mark.sphinx('dummy', testroot='ext-autosummary')
+def test_autosummary_inherited_members_option_values(app):
+    class Base:
+        __annotations__ = {}
+        attr = 1
+
+        def hidden(self):
+            pass
+
+    class Child(Base):
+        __annotations__ = {}
+
+        def local(self):
+            pass
+
+    base = _autosummary_class_context(app, Child, {})
+    assert {'__init__', 'hidden', 'local'} <= set(base['methods'])
+    assert '__repr__' in base['all_methods']
+    assert 'attr' in base['attributes']
+
+    for options in (
+        {'members': True},
+        {'inherited-members': False},
+        {'inherited-members': ''},
+        {'inherited-members': 'Unrelated'},
+        {'inherited-members': 'None'},
+        {'inherited-members': ['Base']},
+        {'inherited-members': ('Base',)},
+        {'inherited-members': {'Base'}},
+    ):
+        context = _autosummary_class_context(app, Child, options)
+        assert context == base, options
+
+    for value in (True, None):
+        context = _autosummary_class_context(app, Child, {'inherited-members': value})
+        assert '__init__' not in context['methods']
+        assert '__repr__' not in context['all_methods']
+        assert {'hidden', 'local'} <= set(context['methods'])
+        assert 'attr' in context['attributes']
+
+
+@pytest.mark.sphinx('dummy', testroot='ext-autosummary')
+def test_autosummary_inherited_members_skip_event(app):
+    class Base:
+        def hidden(self):
+            pass
+
+        def dropped(self):
+            pass
+
+    class Child(Base):
+        def local(self):
+            pass
+
+        def local_skipped(self):
+            pass
+
+    seen = {}
+
+    def handler(app, what, name, obj, skip, options):
+        seen[name] = skip
+        if name == 'hidden':
+            return False
+        if name == 'local_skipped':
+            return True
+        return None
+
+    app.connect('autodoc-skip-member', handler)
+    context = _autosummary_class_context(app, Child, {'inherited-members': 'Base'})
+    assert seen['hidden'] is True
+    assert seen['dropped'] is True
+    assert seen['local'] is False
+    assert seen['local_skipped'] is False
+    assert 'hidden' in context['methods']
+    assert 'hidden' in context['all_methods']
+    assert 'dropped' not in context['methods']
+    assert 'dropped' not in context['all_methods']
+    assert 'local' in context['methods']
+    assert 'local_skipped' not in context['methods']
+    assert 'local_skipped' not in context['all_methods']
+
+
+def test_autosummary_inherited_members_build(make_app, tmp_path):
+    tmp_path.joinpath('conf.py').write_text(
+        """import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+
+extensions = ['sphinx.ext.autosummary']
+autosummary_generate = True
+autodoc_default_options = {
+    'members': True,
+    'inherited-members': 'str, StrEnum, Base',
+}
+""",
+        encoding='utf8',
+    )
+    tmp_path.joinpath('target.py').write_text(
+        """from enum import Enum, StrEnum
+
+
+class TmpEnum(str, Enum):  # ruff: ignore[replace-str-enum]
+    'A string enum with a str mixin.'
+
+    FOO = 'foo'
+    'The foo value.'
+    BAR = 'bar'
+    'The bar value.'
+
+    def upper(self):
+        'Locally overridden method.'
+        return 'local'
+
+
+class TmpStrEnum(StrEnum):
+    'A StrEnum.'
+
+    FOO = 'foo'
+    BAR = 'bar'
+
+
+class MyStr(str):  # ruff: ignore[subclass-builtin, no-slots-in-str-subclass]
+    'A custom string subclass.'
+
+    def custom(self):
+        'Locally defined method.'
+
+
+class Base:
+    'A regular base class.'
+
+    def hidden(self):
+        'Inherited method.'
+
+
+class Child(Base):
+    'A child class.'
+
+    def local(self):
+        'Local method.'
+""",
+        encoding='utf8',
+    )
+    tmp_path.joinpath('index.rst').write_text(
+        """.. autosummary::
+   :toctree: generated
+
+   target.TmpEnum
+   target.TmpStrEnum
+   target.MyStr
+   target.Child
+""",
+        encoding='utf8',
+    )
+    app = make_app('dummy', srcdir=tmp_path)
+    app.build()
+
+    generated = tmp_path / 'generated'
+    tmp_enum = (generated / 'target.TmpEnum.rst').read_bytes().decode('utf-8-sig')
+    assert '~TmpEnum.FOO' in tmp_enum
+    assert '~TmpEnum.BAR' in tmp_enum
+    assert '~TmpEnum.upper' in tmp_enum
+    assert all(
+        f'~TmpEnum.{method}\n' not in tmp_enum
+        for method in _STR_PUBLIC_METHODS - {'upper'}
+    )
+
+    tmp_strenum = (generated / 'target.TmpStrEnum.rst').read_bytes().decode('utf-8-sig')
+    assert '~TmpStrEnum.FOO' in tmp_strenum
+    assert '~TmpStrEnum.BAR' in tmp_strenum
+    assert all(
+        f'~TmpStrEnum.{method}\n' not in tmp_strenum for method in _STR_PUBLIC_METHODS
+    )
+
+    mystr = (generated / 'target.MyStr.rst').read_bytes().decode('utf-8-sig')
+    assert '~MyStr.custom' in mystr
+    assert all(f'~MyStr.{method}\n' not in mystr for method in _STR_PUBLIC_METHODS)
+
+    child = (generated / 'target.Child.rst').read_bytes().decode('utf-8-sig')
+    assert '~Child.local' in child
+    assert '~Child.hidden' not in child
