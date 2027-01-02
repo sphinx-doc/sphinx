@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import multiprocessing
+import time
 from typing import TYPE_CHECKING
 
 import pytest
 from docutils import nodes
 
-from sphinx.errors import SphinxError
+from sphinx.errors import ExtensionError, SphinxError
+from sphinx.util.parallel import parallel_available
 
 from tests.utils import extract_element, extract_node
 
@@ -118,3 +121,50 @@ def test_image_glob(app: SphinxTestApp) -> None:
         'image/svg+xml': 'subdir/svgimg.svg',
     }
     assert extract_element(doctree, 0, 3, 0)['uri'] == 'subdir/svgimg.*'
+
+
+@pytest.mark.skipif(not parallel_available, reason='Parallel builds are not available')
+@pytest.mark.parametrize('error', [KeyboardInterrupt, RuntimeError])
+def test_parallel_write_stops_workers_on_error(
+    tmp_path: Path,
+    make_app: Callable[..., SphinxTestApp],
+    monkeypatch: pytest.MonkeyPatch,
+    error: type[BaseException],
+) -> None:
+    (tmp_path / 'conf.py').touch()
+    (tmp_path / 'index.rst').write_text(
+        'Test\n====\n\n.. toctree::\n   :glob:\n\n   page*\n', encoding='utf8'
+    )
+    for i in range(1, 6):
+        (tmp_path / f'page{i}.rst').write_text(f'Page {i}\n======\n', encoding='utf8')
+
+    app = make_app('html', srcdir=tmp_path, parallel=3)
+    write_doc = app.builder.write_doc
+
+    def write_doc_slowly(docname: str, doctree: nodes.document) -> None:
+        if multiprocessing.parent_process() is not None:
+            time.sleep(60)  # keep the worker busy
+        write_doc(docname, doctree)
+
+    def fail_on_last_page(
+        app: SphinxTestApp, doctree: nodes.document, name: str
+    ) -> None:
+        if name == 'page5':
+            # the workers for the other pages are running now
+            assert len(multiprocessing.active_children()) == 2
+            raise error
+
+    monkeypatch.setattr(app.builder, 'write_doc', write_doc_slowly)
+    app.connect('doctree-resolved', fail_on_last_page)
+
+    with pytest.raises((KeyboardInterrupt, ExtensionError)):
+        app.build()
+
+    workers = multiprocessing.active_children()
+    try:
+        for worker in workers:
+            worker.join(timeout=5)
+        assert not any(worker.is_alive() for worker in workers)
+    finally:
+        for worker in workers:
+            worker.kill()

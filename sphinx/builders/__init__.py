@@ -803,15 +803,20 @@ class Builder:
             next(progress)
 
         self.phase = BuildPhase.RESOLVING
-        for chunk in chunks:
-            arg = []
-            for docname in chunk:
-                doctree = self.env.get_and_resolve_doctree(
-                    docname, self, tags=self.tags
-                )
-                self.write_doc_serialized(docname, doctree)
-                arg.append((docname, doctree))
-            tasks.add_task(write_process, arg, on_chunk_done)
+        try:
+            for chunk in chunks:
+                arg = []
+                for docname in chunk:
+                    doctree = self.env.get_and_resolve_doctree(
+                        docname, self, tags=self.tags
+                    )
+                    self.write_doc_serialized(docname, doctree)
+                    arg.append((docname, doctree))
+                tasks.add_task(write_process, arg, on_chunk_done)
+        except BaseException:
+            # also on KeyboardInterrupt: Python waits for running workers at exit
+            tasks.terminate()
+            raise
 
         # make sure all threads have finished
         tasks.join()
