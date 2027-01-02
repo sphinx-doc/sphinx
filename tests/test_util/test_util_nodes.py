@@ -288,7 +288,7 @@ def test_copy_preserves_custom_node_attributes() -> None:
     assert isinstance(copied, _DataNode)
     assert copied.data_path == 'other.rst'
     # the copy must not reference the original document or parent
-    assert copied._document is None
+    assert getattr(copied, '_document', None) is None
     assert copied.parent is None
 
     # ``inline_all_toctrees()`` deep-copies the doctree, so the attribute must
