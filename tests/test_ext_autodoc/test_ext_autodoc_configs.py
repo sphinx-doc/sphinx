@@ -193,6 +193,88 @@ def test_autodoc_class_signature_separated_new() -> None:
     ]
 
 
+def test_autodoc_class_signature_separated_docstring_signature() -> None:
+    config = _AutodocConfig(autodoc_class_signature='separated')
+    options = {
+        'members': None,
+        'undoc-members': None,
+    }
+    actual = do_autodoc(
+        'class',
+        'target.class_signature_separated.Documented',
+        config=config,
+        options=options,
+    )
+    assert actual == [
+        '',
+        '.. py:class:: Documented',
+        '   :module: target.class_signature_separated',
+        '',
+        '   Docstring.',
+        '',
+        '',
+        '   .. py:method:: Documented.__init__(name: str) -> None',
+        '      :module: target.class_signature_separated',
+        '',
+    ]
+
+    config = _AutodocConfig(
+        autodoc_class_signature='separated', autodoc_docstring_signature=False
+    )
+    actual = do_autodoc(
+        'class',
+        'target.class_signature_separated.Documented',
+        config=config,
+        options=options,
+    )
+    assert actual == [
+        '',
+        '.. py:class:: Documented',
+        '   :module: target.class_signature_separated',
+        '',
+        '   Documented(name)',
+        '',
+        '   Docstring.',
+        '',
+        '',
+        '   .. py:method:: Documented.__init__(name: str) -> None',
+        '      :module: target.class_signature_separated',
+        '',
+    ]
+
+
+def test_autodoc_class_signature_separated_dataclass() -> None:
+    # the __doc__ of a dataclass without docstring is its signature
+    config = _AutodocConfig(autodoc_class_signature='separated')
+    options = {
+        'members': None,
+        'undoc-members': None,
+    }
+    actual = do_autodoc(
+        'class', 'target.class_signature_separated.Bare', config=config, options=options
+    )
+    assert actual == [
+        '',
+        '.. py:class:: Bare',
+        '   :module: target.class_signature_separated',
+        '',
+        '',
+        '   .. py:method:: Bare.__init__(name: str, count: int) -> None',
+        '      :module: target.class_signature_separated',
+        '',
+        '',
+        '   .. py:attribute:: Bare.count',
+        '      :module: target.class_signature_separated',
+        '      :type: int',
+        '',
+        '',
+        '   .. py:attribute:: Bare.name',
+        '      :module: target.class_signature_separated',
+        '      :type: str',
+        '',
+    ]
+
+
 def test_autoclass_content_both() -> None:
     config = _AutodocConfig(autoclass_content='both')
     options = {'members': None}
