@@ -110,6 +110,7 @@ class ParallelTasks:
             # shutdown other child processes on failure
             # (e.g. OSError: Failed to allocate memory)
             self.terminate()
+            raise
 
     def join(self) -> None:
         try:
