@@ -31,6 +31,9 @@ Bugs fixed
 * #3705: LaTeX: Place figure reference anchors above images in
   topics and sidebars.
   Patch by akoroderdeniteenfeld-sudo
+* #15095: Fix parallel builds hanging after Ctrl+C or an error while pages
+  are being written.
+  Patch by Aarav
 
 Testing
 -------
