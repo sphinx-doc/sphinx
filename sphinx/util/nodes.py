@@ -752,9 +752,28 @@ def _only_node_keep_children(node: addnodes.only, tags: Tags) -> bool:
         return True
 
 
+#: Instance attributes that ``_copy_except__document`` handles itself,
+#: or that must not be shared with the copy (the document reference and
+#: the parent node).
+_COPY_SKIP_ATTRIBUTES: frozenset[str] = frozenset({
+    'children',
+    'rawsource',
+    'tagname',
+    'attributes',
+    'line',
+    'source',
+    'parent',
+    '_document',
+    'document',
+})
+
+
 def _copy_except__document(el: Element) -> Element:
     """Monkey-patch ```nodes.Element.copy``` to not copy the ``_document``
     attribute.
+
+    Custom instance attributes (e.g. those set by extensions) are copied
+    as-is, i.e. they are shared with the copy rather than duplicated.
 
     See: https://github.com/sphinx-doc/sphinx/issues/11116#issuecomment-1376767086
     """
@@ -770,6 +789,11 @@ def _copy_except__document(el: Element) -> Element:
     }
     newnode.line = el.line
     newnode.source = el.source
+    # copy any other instance attributes, e.g. those set by extensions,
+    # but not the ``_document`` attribute or the parent node
+    for key, value in el.__dict__.items():
+        if key not in _COPY_SKIP_ATTRIBUTES:
+            newnode.__dict__[key] = value
     return newnode
 
 

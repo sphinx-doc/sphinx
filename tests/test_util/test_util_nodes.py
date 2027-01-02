@@ -271,3 +271,29 @@ def test_apply_source_workaround_literal_block_no_source() -> None:
     assert literal_block.source is None
     assert list_item.source is None
     assert bullet_list.source is None
+
+
+class _DataNode(nodes.Element):
+    data_path: str
+
+
+def test_copy_preserves_custom_node_attributes() -> None:
+    """Regression test for https://github.com/sphinx-doc/sphinx/issues/13601."""
+    doctree = create_new_document()
+    node = _DataNode()
+    node.data_path = 'other.rst'
+    doctree += node
+
+    copied = node.copy()
+    assert isinstance(copied, _DataNode)
+    assert copied.data_path == 'other.rst'
+    # the copy must not reference the original document or parent
+    assert copied._document is None
+    assert copied.parent is None
+
+    # ``inline_all_toctrees()`` deep-copies the doctree, so the attribute must
+    # survive that too, in a node that belongs to the new tree.
+    deepcopied = next(doctree.deepcopy().findall(_DataNode))
+    assert deepcopied is not node
+    assert deepcopied.data_path == 'other.rst'
+    assert deepcopied.parent is not doctree
