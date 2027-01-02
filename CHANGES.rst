@@ -31,6 +31,10 @@ Bugs fixed
 * #3705: LaTeX: Place figure reference anchors above images in
   topics and sidebars.
   Patch by akoroderdeniteenfeld-sudo
+* #14985: autodoc: Remove the signature line from class docstrings
+  when :confval:`autodoc_class_signature` is ``'separated'``,
+  e.g. for dataclasses without a docstring.
+  Patch by ABD
 
 Testing
 -------

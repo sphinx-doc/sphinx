@@ -62,7 +62,11 @@ def _format_signatures(
         if props.doc_as_attr:
             return []
         if config.autodoc_class_signature == 'separated':
-            # do not show signatures
+            # do not show signatures, but remove them from the docstring
+            if config.autodoc_docstring_signature and docstrings is not None:
+                _extract_signatures_from_docstrings(
+                    docstrings, props=props, tab_width=options._tab_width
+                )
             return []
 
     if config.autodoc_typehints_format == 'short':
